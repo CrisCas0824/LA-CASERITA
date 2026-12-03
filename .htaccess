@@ -23,9 +23,6 @@ RedirectMatch 404 (?i)/(?:\.git|\.agents|Config|Core|Controllers|Models|Views|da
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=(self)"
 
-    # QA-81: avif entra en cache como el resto de imagenes (manzana.avif no
-    # tenia ninguna cabecera de cache). Sin "immutable": hay archivos que se
-    # cargan sin ?v= y quedarian pegados en cache vieja.
     <FilesMatch "\.(css|js|mjs|jpg|jpeg|png|gif|webp|avif|svg|ico|woff2?|ttf|eot)$">
         Header set Cache-Control "public, max-age=604800, stale-while-revalidate=86400"
     </FilesMatch>
