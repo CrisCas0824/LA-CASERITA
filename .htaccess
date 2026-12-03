@@ -1,35 +1,25 @@
-# La Caserita - protección base para Apache
-Options -Indexes
+# La Caserita - protección base para Apache y Wasmer (phpix)
 DirectoryIndex index.php
-AddDefaultCharset UTF-8
 
-# Nunca servir código interno, respaldos, temporales ni metadatos de Git.
-RedirectMatch 404 (?i)/(?:\.git|\.agents|Config|Core|Controllers|Models|Views|database|scratch|backups)(?:/|$)
-
-# Solo index.php puede ejecutarse directamente.
 <IfModule mod_rewrite.c>
     RewriteEngine On
+
+    # Nunca servir código interno, respaldos, temporales ni metadatos de Git.
+    RewriteRule (^|/)(?:\.git|\.agents|Config|Core|Controllers|Models|Views|database|scratch|backups)(?:/|$) - [R=404,L,NC]
+
+    # Nunca servir archivos ocultos ni respaldos/configuraciones
+    RewriteRule (^|/)\.|(\.(env|sql|log|zip|token|timestamp|bak|ini|md|yaml|yml|toml|json|txt|csv)$|composer\.(json|lock)$|AGENTS\.md$) - [R=404,L,NC]
+
+    # Solo index.php puede ejecutarse directamente.
     RewriteCond %{REQUEST_URI} !/index\.php$
     RewriteRule \.(php[0-9]*|phtml|phar)$ - [R=404,L,NC]
 </IfModule>
-
-<FilesMatch "(?i)(^\.|\.(env|sql|log|zip|token|timestamp|bak|ini|md|yaml|yml|toml|json|txt|csv)$|^composer\.(json|lock)$|^AGENTS\.md$)">
-    Require all denied
-</FilesMatch>
 
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
     Header always set X-Frame-Options "SAMEORIGIN"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=(self)"
-
-    <FilesMatch "\.(css|js|mjs|jpg|jpeg|png|gif|webp|avif|svg|ico|woff2?|ttf|eot)$">
-        Header set Cache-Control "public, max-age=604800, stale-while-revalidate=86400"
-    </FilesMatch>
-
-    <FilesMatch "\.(php|html?)$">
-        Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
-    </FilesMatch>
 </IfModule>
 
 <IfModule mod_expires.c>
@@ -41,23 +31,19 @@ RedirectMatch 404 (?i)/(?:\.git|\.agents|Config|Core|Controllers|Models|Views|da
     ExpiresByType image/jpeg "access plus 30 days"
     ExpiresByType image/webp "access plus 30 days"
     ExpiresByType font/woff2 "access plus 30 days"
-    ExpiresByType image/gif "access plus 30 days"  # QA-81: faltaba (gif solo tenia Cache-Control)
-    ExpiresByType image/avif "access plus 30 days"  # QA-81: faltaba (avif sin cache)
-    ExpiresByType image/x-icon "access plus 30 days"  # QA-81: faltaba (favicon.ico)
-    ExpiresByType font/woff "access plus 30 days"  # QA-81: faltaba
-    ExpiresByType font/ttf "access plus 30 days"  # QA-81: faltaba
+    ExpiresByType image/gif "access plus 30 days"
+    ExpiresByType image/avif "access plus 30 days"
+    ExpiresByType image/x-icon "access plus 30 days"
+    ExpiresByType font/woff "access plus 30 days"
+    ExpiresByType font/ttf "access plus 30 days"
 </IfModule>
 
 <IfModule mod_deflate.c>
-    # QA-81: se anaden text/javascript (MIME actual de .js), xml y manifest; las
-    # imagenes/fuentes ya comprimidas (webp/png/woff2) NO se deflatan: pesarian mas.
     AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript application/json application/xml text/xml application/manifest+json image/svg+xml
 </IfModule>
 
 <IfModule mod_mime.c>
     AddType application/javascript .js
     AddType image/svg+xml .svg
-    AddType image/avif .avif  # QA-81: sin esto Apache podia servir el .avif con otro MIME
+    AddType image/avif .avif
 </IfModule>
-
-FileETag MTime Size

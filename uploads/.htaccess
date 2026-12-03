@@ -1,31 +1,11 @@
-# La Caserita — uploads: nunca ejecutar código desde aquí (QA-09 / QA-47)
-#
-# Defensa en profundidad: aunque una validación de subida fallara, ningún
-# script subido a uploads/ puede ejecutarse. Funciona en Apache con mod_php
-# (php_flag) y, si el hosting ignora .htaccess, el FilesMatch sigue negando
-# la entrega de esos archivos. En Wasmer/php -S la protección la da router.php
-# (que no sirve archivos fuera de su lista blanca de tipos).
-#
-# 1) Apagar el motor PHP dentro de uploads/ (solo mod_php; se ignora sin error
-#    en otros SAPIs).
-<IfModule mod_php.c>
-    php_flag engine off
-</IfModule>
-<IfModule mod_php7.c>
-    php_flag engine off
-</IfModule>
-<IfModule mod_php8.c>
-    php_flag engine off
-</IfModule>
+# La Caserita — uploads: bloquear ejecución y descarga de scripts
+# Compatible con Apache (XAMPP) y phpix (Wasmer)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
 
-# 2) Quitar cualquier handler de script que el servidor pudiera asociar.
-RemoveHandler .php .phtml .phar .cgi .pl .py
-RemoveType .php .phtml .phar .cgi .pl .py
+    # Bloquear acceso o ejecución de cualquier script o binario dentro de uploads/
+    RewriteRule \.(php[0-9]*|phtml|phar|cgi|pl|py|sh|exe|com|bat|ps1)$ - [R=404,L,NC]
 
-# 3) Negar la entrega de cualquier archivo ejecutable o de script.
-<FilesMatch "\.(php[0-9]*|phtml|phar|cgi|pl|py|sh|exe|com|bat|ps1)$">
-    Require all denied
-</FilesMatch>
-
-# 4) Nada de CGI ejecutable en este directorio.
-Options -ExecCGI -Indexes
+    # Bloquear acceso a archivos ocultos (.htaccess, .gitkeep, etc.)
+    RewriteRule (^|/)\. - [R=404,L]
+</IfModule>
