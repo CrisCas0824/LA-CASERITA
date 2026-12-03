@@ -9,48 +9,40 @@
     --lc-accent: #15803d;
     --lc-accent-light: #dcfce7;
 
-    
     --lc-danger: #C62828;
     --lc-danger-dark: #dc2626;
     --lc-warning: #f59e0b;
     --lc-success: #16a34a;
     --lc-info: #3b82f6;
 
-    
     --lc-bg: #f5f8fa;
     --lc-bg-white: #ffffff;
     --lc-bg-soft: #f8fafc;
     --lc-bg-muted: #f0f2f5;
 
-    
     --lc-border: #e2e8f0;
     --lc-border-strong: #cbd5e1;
 
-    
     --lc-text: #0f172a;
     --lc-text-secondary: #334155;
     --lc-text-muted: #64748b;
     --lc-text-light: #94a3b8;
 
-    
     --lc-radius-sm: 8px;
     --lc-radius-md: 12px;
     --lc-radius-lg: 16px;
     --lc-radius-xl: 22px;
     --lc-radius-pill: 50px;
 
-    
     --lc-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
     --lc-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
     --lc-shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.12);
     --lc-shadow-xl: 0 20px 50px rgba(0, 0, 0, 0.18);
 
-    
     --lc-transition-fast: 0.15s ease;
     --lc-transition: 0.2s ease;
     --lc-transition-smooth: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
-    
     --lc-fluid-pad-sm: clamp(0.5rem, 1.5vw, 1rem);
     --lc-fluid-pad-md: clamp(1rem, 2.5vw, 1.75rem);
     --lc-fluid-pad-lg: clamp(1.5rem, 4vw, 3rem);
@@ -60,7 +52,6 @@
     --lc-fluid-title: clamp(1.25rem, 3.5vw, 2.2rem);
     --lc-fluid-subtitle: clamp(0.9rem, 1.8vw, 1.15rem);
 }
-
 
 *,
 *::before,
@@ -87,13 +78,11 @@ body {
     -moz-osx-font-smoothing: grayscale;
 }
 
-
 button,
 a,
 [role="button"] {
     -webkit-tap-highlight-color: transparent;
 }
-
 
 /* Header Fijo Global (Fixed Header) */
 :root {
@@ -166,7 +155,6 @@ textarea {
     font-size: 16px; 
 }
 
-
 .visually-hidden {
     position: absolute;
     width: 1px;
@@ -178,7 +166,6 @@ textarea {
     white-space: nowrap;
     border: 0;
 }
-
 
 @media (max-width: 767px) {
     .hide-on-mobile,
@@ -193,7 +180,6 @@ textarea {
         display: none;
     }
 }
-
 
 @keyframes lc-fadeIn {
     from {
@@ -242,7 +228,6 @@ textarea {
     to { transform: rotate(360deg); }
 }
 
-
 :focus-visible {
     outline: 2px solid var(--lc-primary);
     outline-offset: 2px;
@@ -253,7 +238,6 @@ a:focus:not(:focus-visible),
 input:focus:not(:focus-visible) {
     outline: none;
 }
-
 
 @media (min-width: 768px) {
     ::-webkit-scrollbar {
@@ -275,10 +259,12 @@ input:focus:not(:focus-visible) {
     }
 }
 
-/* RONDA 68: la barra de desplazamiento del modal era gruesa y se veia fea.
+/*
+la barra de desplazamiento del modal era gruesa y se veia fea.
    Dentro de un modal la barra es fina (5px) y discreta, con el riel
    transparente para que no se note el fondo gris. El modal sigue
-   desplazandose igual con la rueda, el tactil o el teclado. */
+   desplazandose igual con la rueda, el tactil o el teclado.
+*/
 .modal-overlay ::-webkit-scrollbar,
 .comp-modal-overlay ::-webkit-scrollbar,
 .kardex-modal-overlay ::-webkit-scrollbar,
@@ -314,12 +300,10 @@ input:focus:not(:focus-visible) {
     scrollbar-color: #cbd5e1 transparent;
 }
 
-
 img {
     max-width: 100%;
     height: auto;
 }
-
 
 .lc-btn {
     display: inline-flex;
@@ -563,7 +547,6 @@ img {
     }
 }
 
-
 .link-volver {
     color: #475569;
     text-decoration: none;
@@ -593,7 +576,8 @@ img {
     visibility: visible;
 }
 
-/* Ronda 6 (QA-77): Hace: esta regla unificada es la X del login para TODAS
+/*
+Hace: esta regla unificada es la X del login para TODAS
    las páginas que cargan global.css, también las standalone de acceso
    (Recuperar, Nueva contraseña, PIN), que NO cargan styles-auth-modal.css:
    mismo círculo clamp(36px, 8vw, 44px), borde 2px #15803d, fondo #f0fdf4,
@@ -601,14 +585,15 @@ img {
    (absolute, top/right 16px) NO la pone esta regla, sino cada hoja propia
    (styles-login.css / styles-auth-modal.css): si esta regla forzara
    position:absolute, rompería las X que van en flex/grid (drawers).
-   Ronda 16 (QA-108): el glifo (x) de todas las X es Arial 400 (igual que la
-   del login, Ronda 7): antes era la fuente de la pagina con peso 200 y la x
+   el glifo (x) de todas las X es Arial 400 (igual que la
+   del login, ): antes era la fuente de la pagina con peso 200 y la x
    se veia fina. El giro en hover sigue siendo del boton completo en esta
-   regla; las hojas propias (checkout, cuenta) lo limitan al glifo (QA-80).
-   Ronda 12 (QA-92): las X de cierre de las notificaciones/toasts
+   regla; las hojas propias (checkout, cuenta) lo limitan al glifo ( ).
+   las X de cierre de las notificaciones/toasts
    (.caserita-toast-close, .toast-close, .top-toast-close, .toast-close-top,
    .co-toast-close) ya NO están en esta regla: son una × pequeña y gris
-   (20px, sin círculo ni fondo) definida en su propia hoja. */
+   (20px, sin círculo ni fondo) definida en su propia hoja.
+*/
 :is(.auth-modal-close-btn, .sidebar-close, .sidebar-close-btn, .staff-sidebar-close, .modal-close, .co-modal-close, .cuenta-modal-close, .prov-modal-close, .cat-modal-close-btn, .va-modal-close-icon, .modal-close-caja, .comp-modal-close, .btn-close-universal, .product-detail-close, .btn-close-mobile-filtros, .ticket-modal-close, .btn-close-notif, .btn-close-cart, .ucs-btn-close) {
     width: clamp(36px, 8vw, 44px);
     height: clamp(36px, 8vw, 44px);
@@ -756,7 +741,6 @@ html body .notif-item-row:hover {
     padding: 16px 20px;
     border-top: 1px solid #f1f5f9;
 }
-
 
 /* ==========================================================================
    DISEÑO MODERNO DE INVENTARIO Y STOCK (SIN ICONOS, ESTILO PREMIUM)
@@ -977,7 +961,6 @@ html body .notif-item-row:hover {
   color: #dc2626;
 }
 
-
 /* ==========================================================================
    Paginación unificada - La Caserita
    ========================================================================== */
@@ -1129,12 +1112,13 @@ html body :is(.auth-modal-close-btn, .modal-close, .co-modal-close, .cuenta-moda
     transform: rotate(90deg);
 }
 
-/* ==============================================================================
-   X DE ACCESO / LOGIN — REGLA ÚNICA COMPARTIDA (Rondas 7-8, QA-79/QA-80)
+/*
+==============================================================================
+   X DE ACCESO / LOGIN — REGLA ÚNICA COMPARTIDA (Rondas 7-8, / )
    Hace: esta es LA regla que define cómo se ve la X de Iniciar sesión,
    Recuperar contraseña, Nueva contraseña y PIN, con TODOS sus valores
    (círculo, anillo, relleno, glifo, centrado, posición; el giro en hover
-   es del glifo ×, no del botón — Ronda 8, QA-80),
+   es del glifo ×, no del botón — , ),
    para que las 4 pantallas se vean idénticas cargue la hoja que cargue
    cada página. Es la única fuente de verdad del glifo ×; las reglas por
    hoja (styles-auth-modal.css:45 y styles-login.css:629) conservan los
@@ -1166,7 +1150,7 @@ html body :is(.auth-modal-close-btn, .modal-close, .co-modal-close, .cuenta-moda
    regla: siguen con su regla propia. Los reseteos (appearance, padding
    y margin a 0) hacen que <a> y <button> partan del mismo punto: el
    <a> sigue yendo a index.php y el <button> sigue cerrando el modal.
-   Ronda 8 (QA-80): el botón YA NO GIRA en hover. Antes el botón entero
+   el botón YA NO GIRA en hover. Antes el botón entero
    giraba 90° con transición de 0.2s; al girar el cuadrado completo
    (clamp 36-44px con border-radius 50%), sus esquinas barrían una
    diagonal ~41% mayor que el diámetro del círculo y los trazos del
@@ -1180,7 +1164,8 @@ html body :is(.auth-modal-close-btn, .modal-close, .co-modal-close, .cuenta-moda
    quedan idénticos en los 4 estados. La X del cajón del carrito NO
    lleva span y sigue con su hover propio (gira el botón entero):
    Styles/styles-carrito.css:210, pendiente/decisión, fuera de esta ronda.
-   ============================================================================== */
+   ==============================================================================
+*/
 html body .auth-container-redesign .btn-close-cart,
 html body .auth-container-redesign .btn-close-universal,
 html body .auth-container-redesign .auth-modal-close-btn,
@@ -1217,20 +1202,24 @@ html body .auth-modal-close-btn {
     box-shadow: none;
     appearance: none;
     -webkit-appearance: none;
-    /* Ronda 8 (QA-80): Hace: el botón NO anima transform: el círculo no
+    /*
+Hace: el botón NO anima transform: el círculo no
        se mueve en ningún estado; solo el glifo × (span .x-glyph) anima
-       su giro, con su propia transición (regla de abajo). */
+       su giro, con su propia transición (regla de abajo).
+*/
     transition:
         background 0.2s ease,
         color 0.2s ease,
         border-color 0.2s ease;
 }
 
-/* Ronda 8 (QA-80): Hace: en hover el CÍRCULO no se mueve: transform none
+/*
+Hace: en hover el CÍRCULO no se mueve: transform none
    explícito. Esta regla (0,3,2) gana a las unificadas :is(...) (0,2,2) y
    (0,2,0) y a las por hoja (0,3,0), así que ningún hover viejo puede
    volver a girar el botón. Solo gira el glifo × (span .x-glyph, regla
-   de abajo). Fondo, color y borde en hover siguen iguales a reposo. */
+   de abajo). Fondo, color y borde en hover siguen iguales a reposo.
+*/
 html body .auth-container-redesign .btn-close-cart:hover,
 html body .auth-container-redesign .btn-close-universal:hover,
 html body .auth-container-redesign .auth-modal-close-btn:hover,
@@ -1244,13 +1233,15 @@ html body .auth-modal-close-btn:hover {
     transform: none;
 }
 
-/* Ronda 8 (QA-80): Hace: el glifo × vive en un <span class="x-glyph">
+/*
+Hace: el glifo × vive en un <span class="x-glyph">
    dentro del botón/enlace; este span es lo ÚNICO que gira en hover.
    display inline-flex + width/height 100% hacen que su centro sea
    exactamente el centro del círculo, así que el giro no desplaza nada;
-   line-height 1 y la fuente heredada del botón (Arial 400, Ronda 7)
+   line-height 1 y la fuente heredada del botón (Arial 400, )
    mantienen el mismo glifo grueso del login. El botón no lleva
-   transform en ningún estado: el círculo queda quieto. */
+   transform en ningún estado: el círculo queda quieto.
+*/
 html body .auth-container-redesign .btn-close-cart .x-glyph,
 html body .auth-container-redesign .btn-close-universal .x-glyph,
 html body .auth-container-redesign .auth-modal-close-btn .x-glyph,
@@ -1270,10 +1261,12 @@ html body .auth-modal-close-btn .x-glyph {
     transition: transform 0.2s ease;
 }
 
-/* Ronda 8 (QA-80): Hace: en hover, SOLO el glifo × gira 90°; el botón
+/*
+Hace: en hover, SOLO el glifo × gira 90°; el botón
    (círculo) tiene transform: none en su propia regla de hover, así que
    no se mueve, no cambia de tamaño y no "respira". Especificidad
-   (0,4,2): ninguna otra regla toca .x-glyph, así que nada la disputa. */
+   (0,4,2): ninguna otra regla toca .x-glyph, así que nada la disputa.
+*/
 html body .auth-container-redesign .btn-close-cart:hover .x-glyph,
 html body .auth-container-redesign .btn-close-universal:hover .x-glyph,
 html body .auth-container-redesign .auth-modal-close-btn:hover .x-glyph,
@@ -1284,16 +1277,18 @@ html body .auth-modal-close-btn:hover .x-glyph {
     transform: rotate(90deg);
 }
 
-/* RONDA 75: la X es igual a la del login en Compras, Productos,
+/*
+la X es igual a la del login en Compras, Productos,
    Subcategorias, Kardex y Gestion de Usuario. Antes el boton entero
    giraba 90 grados en hover (regla :is(...) de arriba) y el glifo no
    tenia <span class="x-glyph">, asi que la X se veia y se movia
    distinto a la del login. Ahora el circulo queda quieto (transform:
    none, como el login) y solo gira el glifo × dentro del span. Hace:
    la X se comporta igual que la del login en todos los modales.
-   RONDA 82 (auditoria): la lista crece a TODAS las X (proveedores,
+   la lista crece a TODAS las X (proveedores,
    ventas, sidebars): la R75 solo cubria 5 vistas y 32 botones
-   quedaban con la X estatica o girando el boton entero. */
+   quedaban con la X estatica o girando el boton entero.
+*/
 html body :is(.modal-close, .comp-modal-close, .cat-modal-close-btn, .btn-close-universal, .prov-modal-close, .va-modal-close-icon, .sidebar-close-btn, .product-detail-close, .sidebar-close, .btn-close-notif, .btn-close-mobile-filtros):hover {
     transform: none;
 }
@@ -1313,13 +1308,15 @@ html body :is(.modal-close, .comp-modal-close, .cat-modal-close-btn, .btn-close-
     transform: rotate(90deg);
 }
 
-/* RONDA 82 (auditoria): boton "Cancelar" compartido para TODOS los modales
+/*
+boton "Cancelar" compartido para TODOS los modales
    de confirmacion. Antes cada modal llevaba su propio estilo en linea y el
    mismo boton se llamaba "Cancelar" en Productos y Logistica admin y
    "Cerrar" en Usuarios, Proveedores y Subcategorias, con dos grises
    distintos. Ahora todos dicen "Cancelar" y usan esta clase (misma que
    "Vaciar carrito", la referencia: fondo #f8fafc, letra #475569).
-   Hace: el boton de cerrar sin confirmar se ve igual en todos lados. */
+   Hace: el boton de cerrar sin confirmar se ve igual en todos lados.
+*/
 .modal-confirm-cancel {
     padding: 10px 22px;
     border-radius: 8px;
@@ -1339,15 +1336,19 @@ html body .auth-container-redesign .auth-modal-close-btn:active,
 html body .login-card .btn-close-cart:active,
 html body .login-card .btn-close-universal:active,
 html body .login-card .auth-modal-close-btn:active,
-/* Ronda 8 (QA-80): Hace: en :active el círculo tampoco cambia: sin
+/*
+Hace: en :active el círculo tampoco cambia: sin
    transform, sin escala, sin sombra y sin cambio de padding; fondo,
    color y borde ya eran iguales a reposo, así que el botón queda
-   idéntico en reposo, hover, active y focus. */
+   idéntico en reposo, hover, active y focus.
+*/
 html body .auth-modal-close-btn:active {
     background: #f0fdf4;
     color: #15803d;
     border-color: #15803d;
 }
 
-/* Ampliación X (2026-11-06): variantes rojas de X eliminadas (QA-57). Todas las X de cierre
-   son verdes en reposo y en hover; la regla unificada de arriba las cubre, sin excepciones. */
+/*
+Ampliación X (2026-11-06): variantes rojas de X eliminadas ( ). Todas las X de cierre
+   son verdes en reposo y en hover; la regla unificada de arriba las cubre, sin excepciones.
+*/

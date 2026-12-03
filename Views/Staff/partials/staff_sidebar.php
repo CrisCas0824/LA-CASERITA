@@ -44,10 +44,10 @@ $rolLabel = ($rolPanelStaff === 'cajero') ? 'Cajero' : 'Repartidor';
 
 <aside class="staff-sidebar" id="staffSidebar" aria-label="Navegación del personal">
     <!-- Header Móvil (Imagen 5) -->
-    <!-- RONDA 43 (QA-192): el encabezado movil dice "La Caserita" en todos
-         los roles (antes: el nombre de quien inicio sesion). El fondo con
-         el usuario y "Salir" se mantiene como esta (imagen 152).
-         RONDA 44 (QA-199): el logo de La Caserita (antes el icono de usuario). -->
+    <!-- el encabezado movil dice "La Caserita" en todos
+los roles (antes: el nombre de quien inicio sesion). El fondo con
+el usuario y "Salir" se mantiene como esta (imagen 152).
+el logo de La Caserita (antes el icono de usuario). -->
     <div class="sidebar-header-mobile">
         <div class="sidebar-mobile-heading">
             <img src="Images/logo.png" alt="La Caserita" class="sidebar-mobile-brand-img">
@@ -155,10 +155,10 @@ $rolLabel = ($rolPanelStaff === 'cajero') ? 'Cajero' : 'Repartidor';
         </ul>
     </nav>
 
-    <!-- RONDA 43 (QA-194): boton para plegar el menu (solo iconos) o
-         desplegarlo (iconos + texto). Solo en escritorio; en movil el menu
-         es un cajon. RONDA 62: tambien en el POS (sidebar fijo como las
-         demas vistas, sin hamburguesa en escritorio). -->
+    <!-- boton para plegar el menu (solo iconos) o
+desplegarlo (iconos + texto). Solo en escritorio; en movil el menu
+es un cajon. tambien en el POS (sidebar fijo como las
+demas vistas, sin hamburguesa en escritorio). -->
     <button type="button" class="sidebar-collapse-btn" aria-label="Contraer menú" title="Contraer menú">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="11 17 6 12 11 7"></polyline><polyline points="18 17 13 12 18 7"></polyline></svg>
         <span>Contraer menú</span>

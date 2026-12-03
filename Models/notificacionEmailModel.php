@@ -32,7 +32,7 @@ class NotificacionEmailModel {
                 'direccion_fisica'     => 'Av. Grau #156, Chiclayo - Perú',
                 'color_primario'       => '#15803D',
                 'color_secundario'     => '#16a34a'
-                // RONDA 25 (QA-138): sin smtp_* (el SMTP vive solo en .env).
+                // sin smtp_* (el SMTP vive solo en .env).
             ];
         }
 
@@ -74,7 +74,7 @@ class NotificacionEmailModel {
      * Construye la plantilla HTML del correo para la confirmación de la compra
      * Diseño moderno, elegante y compatible con todos los clientes de correo
      */
-    // RONDA 17 (QA-121): la fecha/hora se muestra en hora del Peru
+    // la fecha/hora se muestra en hora del Peru
     // (America/Lima), no en la de la computadora. Recibe: la fecha guardada.
     // Devuelve: la fecha formateada en hora del Peru.
     private function formatearFechaPeru($valor) {
@@ -115,8 +115,8 @@ class NotificacionEmailModel {
         $metodoPago       = htmlspecialchars($pedido['metodo_pago'] ?? 'Pago Electrónico');
         $tipoEntrega      = ucfirst(strtolower($pedido['tipo_entrega'] ?? 'delivery'));
         $estadoPedido     = htmlspecialchars($pedido['estado'] ?? 'En Preparacion');
-        // RONDA 17 (QA-118/QA-119): el ticket muestra el estado REAL del
-        // pedido (antes decia siempre "Aprobado"). RONDA 22 (QA-130): los
+        // el ticket muestra el estado REAL del
+        // pedido (antes decia siempre "Aprobado"). los
         // pedidos nuevos quedan "Pendiente" hasta aceptarlos; la entrada
         // "por verificar" queda solo para pedidos viejos. Devuelve:
         // [texto, color, fondo].
@@ -138,7 +138,7 @@ class NotificacionEmailModel {
 
         $direccionEntrega = '';
         if (strtolower($pedido['tipo_entrega'] ?? '') === 'delivery') {
-            // RONDA 25 (QA-140): provincia/departamento fijos.
+            // provincia/departamento fijos.
             $partesDir = array_filter([
                 $pedido['calle'] ?? '',
                 $pedido['distrito'] ?? '',
@@ -167,7 +167,7 @@ class NotificacionEmailModel {
             if ($unidad === 'kg') { $unidad = 'kg'; }
             $precioProd = number_format((float)($item['precio_unitario'] ?? $item['precio'] ?? 0), 2);
             $subtProd   = number_format((float)($item['subtotal'] ?? ($cantProd * (float)($item['precio_unitario'] ?? $item['precio'] ?? 0))), 2);
-            // RONDA 25 (QA-135): una sola columna de imagen (imagen).
+            // una sola columna de imagen (imagen).
             $imgUrl     = !empty($item['imagen']) ? $item['imagen'] : 'Images/logo.png';
 
             $filasProductos .= "
@@ -396,7 +396,7 @@ class NotificacionEmailModel {
             'en ruta'            => 'En Camino',
             'ruta'               => 'En Camino',
             'listo para recojo'  => 'Listo para Recojo',
-            // RONDA 42 (QA-186): el pedido listo para envio.
+            // el pedido listo para envio.
             'listo para envio'   => 'Listo para Envio',
             'listo recojo'       => 'Listo para Recojo',
             'entregado'          => 'Entregado',
@@ -494,7 +494,7 @@ class NotificacionEmailModel {
         if ($esDelivery) {
             $direccion = trim((string)($pedido['direccion_envio'] ?? ''));
             if ($direccion === '') {
-                // RONDA 25 (QA-140): provincia/departamento fijos.
+                // provincia/departamento fijos.
                 $partes = array_filter([
                     trim((string)($pedido['calle'] ?? '')),
                     trim((string)($pedido['distrito'] ?? '')),
@@ -516,7 +516,7 @@ class NotificacionEmailModel {
 
         $estadoVisible = $estado;
         if ($estado === 'En Preparacion') $estadoVisible = 'En preparación';
-        // RONDA 42 (QA-186).
+
         if ($estado === 'Listo para Envio') $estadoVisible = 'Listo para envío';
         if ($estado === 'En Camino') $estadoVisible = 'En camino';
         if ($estado === 'Listo para Recojo') $estadoVisible = 'Listo para recojo';
@@ -628,7 +628,7 @@ class NotificacionEmailModel {
                 return ['titulo' => 'Tu pedido está en camino', 'detalle' => 'El repartidor ya salió con tu pedido. Mantente atento a tu teléfono.', 'color' => '#0284c7'];
             case 'Listo para Recojo':
                 return ['titulo' => 'Tu pedido está listo para recojo', 'detalle' => 'Puedes acercarte a la tienda a recoger tu pedido.', 'color' => '#15803D'];
-            // RONDA 42 (QA-186): el pedido ya esta preparado y listo para el repartidor.
+            // el pedido ya esta preparado y listo para el repartidor.
             case 'Listo para Envio':
                 return ['titulo' => 'Tu pedido está listo para envío', 'detalle' => 'Tu pedido ya está preparado y listo para que el repartidor lo recoja.', 'color' => '#15803D'];
             case 'Entregado':

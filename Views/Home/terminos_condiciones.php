@@ -1,5 +1,5 @@
 <?php
-// Ronda 5 (Trabajo 3): pagina estatica de Terminos y Condiciones.
+// pagina estatica de Terminos y Condiciones.
 // No usa BD ni modelos: solo sesion (para el header) y vistas parciales.
 if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
@@ -20,8 +20,8 @@ $rutaInicio = $esAdmin ? 'index.php?action=home_admin' : 'index.php?action=home_
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- Ronda 7 (QA-79): ?v=9 en cada hoja (mismo motivo que en home: esta
-         página aloja el modal de login y con ?v=4 podía servir CSS viejo). -->
+    <!-- ?v=9 en cada hoja (mismo motivo que en home: esta
+página aloja el modal de login y con ?v=4 podía servir CSS viejo). -->
     <link rel="stylesheet" href="Styles/global.css?v=90">
     <link rel="stylesheet" href="Styles/styles-home.css?v=90">
     <link rel="stylesheet" href="Styles/styles-carrito.css?v=90">
@@ -118,7 +118,7 @@ $rutaInicio = $esAdmin ? 'index.php?action=home_admin' : 'index.php?action=home_
     <script src="Scripts/carrito.js?v=90" defer></script>
     <script>
         // Sidebar móvil jQuery (mismo patrón que detalle_producto.php)
-        // RONDA 16 (QA-105): al abrir el menu se bloquea el scroll del fondo
+        // al abrir el menu se bloquea el scroll del fondo
         // (<body> y <html>); antes no se bloqueaba y la pagina se movia.
         $(document).on('click', '#openSidebar', function () {
             $('#mobileSidebar, #sidebarOverlay').addClass('active open');

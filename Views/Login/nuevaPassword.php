@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tienda La Caserita - Nueva Contraseña</title>
-    <!-- Ronda 8 (QA-80): ?v=8 en cada hoja y script. Sin versión, el navegador
-         sirve el CSS viejo en caché (el que ocultaba el panel verde de
-         Recuperar en todos los anchos); con ?v=8 descarga el actual. -->
+    <!-- ?v=8 en cada hoja y script. Sin versión, el navegador
+sirve el CSS viejo en caché (el que ocultaba el panel verde de
+Recuperar en todos los anchos); con ?v=8 descarga el actual. -->
     <link rel="stylesheet" href="Styles/global.css?v=90">
     <link rel="stylesheet" href="Styles/styles-login.css?v=90">
     <link rel="stylesheet" href="Styles/styles-carrito.css?v=90">
@@ -25,11 +25,11 @@
 
         <div class="right-panel">
             <div class="login-card">
-                <!-- Ronda 6 (QA-77): X igual que la del login: misma clase
-                     (btn-close-cart) y misma regla (.login-card .btn-close-cart
-                     en Styles/styles-login.css); sin style inline.
-                     Ronda 8 (QA-80): el × va en <span class="x-glyph">; en hover
-                     solo gira el glifo, el círculo queda quieto. -->
+                <!-- X igual que la del login: misma clase
+(btn-close-cart) y misma regla (.login-card .btn-close-cart
+en Styles/styles-login.css); sin style inline.
+el × va en <span class="x-glyph">; en hover
+solo gira el glifo, el círculo queda quieto. -->
                 <a href="index.php" class="btn-close-cart" title="Volver a la tienda" aria-label="Cerrar"><span class="x-glyph" aria-hidden="true">&times;</span></a>
 
                 <h2 class="titulo">NUEVA CONTRASEÑA</h2>
@@ -83,10 +83,8 @@
         </div>
     </div>
 
-
-
-    <!-- Ronda 8 (QA-80): ?v=8, igual que los CSS de arriba: sin versión el
-         navegador puede servir el JS viejo en caché. -->
+    <!-- ?v=8, igual que los CSS de arriba: sin versión el
+navegador puede servir el JS viejo en caché. -->
     <script src="Scripts/Vistas/Login/nuevaPassword.js?v=8"></script>
 </body>
 </html>

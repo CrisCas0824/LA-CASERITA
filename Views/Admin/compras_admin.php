@@ -71,8 +71,6 @@ $cantProveedoresConCompras = count($proveedoresDistintos);
             <div id="admin-container">
 <?php endif; ?>
 
-
-
 <main class="compras-view-wrapper">
     <!-- Banner Flash -->
     <?php if ($flash_success || $flash_error): 
@@ -313,13 +311,13 @@ $cantProveedoresConCompras = count($proveedoresDistintos);
                                         </button>
                                     </div>
                                 </div>
-                                <!-- RONDA 80: la Subcategoria ya no es un desplegable
-                                     simple: es el mismo buscador con ruta que
-                                     en Editar Producto (imagen 3). Se escribe
-                                     para buscar y se elige de la lista, con
-                                     el nombre y la ruta (MOMENTO > GRUPO).
-                                     El id elegido va en el campo oculto
-                                     id_categoria_nuevo, igual que antes. -->
+                                <!-- la Subcategoria ya no es un desplegable
+simple: es el mismo buscador con ruta que
+en Editar Producto (imagen 3). Se escribe
+para buscar y se elige de la lista, con
+el nombre y la ruta (MOMENTO > GRUPO).
+El id elegido va en el campo oculto
+id_categoria_nuevo, igual que antes. -->
                                 <div>
                                     <label class="comp-label required">Subcategoría</label>
                                     <div class="subcat-combo">
@@ -338,10 +336,10 @@ $cantProveedoresConCompras = count($proveedoresDistintos);
                                         <input type="hidden" name="id_categoria_nuevo" id="nuevo_categoria" value="">
                                     </div>
                                 </div>
-                                <!-- RONDA 74: estos dos campos faltaban y el
-                                     producto nuevo quedaba siempre en UND y
-                                     stock minimo 5. Ahora son iguales que en
-                                     el modal Registrar Nuevo Producto. -->
+                                <!-- estos dos campos faltaban y el
+producto nuevo quedaba siempre en UND y
+stock minimo 5. Ahora son iguales que en
+el modal Registrar Nuevo Producto. -->
                                 <div>
                                     <label class="comp-label">Unidad de Medida</label>
                                     <select name="unidad_medida_nuevo" id="nuevo_unidad_medida" class="comp-select">
@@ -354,10 +352,10 @@ $cantProveedoresConCompras = count($proveedoresDistintos);
                                     <input type="number" step="0.01" name="stock_minimo_nuevo" id="nuevo_stock_minimo" class="comp-input" value="5" placeholder="Ej: 5">
                                 </div>
                             </div>
-                            <!-- RONDA 69: imagenes del producto nuevo. Antes el
-                                 formulario de compra no tenia donde subirlas y el
-                                 producto quedaba con la imagen por defecto. Son
-                                 las mismas 4 imagenes del modal Nuevo Producto. -->
+                            <!-- imagenes del producto nuevo. Antes el
+formulario de compra no tenia donde subirlas y el
+producto quedaba con la imagen por defecto. Son
+las mismas 4 imagenes del modal Nuevo Producto. -->
                             <div style="margin-top: 12px;">
                                 <label class="comp-label" style="display: block; font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; margin-bottom: 8px;">Imágenes del Producto (hasta 4 imágenes)</label>
                                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
@@ -475,8 +473,8 @@ $cantProveedoresConCompras = count($proveedoresDistintos);
             </div>
             <div class="comp-modal-footer">
                 <button type="submit" class="btn btn-primary" id="btnGuardarCompra" style="background:#15803d; color:#fff; padding:9px 20px; border-radius:8px; border:none; font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(21,128,61,0.25);">
-                    <!-- RONDA 80: solo "Registrar Compra". Ya se sabe que va al
-                         Kardex, no hace falta decirlo en el boton. -->
+                    <!-- solo "Registrar Compra". Ya se sabe que va al
+Kardex, no hace falta decirlo en el boton. -->
                     <i class="fa-solid fa-check"></i> Registrar Compra
                 </button>
             </div>
@@ -485,11 +483,11 @@ $cantProveedoresConCompras = count($proveedoresDistintos);
 </div>
 
 <script>
-    // Ronda 4 (QA-64): JSON_INVALID_UTF8_SUBSTITUTE para que un byte no
+    // JSON_INVALID_UTF8_SUBSTITUTE para que un byte no
     // UTF-8 en un dato vivo no devuelva false y deje el script en blanco.
     const listaProductos = <?= json_encode($productos, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE) ?: '[]' ?>;
 
-    // RONDA 69: vista previa de la imagen elegida en el Nuevo Producto de
+    // vista previa de la imagen elegida en el Nuevo Producto de
     // la compra. Igual que previewImgModal del inventario, pero con los ids
     // de este modal (la pagina de compras no carga inventario.js).
     function previewImgCompra(input, imgId, labelId) {
@@ -518,7 +516,7 @@ $cantProveedoresConCompras = count($proveedoresDistintos);
         }
     }
 
-    // RONDA 80: buscador de subcategorias del modal de compra. Igual que
+    // buscador de subcategorias del modal de compra. Igual que
     // el de Editar Producto (inventario.js::initSubcatCombo): filtra por
     // nombre y por ruta, se abre hacia arriba si no cabe abajo y guarda
     // el id elegido en el campo oculto id_categoria_nuevo.
@@ -619,7 +617,7 @@ $cantProveedoresConCompras = count($proveedoresDistintos);
             boxEx.style.display = 'none';
             document.getElementById('nuevo_nombre').required = true;
             document.getElementById('buscadorProductoCompra').required = false;
-            // RONDA 80: el buscador de subcategoria solo es obligatorio
+            // el buscador de subcategoria solo es obligatorio
             // en la pestaña Nuevo Producto.
             var subcatCompraInput = document.getElementById('compraSubcatInput');
             if (subcatCompraInput) subcatCompraInput.required = true;

@@ -519,8 +519,10 @@
         padding: 0;
         transition: background .2s ease, color .2s ease, border-color .2s ease, transform .2s ease;
     }
-    /* RONDA 82 (auditoria): el circulo ya NO gira; solo gira el glifo
-       dentro del <span class="x-glyph"> (regla R75 en global.css). */
+    /*
+el circulo ya NO gira; solo gira el glifo
+       dentro del <span class="x-glyph"> (regla R75 en global.css).
+*/
     .prov-modal-close:hover {
         background: #f0fdf4;
         color: #15803d;

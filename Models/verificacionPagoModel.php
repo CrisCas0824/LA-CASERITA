@@ -61,12 +61,11 @@ class VerificacionPagoModel {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-
     public function aprobarPago($idVerificacion, $idUsuarioVerificador) {
         try {
             $this->conn->beginTransaction();
 
-            // RONDA 24 (QA-134): la consulta trae tambien el nombre del
+            // la consulta trae tambien el nombre del
             // metodo de pago, porque la prueba valida depende del metodo
             // (Yape: codigo + celular; otros con comprobante: voucher).
             $sqlV = "SELECT pv.*, mp.nombre AS metodo_nombre FROM pago_verificacion pv JOIN metodo_pago mp ON mp.id_metodo = pv.id_metodo WHERE pv.id_verificacion = :id FOR UPDATE";
@@ -84,7 +83,7 @@ class VerificacionPagoModel {
                 return ['ok' => false, 'mensaje' => 'La verificación no está en estado Pendiente'];
             }
 
-            // QA-13 / RONDA 25 (QA-137): no aprobar sin prueba real. La
+            // / no aprobar sin prueba real. La
             // prueba es el codigo de aprobacion de Yape + el celular (la
             // columna captura_voucher se elimino: ningun metodo activo
             // sube comprobante). El codigo 'S/C' sigue siendo "sin codigo".
@@ -98,7 +97,7 @@ class VerificacionPagoModel {
                 return ['ok' => false, 'mensaje' => 'La verificación no tiene un comprobante válido para aprobar.'];
             }
 
-            // QA-13/RONDA 22: el pedido debe existir y estar Pendiente (sin
+            // / el pedido debe existir y estar Pendiente (sin
             // stock descontado aun) o ya En Preparacion (el admin lo acepto
             // antes: el stock ya se desconto al aceptarlo y no se vuelve a
             // descontar). El monto reportado debe coincidir con su total
@@ -121,7 +120,7 @@ class VerificacionPagoModel {
                 return ['ok' => false, 'mensaje' => 'El monto reportado no coincide con el total del pedido.'];
             }
 
-            // QA-13: unicidad del codigo de operacion entre verificaciones
+            // unicidad del codigo de operacion entre verificaciones
             // aprobadas (un mismo voucher no paga dos pedidos).
             $sqlU = "SELECT 1 FROM pago_verificacion WHERE codigo_operacion = :cod AND estado_verificacion = 'Aprobado' AND id_verificacion <> :id LIMIT 1";
             $stmtU = $this->conn->prepare($sqlU);
@@ -144,7 +143,7 @@ class VerificacionPagoModel {
             $stmtUpdV->bindParam(':id', $idVerificacion, PDO::PARAM_INT);
             $stmtUpdV->execute();
 
-            // RONDA 22 (QA-130): aprobar el pago Yape es la aceptacion de
+            // aprobar el pago Yape es la aceptacion de
             // esos pedidos: si el pedido estaba Pendiente, pasa a En
             // Preparacion y se descuenta el stock (paso 2 y 3). Si ya estaba
             // En Preparacion (el admin lo acepto antes), solo se marca el
@@ -164,13 +163,13 @@ class VerificacionPagoModel {
             $this->conn->prepare("UPDATE venta SET estado_pago = 'pagado' WHERE id_pedido = :id")
                        ->execute([':id' => $idPedido]);
 
-            // RONDA 30 (QA-165): la aprobacion Yape ya NO descuenta el stock:
-            // se desconto al crear el pedido (QA-165). Solo marca el pago
+            // la aprobacion Yape ya NO descuenta el stock:
+            // se desconto al crear el pedido ( ). Solo marca el pago
             // como verificado y el pedido pasa a En Preparacion. (El bloque
             // de descuento que habia aqui se elimino: descontaba dos veces.)
 
             $this->conn->commit();
-            // RONDA 46 (QA-202): la aprobacion cambia el estado del pedido.
+            // la aprobacion cambia el estado del pedido.
             Cache::invalidarPedido();
             $mensajeOk = $yaAceptado
                 ? 'Pago validado y aprobado con éxito.'
@@ -181,9 +180,9 @@ class VerificacionPagoModel {
             if ($this->conn->inTransaction()) {
                 $this->conn->rollBack();
             }
-            // QA-32: mensaje generico; el detalle solo en el log.
+            // mensaje generico; el detalle solo en el log.
             error_log('aprobarPago fallo verificacion ' . $idVerificacion . ': ' . $e->getMessage());
-            // RONDA 22 (QA-131): si es falta de stock, el admin tiene que
+            // si es falta de stock, el admin tiene que
             // saberlo (es un error de negocio, no un detalle interno).
             if (strpos($e->getMessage(), 'Stock insuficiente') === 0) {
                 return ['ok' => false, 'mensaje' => $e->getMessage()];
@@ -224,7 +223,7 @@ class VerificacionPagoModel {
             $stmtUpdV->bindParam(':id', $idVerificacion, PDO::PARAM_INT);
             $stmtUpdV->execute();
 
-            // RONDA 30 (QA-165): leer el estado del pedido antes de
+            // leer el estado del pedido antes de
             // cancelarlo: el stock se desconto al crear el pedido, asi que
             // al rechazar se restaura tambien desde Pendiente.
             $sqlP = "SELECT estado FROM pedido WHERE id_pedido = :ped FOR UPDATE";
@@ -250,7 +249,7 @@ class VerificacionPagoModel {
             }
 
             $this->conn->commit();
-            // RONDA 46 (QA-202): el rechazo cancela el pedido y restaura el stock.
+            // el rechazo cancela el pedido y restaura el stock.
             Cache::invalidarPedido();
             return ['ok' => true, 'mensaje' => 'Pago rechazado correctamente. El pedido fue marcado como Cancelado.', 'id_pedido' => (int)$verif['id_pedido']];
 
@@ -258,14 +257,15 @@ class VerificacionPagoModel {
             if ($this->conn->inTransaction()) {
                 $this->conn->rollBack();
             }
-            // QA-32: mensaje generico; el detalle solo en el log.
+            // mensaje generico; el detalle solo en el log.
             error_log('rechazarPago fallo verificacion ' . $idVerificacion . ': ' . $e->getMessage());
             return ['ok' => false, 'mensaje' => 'No se pudo rechazar el pago. Inténtalo de nuevo.'];
         }
     }
 
-    /**
-     * RONDA 32 (QA-168): simulador Yape — aprueba el pago automaticamente.
+    /*
+*
+     * simulador Yape — aprueba el pago automaticamente.
      * SOLO se usa cuando el codigo de operacion NO es 000000 (cualquier otro
      * codigo se trata como si la cuenta tuviera saldo). Marca la verificacion
      * como Aprobada y el pedido/venta como pagado, pero el pedido queda
@@ -275,7 +275,7 @@ class VerificacionPagoModel {
      * aprobacion manual en aprobarPago). Toma: id del pedido y id del usuario
      * que verifica (0 = sistema). Devuelve: ['ok', 'mensaje', 'id_pedido',
      * 'id_verificacion'].
-     */
+*/
     public function aprobarPagoSimulador(int $idPedido, int $idUsuarioVerificador): array
     {
         try {
@@ -301,13 +301,13 @@ class VerificacionPagoModel {
             $stmtUpdV->bindParam(':id', $verif['id_verificacion'], PDO::PARAM_INT);
             $stmtUpdV->execute();
 
-            // QA-168: el estado de pago vive en venta (pedido no tiene
+            // el estado de pago vive en venta (pedido no tiene
             // columna estado_pago); el pedido queda 'Pendiente'.
             $this->conn->prepare("UPDATE venta SET estado_pago = 'pagado' WHERE id_pedido = :id")
                 ->execute([':id' => $idPedido]);
 
             $this->conn->commit();
-            // RONDA 46 (QA-202): el pago Yape cambia el estado del pedido.
+            // el pago Yape cambia el estado del pedido.
             Cache::invalidarPedido();
             return ['ok' => true, 'mensaje' => 'Pago Yape validado (simulador).', 'id_pedido' => $idPedido, 'id_verificacion' => (int)$verif['id_verificacion']];
         } catch (Exception $e) {
@@ -319,14 +319,15 @@ class VerificacionPagoModel {
         }
     }
 
-    /**
-     * RONDA 32 (QA-168): simulador Yape — rechaza el pago automaticamente.
+    /*
+*
+     * simulador Yape — rechaza el pago automaticamente.
      * SOLO se usa cuando el codigo de operacion es 000000 (la cuenta no
      * tiene saldo). Delega en rechazarPago (que cancela el pedido y restaura
      * el stock, igual que un rechazo manual). Toma: id del pedido, id del
      * usuario que verifica (0 = sistema) y motivo. Devuelve: lo mismo que
      * rechazarPago.
-     */
+*/
     public function rechazarPagoSimulador(int $idPedido, int $idUsuarioVerificador, string $motivo): array
     {
         $sqlV = "SELECT id_verificacion FROM pago_verificacion WHERE id_pedido = :ped AND estado_verificacion = 'Pendiente' LIMIT 1";

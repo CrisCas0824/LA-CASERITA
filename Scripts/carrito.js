@@ -31,11 +31,11 @@ document.addEventListener('DOMContentLoaded', function () {
     let confirmMessage = document.getElementById('cartConfirmMessage');
     let confirmAccept = document.getElementById('cartConfirmAccept');
     let confirmCancel = document.getElementById('cartConfirmCancel');
-    // Ronda 9 (QA-82): la X del dialogo se quito (el dialogo ya tiene
+    // la X del dialogo se quito (el dialogo ya tiene
     // "Cancelar"); ya no existe #cartConfirmCloseX en el DOM.
     let confirmIcon = document.getElementById('cartConfirmIcon');
 
-    // QA-70 (Ronda 5): si el modal de confirmación del carrito no está en
+    // si el modal de confirmación del carrito no está en
     // el DOM (la vista no incluyó el sidebar), se crea en caliente con la
     // misma estructura y clases del parcial, para que la confirmación siga
     // siendo un modal propio y nunca un diálogo nativo del navegador.
@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', function () {
         overlay.setAttribute('aria-hidden', 'true');
         overlay.innerHTML =
             '<section class="cart-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="cartConfirmTitle" aria-describedby="cartConfirmMessage">' +
-            // Ronda 9 (QA-82): sin X: el dialogo ya tiene "Cancelar" para cerrarlo.
+            // sin X: el dialogo ya tiene "Cancelar" para cerrarlo.
             '<div class="cart-confirm-icon" id="cartConfirmIcon" aria-hidden="true">' +
             '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="m19 6-1 14H6L5 6"></path></svg>' +
             '</div>' +
@@ -65,11 +65,11 @@ document.addEventListener('DOMContentLoaded', function () {
         confirmAccept = document.getElementById('cartConfirmAccept');
         confirmCancel = document.getElementById('cartConfirmCancel');
         confirmIcon = document.getElementById('cartConfirmIcon');
-        return !!(confirmOverlay && confirmAccept); // Ronda 9 (QA-82): sin X.
+        return !!(confirmOverlay && confirmAccept); // sin X.
     }
 
     function solicitarConfirmacionCarrito(titulo, mensaje, accion = 'Eliminar') {
-        if (!confirmOverlay || !confirmAccept) { // Ronda 9 (QA-82): sin X.
+        if (!confirmOverlay || !confirmAccept) { // sin X.
             if (!crearModalConfirmacionCarrito()) {
                 // Sin modal no se puede confirmar: la acción no se ejecuta.
                 return Promise.resolve(false);
@@ -110,7 +110,7 @@ document.addEventListener('DOMContentLoaded', function () {
             };
             document.addEventListener('keydown', alPresionarEscape, true);
             confirmOverlay.classList.add('active');
-            // Ronda 9 (QA-82): sin X, el foco inicial va a Cancelar.
+            // sin X, el foco inicial va a Cancelar.
             if (confirmCancel) confirmCancel.focus(); else confirmAccept.focus();
         });
     }
@@ -121,7 +121,7 @@ document.addEventListener('DOMContentLoaded', function () {
         cartOverlay?.classList.add('active');
         cartSidebar?.setAttribute('aria-hidden', 'false');
         document.body.classList.add('cart-open');
-        document.documentElement.classList.add('cart-open'); // Ronda 11 (QA-84): bloquear el scroll del fondo tambien en <html>, no solo en <body>.
+        document.documentElement.classList.add('cart-open'); // bloquear el scroll del fondo tambien en <html>, no solo en <body>.
 
         cargarCarrito();
     }
@@ -131,10 +131,10 @@ document.addEventListener('DOMContentLoaded', function () {
         cartOverlay?.classList.remove('active');
         cartSidebar?.setAttribute('aria-hidden', 'true');
         document.body.classList.remove('cart-open');
-        document.documentElement.classList.remove('cart-open'); // Ronda 11 (QA-84).
+        document.documentElement.classList.remove('cart-open');
     }
 
-    // QA-08: token CSRF para las mutaciones del carrito. Se lee del
+    // token CSRF para las mutaciones del carrito. Se lee del
     // hidden de la barra del carrito (o de cualquier input csrf de la pagina).
     function obtenerCsrfCarrito() {
         const el = document.getElementById('csrfTokenCarrito')
@@ -181,7 +181,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const elementos = document.querySelectorAll('#cartCountHeader, #cartBadge, .cart-count-badge-img1');
         elementos.forEach(function (el) {
             el.textContent = total;
-            // RONDA 17 (QA-120): con el carrito vacio el numero no se muestra.
+            // con el carrito vacio el numero no se muestra.
             el.classList.toggle('is-empty', total <= 0);
         });
     }
@@ -320,7 +320,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // Ronda 11 (QA-84): Toma: id del producto, cantidad nueva, botón que disparó
+    // Toma: id del producto, cantidad nueva, botón que disparó
     // la acción (o null), nombre del producto, si se silencia el botón,
     // si la eliminación ya fue confirmada y si se silencia el aviso de
     // "Cantidad actualizada". Devuelve: la respuesta del servidor o null.
@@ -383,7 +383,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     detalle: respuesta.message || 'Se retiró el producto del carrito.',
                     tipo: 'info'
                 });
-            } else if (!silenciarToast) { // Ronda 11 (QA-84): sin aviso al +/- dentro del carrito.
+            } else if (!silenciarToast) { // sin aviso al +/- dentro del carrito.
                 mostrarToastModerno({
                     titulo: '¡Cantidad actualizada!',
                     detalle: nombreProd ? `${nombreProd} (${cantidad} und)` : `Cantidad actualizada a ${cantidad}`,
@@ -575,7 +575,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (cartCountHeader) {
             cartCountHeader.textContent = cantidadTotal;
-            // RONDA 17 (QA-120): con el carrito vacio el numero no se muestra.
+            // con el carrito vacio el numero no se muestra.
             cartCountHeader.classList.toggle('is-empty', !(cantidadTotal > 0));
         }
 
@@ -749,7 +749,7 @@ document.addEventListener('DOMContentLoaded', function () {
             container = document.createElement('div');
             container.id = 'caserita-toast-stack';
             container.className = 'caserita-toast-stack';
-            container.style.cssText = 'position:fixed; top:130px; right:24px; z-index:100010; display:flex; flex-direction:column; gap:10px; pointer-events:none; max-width:360px; width:calc(100% - 48px);'; // Ronda 11 (QA-84): z-index 100010, POR DEBAJO del overlay (100020), el drawer (100025) y el confirm (100040) del carrito: con el carrito abierto la notificación queda debajo y no se ve; con el carrito cerrado se ve normal por encima de la página.
+            container.style.cssText = 'position:fixed; top:130px; right:24px; z-index:100010; display:flex; flex-direction:column; gap:10px; pointer-events:none; max-width:360px; width:calc(100% - 48px);'; // z-index 100010, POR DEBAJO del overlay (100020), el drawer (100025) y el confirm (100040) del carrito: con el carrito abierto la notificación queda debajo y no se ve; con el carrito cerrado se ve normal por encima de la página.
             document.body.appendChild(container);
         }
 
@@ -996,7 +996,7 @@ document.addEventListener('DOMContentLoaded', function () {
             actualizarCantidad(
                 idProducto,
                 cantidadActual + 1,
-                null, '', false, false, true // Ronda 11 (QA-84): +/- dentro del carrito, sin aviso.
+                null, '', false, false, true // +/- dentro del carrito, sin aviso.
             );
 
             return;
@@ -1015,7 +1015,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     cantidadActual - 1,
                     null,
                     nombreProd,
-                    false, false, true // Ronda 11 (QA-84): +/- dentro del carrito, sin aviso.
+                    false, false, true // +/- dentro del carrito, sin aviso.
                 );
             }
 

@@ -525,9 +525,11 @@
         line-height: 1.35;
         word-break: break-word;
     }
-    /* RONDA 5 Ampliación X: X de cierre del toast de Ventas, mismo diseño que
+    /*
+Ampliación X: X de cierre del toast de Ventas, mismo diseño que
        la del login (círculo claro #f0fdf4 con X verde #15803d, giro 90° en
-       hover). Antes: × gris #94a3b8 sin borde ni fondo. */
+       hover). Antes: × gris #94a3b8 sin borde ni fondo.
+*/
     .toast-close-top {
         width: 20px;
         height: 20px;

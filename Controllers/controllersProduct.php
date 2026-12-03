@@ -12,15 +12,15 @@ class controllerProducto{
         $this->model = new ProductoModel();
     }
 
-
-    /**
-     * RONDA 25 (QA-145): el grupo ya no se guarda en producto (sale de
+    /*
+*
+     * el grupo ya no se guarda en producto (sale de
      * categoria.id_grupo por el JOIN). Aqui solo se verifica que la
      * subcategoria elegida exista; el campo oculto id_grupo del
      * formulario ya no se lee (el servidor no confia en el).
      * Devuelve true si existe, false si no. Con $idCategoria vacio
      * devuelve true (sin categoria: solo sugerencias).
-     */
+*/
     private function verificarCategoriaExiste($idCategoria) {
         if (!$idCategoria) {
             return true;
@@ -39,9 +39,8 @@ class controllerProducto{
         exit();
     }
 
-
      public function crearProducto() {
-        // QA-08: solo POST + token CSRF (antes solo se exigia POST).
+        // solo POST + token CSRF (antes solo se exigia POST).
         Csrf::requirePostAndToken('inventario');
 
         if (!isset($_SESSION['usuario_id']) || $_SESSION['usuario_rol'] !== 'admin') {
@@ -53,7 +52,7 @@ class controllerProducto{
         $titulo = trim(filter_input(INPUT_POST, 'titulo', FILTER_SANITIZE_SPECIAL_CHARS));
         $descripcion = trim(filter_input(INPUT_POST, 'descripcion', FILTER_SANITIZE_SPECIAL_CHARS));
         $precio = filter_input(INPUT_POST, 'precio', FILTER_VALIDATE_FLOAT);
-        // RONDA 81: el costo unitario del producto nuevo. Si no viene o es
+        // el costo unitario del producto nuevo. Si no viene o es
         // invalido queda en 0 (como antes), pero ya no se pierde cuando
         // el usuario si lo escribe.
         $costo_unitario = filter_input(INPUT_POST, 'costo_unitario', FILTER_VALIDATE_FLOAT);
@@ -75,7 +74,7 @@ class controllerProducto{
 
         $id_categoria = $es_sugerencia ? null : filter_input(INPUT_POST, 'id_categoria', FILTER_VALIDATE_INT);
 
-        // QA-45: redirect_to solo desde POST y con whitelist.
+        // redirect_to solo desde POST y con whitelist.
         $redirect = Csrf::redirectSeguro($_POST['redirect_to'] ?? 'inventario', ['inventario', 'home_admin', 'productos_admin'], 'inventario');
         $codigo_barras = trim($_POST['codigo_barras'] ?? '');
         if ($codigo_barras !== '' && $this->model->existeCodigoBarras($codigo_barras)) {
@@ -124,7 +123,7 @@ class controllerProducto{
             }
         }
 
-        // RONDA 25 (QA-145): solo se verifica que la subcategoria exista;
+        // solo se verifica que la subcategoria exista;
         // el grupo sale de categoria.id_grupo por el JOIN.
         if (!$es_sugerencia && $id_categoria && !$this->verificarCategoriaExiste($id_categoria)) {
             $this->rechazarCategoriaInexistente($redirect);
@@ -149,7 +148,7 @@ class controllerProducto{
             session_start();
         }
 
-        // QA-08: antes se podia eliminar por GET sin token CSRF.
+        // antes se podia eliminar por GET sin token CSRF.
         Csrf::requirePostAndToken('inventario');
         $redirect = Csrf::redirectSeguro($_POST['redirect_to'] ?? 'inventario', ['inventario', 'home_admin', 'productos_admin'], 'inventario');
 
@@ -190,7 +189,7 @@ class controllerProducto{
 
     public function toggleStatus() {
         if (session_status() == PHP_SESSION_NONE) session_start();
-        // QA-08: antes se podia cambiar el estado por GET sin token CSRF.
+        // antes se podia cambiar el estado por GET sin token CSRF.
         Csrf::requirePostAndToken('inventario');
         $redirect = Csrf::redirectSeguro($_POST['redirect_to'] ?? 'inventario', ['inventario', 'home_admin', 'productos_admin'], 'inventario');
 
@@ -223,7 +222,7 @@ class controllerProducto{
 
     public function actualizarProducto() {
         if(session_status() == PHP_SESSION_NONE){ session_start(); }
-        // QA-08: antes no se exigia ni POST ni token CSRF.
+        // antes no se exigia ni POST ni token CSRF.
         Csrf::requirePostAndToken('inventario');
 
         $id_producto = filter_input(INPUT_POST, 'id_producto', FILTER_VALIDATE_INT);
@@ -233,14 +232,14 @@ class controllerProducto{
         $unidad_medida = $_POST['unidad_medida'] ?? 'UND';
         $stock = filter_input(INPUT_POST, 'stock', FILTER_VALIDATE_FLOAT);
         $stock_minimo = filter_input(INPUT_POST, 'stock_minimo', FILTER_VALIDATE_FLOAT);
-        // RONDA 81: el costo tambien se puede corregir al editar.
+        // el costo tambien se puede corregir al editar.
         $costo_unitario = filter_input(INPUT_POST, 'costo_unitario', FILTER_VALIDATE_FLOAT);
         if ($costo_unitario === false || $costo_unitario === null || $costo_unitario < 0) {
             $costo_unitario = null;
         }
         $ubicacion = trim($_POST['ubicacion'] ?? '');
         $es_sugerencia = isset($_POST['es_sugerencia']) ? 1 : 0;
-        // QA-45: whitelist de redirect_to (antes lista manual).
+        // whitelist de redirect_to (antes lista manual).
         $redirect = Csrf::redirectSeguro($_POST['redirect_to'] ?? 'home_admin', ['inventario', 'home_admin'], 'home_admin');
 
         $id_categoria = $es_sugerencia ? null : filter_input(INPUT_POST, 'id_categoria', FILTER_VALIDATE_INT);
@@ -299,7 +298,7 @@ class controllerProducto{
             }
         }
 
-        // RONDA 25 (QA-145): igual que al crear, solo se verifica que la
+        // igual que al crear, solo se verifica que la
         // subcategoria exista (tras el fallback a la categoria actual
         // cuando el formulario no trae ninguna).
         if (!$es_sugerencia && $id_categoria && !$this->verificarCategoriaExiste($id_categoria)) {
@@ -340,7 +339,7 @@ class controllerProducto{
     }
 
     private function processImageUpload($fileKey, $urlKey, $currentValue = null) {
-        // QA-47: MIME real con finfo + getimagesize, extension derivada del
+        // MIME real con finfo + getimagesize, extension derivada del
         // MIME, nombre aleatorio, maximo 3 MB y permisos 0755/0644.
         if (isset($_FILES[$fileKey]) && $_FILES[$fileKey]['error'] === UPLOAD_ERR_OK) {
             $subida = UploadHelper::saveImageUpload($_FILES[$fileKey], './uploads/productos/', 'uploads/productos/', 'prod', UploadHelper::MAX_IMAGE_BYTES);
@@ -348,7 +347,7 @@ class controllerProducto{
                 return $subida;
             }
         }
-        // QA-47: la URL externa solo se acepta si pasa la allowlist
+        // la URL externa solo se acepta si pasa la allowlist
         // (mismo dominio o CDN listado; prohibidos javascript:/data:).
         $url = trim(filter_input(INPUT_POST, $urlKey, FILTER_SANITIZE_URL));
         $urlValida = UploadHelper::validateImageUrl($url);
@@ -383,7 +382,7 @@ class controllerProducto{
             }), 0, 4);
         }
 
-        // QA-81: Todos los productos para buscador y scripts. Si el
+        // Todos los productos para buscador y scripts. Si el
         // fallback de relacionados ya cargo la tabla completa ($todos,
         // misma consulta getProduct() sin filtros), se reutiliza y se
         // evita una segunda consulta identica en la misma peticion.
@@ -403,7 +402,7 @@ class controllerProducto{
             }
         }
 
-        // QA-38: datos del header (antes los calculaba el parcial
+        // datos del header (antes los calculaba el parcial
         // header_principal.php instanciando PedidoModel en la vista).
         // Equivale a obtenerCantidadPedidosNoLeidos (leido_cliente = 0).
         $pedidosUsuario = $todosPedidos ?? [];

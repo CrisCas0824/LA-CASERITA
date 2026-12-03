@@ -1,4 +1,4 @@
-// RONDA 43 (QA-194): sidebar plegable en escritorio (admin, cajero y repartidor).
+// sidebar plegable en escritorio (admin, cajero y repartidor).
 // Que hace: el boton .sidebar-collapse-btn contrae el menu a solo iconos o lo
 // despliega con texto, y guarda el estado en localStorage para que se mantenga
 // al cambiar de vista o de panel. Recibe: clic en el boton. Devuelve: nada;
@@ -21,7 +21,7 @@
         }
     }
 
-    // RONDA 66: tooltip del menu contraido (solo iconos): al pasar el cursor
+    // tooltip del menu contraido (solo iconos): al pasar el cursor
     // sobre un icono muestra su nombre, para no adivinar. Es un div en <body>
     // (no un ::after) porque el sidebar tiene overflow-x: hidden y lo recortaria.
     var tooltipEl = null;
@@ -81,7 +81,7 @@
         }
     }
 
-    // RONDA 45 (QA-200): aplicar en el acto, no en DOMContentLoaded. Si se
+    // aplicar en el acto, no en DOMContentLoaded. Si se
     // espera al DOMContentLoaded, la pagina ya se pinto desplegada y al aplicar
     // la clase el menu salta a plegado (se ve el salto en cada carga). El script
     // va al final del sidebar, asi que <body> y el boton ya existen.

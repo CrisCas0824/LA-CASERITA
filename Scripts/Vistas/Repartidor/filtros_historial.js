@@ -42,7 +42,7 @@
 
         const visibleCount = matched.length;
         if (paginator) paginator.update(true);
-        // RONDA 66: son tarjetas, no una tabla: si todo cabe en una pagina no
+        // son tarjetas, no una tabla: si todo cabe en una pagina no
         // se muestra el pie de paginacion.
         if (pageContainer) pageContainer.hidden = visibleCount <= 5;
 

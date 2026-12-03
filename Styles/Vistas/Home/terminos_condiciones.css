@@ -1,10 +1,11 @@
-/**
- * La Caserita — Términos y Condiciones (Ronda 5, Trabajo 3)
+/*
+*
+ * La Caserita — Términos y Condiciones ( , Trabajo 3)
  * Hoja pequeña y propia de la vista Views/Home/terminos_condiciones.php.
  * Reutiliza el layout del sitio (main.categoria-vista-main y
  * .categoria-vista-container de Styles/styles-home.css).
  * Colores sólidos del sitio: verde #15803d. Sin degradados.
- */
+*/
 
 html body .terminos-pagina {
     background: #ffffff;

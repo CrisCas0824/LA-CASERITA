@@ -1,11 +1,12 @@
-/**
- * La Caserita — Páginas de Ayuda (Ronda 27, QA-157)
+/*
+*
+ * La Caserita — Páginas de Ayuda ( , )
  * Hoja compartida por las vistas Views/Home/preguntas_frecuentes.php,
  * Views/Home/zonas_delivery.php y Views/Home/preferencias_cookies.php.
  * Reutiliza el layout del sitio (main.categoria-vista-main y
  * .categoria-vista-container de Styles/styles-home.css) y el aspecto de la
  * página de Términos (tarjeta blanca, verde #15803d, sin degradados).
- */
+*/
 
 /* Hace: tarjeta blanca centrada que contiene la página de ayuda. */
 html body .ayuda-pagina {

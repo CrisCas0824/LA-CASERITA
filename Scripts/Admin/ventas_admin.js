@@ -200,7 +200,7 @@
 
     var confirmOverlay   = document.getElementById('vaConfirmModalOverlay');
     var confirmMsg       = document.getElementById('vaConfirmModalMsg');
-    // RONDA 82 (auditoria): vaBtnConfirmarCancelar no existe en ninguna
+    // vaBtnConfirmarCancelar no existe en ninguna
     // vista (referencia muerta); el modal de confirmacion de Ventas solo
     // tiene X + Proceder, sin boton Cancelar.
     var btnConfirmProced = document.getElementById('vaBtnConfirmarProceder');
@@ -514,9 +514,11 @@
         document.getElementById('lblAdminTicketMetodo').textContent = (p.metodo_pago || 'EFECTIVO').toUpperCase();
         document.getElementById('lblAdminTicketEstado').textContent = (p.estado || 'PENDIENTE').toUpperCase();
 
-        /* RONDA 86: repartidor asignado y cobro por el delivery. Solo se
+        /*
+repartidor asignado y cobro por el delivery. Solo se
            muestran si el pedido es delivery: en recojo no hay repartidor
-           ni cobro de delivery. */
+           ni cobro de delivery.
+*/
         var repNombreAdmin = ((p.repartidor_nombre || '') + ' ' + (p.repartidor_apellido || '')).trim();
         var rowRepAdmin = document.getElementById('rowAdminTicketRepartidor');
         if (rowRepAdmin) {

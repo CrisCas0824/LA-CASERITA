@@ -1,6 +1,7 @@
 <?php
-/**
- * UploadHelper — validación centralizada de subidas de imágenes (QA-09 / QA-47).
+/*
+*
+ * UploadHelper — validación centralizada de subidas de imágenes ( / ).
  *
  * Patrón tomado del voucher de Yape (Controllers/controllersPedido.php):
  * MIME real con finfo_file(), extensión derivada del MIME (nunca del nombre
@@ -20,7 +21,7 @@
  *
  * Defensa en profundidad: aunque la validación fallara, uploads/.htaccess
  * prohíbe ejecutar PHP (o cualquier script) desde uploads/.
- */
+*/
 final class UploadHelper
 {
     /** Tamaño máximo por defecto para imágenes: 3 MB. */
@@ -43,8 +44,8 @@ final class UploadHelper
     ];
 
     /** Prefijos de ruta relativa permitidos en imagen_url. */
-    // RONDA 27 (QA-155): solo queda Images/ (la carpeta Imagenes/ era un
-    // resto de la Ronda 2 y ya no existe: sus 2 archivos no se usaban).
+    // solo queda Images/ (la carpeta Imagenes/ era un
+    // resto de la y ya no existe: sus 2 archivos no se usaban).
     private const ALLOWED_RELATIVE_PREFIXES = [
         'uploads/',
         'Images/',

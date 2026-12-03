@@ -1,6 +1,7 @@
 <?php
-/**
- * RONDA 86: historial de estados del pedido (seguimiento).
+/*
+*
+ * historial de estados del pedido (seguimiento).
  *
  * Guarda CADA cambio de estado de un pedido con su fecha y hora, quien lo
  * hizo y su rol, en la tabla pedido_historial_estado (ver
@@ -13,7 +14,7 @@
  * Devuelve: true si se guardo, false si no hubo cambio o si la tabla aun
  *   no existe (la migracion no se aplico todavia: el cambio de estado
  *   NO se rompe por eso, solo queda sin registrar).
- */
+*/
 class PedidoHistorial
 {
     /**

@@ -72,9 +72,9 @@ $hora = function ($clave, $default = '') use ($configOperativa) {
     </div>
 
     <?php if ($flashSuccess): ?>
-    <!-- RONDA 67: la confirmacion de guardado es un modal (como el de
-         confirmacion de pedido), no un banner verde. Un solo boton
-         "Entendido" que lo cierra; sin X (QA-82: el boton es el cierre). -->
+    <!-- la confirmacion de guardado es un modal (como el de
+confirmacion de pedido), no un banner verde. Un solo boton
+"Entendido" que lo cierra; sin X ( el boton es el cierre). -->
     <div class="modal-overlay active" id="modalCfgGuardada" role="dialog" aria-modal="true" aria-labelledby="tituloCfgGuardada">
         <div class="modal-content" style="text-align: center; padding: 28px 24px; max-width: 440px;">
             <span style="display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; background: #f0fdf4; border: 2px solid #15803d; margin-bottom: 14px;" aria-hidden="true">
@@ -136,9 +136,9 @@ $hora = function ($clave, $default = '') use ($configOperativa) {
         </section>
         </fieldset>
 
-        <!-- RONDA 39 (QA-182): Guardar va abajo, al final del formulario
-             (antes estaba arriba en el encabezado). Mismo id para que el JS
-             que lo muestra/oculta en modo edicion siga funcionando. -->
+        <!-- Guardar va abajo, al final del formulario
+(antes estaba arriba en el encabezado). Mismo id para que el JS
+que lo muestra/oculta en modo edicion siga funcionando. -->
         <div class="cfg-form-actions">
             <button type="submit" class="cfg-btn cfg-btn-save" id="cfgSaveBtn" hidden>Guardar cambios</button>
         </div>

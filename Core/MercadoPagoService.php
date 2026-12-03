@@ -20,7 +20,7 @@ class MercadoPagoService
         $this->accessToken = $config['access_token'] ?? '';
         $this->sandbox     = !empty($config['sandbox']);
         $this->currencyId  = $config['currency_id'] ?? 'PEN';
-        // QA-02: secreto para verificar la firma de los webhooks (MP_WEBHOOK_SECRET).
+        // secreto para verificar la firma de los webhooks (MP_WEBHOOK_SECRET).
         $this->webhookSecret = $config['webhook_secret'] ?? '';
     }
 
@@ -34,13 +34,14 @@ class MercadoPagoService
         return $this->currencyId;
     }
 
-    /**
-     * QA-02: verifica la firma HMAC-SHA256 de un webhook de MercadoPago.
+    /*
+*
+     * verifica la firma HMAC-SHA256 de un webhook de MercadoPago.
      * Cabeceras: x-signature: "ts=<ts>,v1=<firma>" y x-request-id.
      * Manifiesto firmado: "id:<data.id>;request-id:<x-request-id>;ts:<ts>;".
      * Sin secreto configurado la verificacion falla (fail-closed): hay que
      * dar de alta el secreto en el panel de MercadoPago y en MP_WEBHOOK_SECRET.
-     */
+*/
     public function verificarFirmaWebhook(string $dataId, string $requestId, string $signatureHeader): bool
     {
         if ($this->webhookSecret === '' || $dataId === '' || $requestId === '' || $signatureHeader === '') {
@@ -69,19 +70,20 @@ class MercadoPagoService
         return $this->sandbox;
     }
 
-    /**
-     * RONDA 28 (QA-160) / RONDA 31 (QA-166): valida que las claves de
+    /*
+*
+     * / valida que las claves de
      * MercadoPago esten presentes en el .env. NO se valida por prefijo:
      * la documentacion oficial de MercadoPago dice que el Access Token de
      * PRUEBA tambien empieza por APP_USR- (igual que el de produccion);
      * el prefijo NO distingue el modo. El modo se distingue por la pagina
      * de donde se copiaron las claves ("Credenciales de prueba" o
-     * "Credenciales de produccion"). La validacion por prefijo (Ronda 28)
+     * "Credenciales de produccion"). La validacion por prefijo ( )
      * marcaba como malas las claves de prueba correctas y se elimino.
      * Toma: nada (usa la configuracion del .env). Devuelve: sandbox, si
      * cada clave esta presente, si coinciden (ambas presentes) y un
      * mensaje claro cuando falta alguna ('' si todo esta bien).
-     */
+*/
     public function validarConfiguracion(): array
     {
         $pkOk = $this->publicKey !== '';
@@ -181,7 +183,7 @@ class MercadoPagoService
             ],
             'external_reference'   => $codigoPedido,
             'statement_descriptor' => 'LA CASERITA',
-            // QA-02: el webhook es la via de confirmacion; el retorno del
+            // el webhook es la via de confirmacion; el retorno del
             // navegador solo redirige y nunca aprueba por si mismo.
             'notification_url'     => $baseUrl . 'index.php?action=mercadopago_webhook'
         ];

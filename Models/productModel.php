@@ -41,7 +41,7 @@ class ProductoModel{
         if (is_array($cached) && isset($cached['firma'], $cached['rows']) && $firmaDb !== '' && $cached['firma'] === $firmaDb) {
             return $cached['rows'];
         }
-        // RONDA 25 (QA-145): id_grupo sale de categoria por el JOIN.
+        // id_grupo sale de categoria por el JOIN.
         $query = "SELECT p.*, c.id_grupo AS id_grupo, COALESCE(inv.stock_minimo, 5) AS stock_minimo,
                          COALESCE(inv.stock_actual, p.stock, 0) AS stock,
                          COALESCE(inv.stock_actual, p.stock, 0) AS stock_actual
@@ -59,13 +59,13 @@ class ProductoModel{
         return $this->getProduct();
     }
 
-    // RONDA 25 (QA-145): sin $id_grupo (se resuelve por id_categoria ->
+    // sin $id_grupo (se resuelve por id_categoria ->
     // categoria.id_grupo); el grupo sale del JOIN, no de la columna.
     public function createProduct($id_categoria, $titulo, $descripcion, $precio, $unidad_medida, $stock, $imagen, $es_sugerencia, $stock_minimo = 5, $ubicacion = 'Almacén principal', $codigo = null, $precio_anterior = null, $imagen_2 = null, $imagen_3 = null, $imagen_4 = null, $codigo_barras = null, $id_usuario = null, $precio_costo = 0){
         try {
             $this->conn->beginTransaction();
 
-            // RONDA 81: se guarda el precio_costo del producto nuevo.
+            // se guarda el precio_costo del producto nuevo.
             $query = "INSERT INTO producto (id_categoria, titulo, descripcion, precio, precio_costo, precio_anterior, unidad_medida, stock, imagen, imagen_2, imagen_3, imagen_4, es_sugerencia, codigo, codigo_barras, activo) 
                 VALUES (:id_categoria, :titulo, :descripcion, :precio, :precio_costo, :precio_anterior, :unidad_medida, :stock, :imagen, :imagen_2, :imagen_3, :imagen_4, :es_sugerencia, :codigo, :codigo_barras, 1)";
 
@@ -121,7 +121,7 @@ class ProductoModel{
                     }
                 }
                 if ($idUserKardex > 0) {
-                    // RONDA 81: el stock inicial ya lleva su costo real (antes 0).
+                    // el stock inicial ya lleva su costo real (antes 0).
                     $stmtKdx = $this->conn->prepare("INSERT INTO kardex (id_producto, id_usuario, tipo_movimiento, motivo, cantidad, costo_unitario, precio_unitario, stock_anterior, stock_actual, referencia_id, referencia_tipo, fecha)
                                                      VALUES (:id_producto, :id_usuario, 'ENTRADA', 'Stock inicial - Registro de producto', :cantidad, :costo, :precio, 0, :stock_actual, NULL, 'registro_producto', NOW())");
                     $stmtKdx->bindParam(':id_producto', $id_producto, PDO::PARAM_INT);
@@ -135,7 +135,7 @@ class ProductoModel{
             }
 
             $this->conn->commit();
-            // RONDA 46 (QA-202): el producto nuevo cambia el catalogo.
+            // el producto nuevo cambia el catalogo.
             Cache::invalidarProducto();
             return true;
 
@@ -215,7 +215,7 @@ class ProductoModel{
             $stmtEliminar->bindValue(':id_producto', $id_producto, PDO::PARAM_INT);
             $stmtEliminar->execute();
             $this->conn->commit();
-            // RONDA 46 (QA-202): el producto borrado cambia el catalogo.
+            // el producto borrado cambia el catalogo.
             Cache::invalidarProducto();
 
             $rutaImagen = $producto['imagen'] ?? '';
@@ -247,14 +247,13 @@ class ProductoModel{
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-
-    // RONDA 82 (auditoria): getProductosStockBajo() eliminado: nadie lo
+    // getProductosStockBajo() eliminado: nadie lo
     // llamaba (el aviso de stock bajo se calcula en el inventario).
     public function updateProducto($id_producto, $id_categoria, $titulo, $descripcion, $precio, $unidad_medida, $stock, $imagen, $es_sugerencia, $stock_minimo = null, $ubicacion = null, $codigo = null, $precio_anterior = null, $imagen_2 = null, $imagen_3 = null, $imagen_4 = null, $codigo_barras = null, $precio_costo = null) {
         try {
             $this->conn->beginTransaction();
 
-            // RONDA 81: el costo se actualiza solo cuando el formulario lo trae
+            // el costo se actualiza solo cuando el formulario lo trae
             // (si es null, se deja el que ya tenia el producto).
             $query = "UPDATE producto SET id_categoria = :id_categoria, titulo = :titulo,
                         descripcion = :descripcion, precio = :precio, precio_anterior = :precio_anterior, unidad_medida = :unidad_medida, stock = :stock,
@@ -312,7 +311,7 @@ class ProductoModel{
             }
 
             $this->conn->commit();
-            // RONDA 46 (QA-202): el producto editado cambia el catalogo.
+            // el producto editado cambia el catalogo.
             Cache::invalidarProducto();
             return true;
         } catch (Exception $e) {
@@ -340,8 +339,9 @@ class ProductoModel{
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    /**
-     * QA-81: TOMA un array de ids de producto y DEVUELVE un mapa
+    /*
+*
+     * TOMA un array de ids de producto y DEVUELVE un mapa
      * [id_producto => fila] con EXACTAMENTE las mismas columnas que
      * getProductoById() (p.* + categoria/grupo/momento + stock de
      * inventario). Sirve para resolver N+1: una sola consulta IN (...)
@@ -349,7 +349,7 @@ class ProductoModel{
      * inexistentes o inactivos simplemente no aparecen en el mapa; el
      * llamador conserva su comportamiento (saltar el item). Con lista
      * vacia no consulta la BD y devuelve [].
-     */
+*/
     public function getProductosByIds(array $ids) {
         $ids = array_values(array_unique(array_map('intval', $ids)));
         $ids = array_filter($ids, function($id) { return $id > 0; });
@@ -391,7 +391,7 @@ class ProductoModel{
             $stmt->bindValue(':id', $id_producto, PDO::PARAM_INT);
             $ok = $stmt->execute();
             if ($ok) {
-                // RONDA 46 (QA-202): activar/desactivar cambia el catalogo.
+                // activar/desactivar cambia el catalogo.
                 Cache::invalidarProducto();
             }
             return $ok;
@@ -402,7 +402,7 @@ class ProductoModel{
             $stmt->bindValue(':id', $id_producto, PDO::PARAM_INT);
             $ok = $stmt->execute();
             if ($ok) {
-                // RONDA 46 (QA-202): activar/desactivar cambia el catalogo.
+                // activar/desactivar cambia el catalogo.
                 Cache::invalidarProducto();
             }
             return $ok;

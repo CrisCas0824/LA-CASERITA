@@ -217,14 +217,14 @@ document.addEventListener('DOMContentLoaded', function () {
             if (secDir) secDir.style.display = '';
         }
 
-        // RONDA 39 (QA-179): con recojo en tienda no hay repartidor ni
+        // con recojo en tienda no hay repartidor ni
         // entrega a domicilio: el panel de efectivo no debe hablar de
         // "contra entrega" ni del repartidor llevando el cambio.
         actualizarTextosEfectivo();
         actualizarTotales();
     });
 
-    // RONDA 39 (QA-179): textos del panel de efectivo segun el tipo de
+    // textos del panel de efectivo segun el tipo de
     // entrega. Delivery: "contra entrega" + repartidor llevando el cambio.
     // Recojo en tienda: pago en tienda al recoger, sin repartidor.
     function actualizarTextosEfectivo() {
@@ -392,7 +392,7 @@ document.addEventListener('DOMContentLoaded', function () {
         formNuevaDireccion.addEventListener('submit', function (e) {
             e.preventDefault();
 
-            // RONDA 25 (QA-140): sin departamento/provincia (fijos).
+            // sin departamento/provincia (fijos).
             const fields = ['distrito', 'calle'];
             let valid = true;
 
@@ -409,7 +409,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (!valid) return;
 
-            // QA-55: el select del modal tiene su propio id (mdDistrito);
+            // el select del modal tiene su propio id (mdDistrito);
             // sincronizar el id_distrito elegido antes de enviar.
             const mdDistSel = formNuevaDireccion.querySelector('[name="distrito"]');
             const mdIdDist = formNuevaDireccion.querySelector('[name="id_distrito"]');
@@ -435,7 +435,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     const calle  = formNuevaDireccion.querySelector('[name="calle"]').value.trim();
                     const dist   = formNuevaDireccion.querySelector('[name="distrito"]').value.trim();
-                    // RONDA 25 (QA-140): provincia/departamento fijos.
+                    // provincia/departamento fijos.
                     const prov   = 'Chiclayo';
                     const depto  = 'Lambayeque';
                     const ref    = formNuevaDireccion.querySelector('[name="referencia"]').value.trim();
@@ -825,7 +825,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // RONDA 17 (QA-116): validacion EN EL CAMPO (no solo al dar "Hacer
+    // validacion EN EL CAMPO (no solo al dar "Hacer
     // pedido"): cada campo muestra su error debajo, en rojo, al salir del
     // campo (blur) y se limpia solo al corregirlo (input). La validacion del
     // envio (goNext2 y procesarEnvioPedido) sigue como respaldo.
@@ -944,7 +944,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const box = document.getElementById('boxMontoEfectivo');
         if (!inp) return true;
         let val = parseFloat(inp.value);
-        // RONDA 17 (QA-117): no se permiten montos negativos: se corrige a 0.
+        // no se permiten montos negativos: se corrige a 0.
         if (!isNaN(val) && val < 0) { inp.value = '0'; val = 0; }
         const totalEl2 = document.getElementById('checkoutTotal2');
         const total = totalEl2 ? (parseFloat(totalEl2.textContent.replace('S/', '').trim()) || 0) : 0;
@@ -978,7 +978,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     })();
 
-    // RONDA 18 (QA-123): si se edita la tarjeta tras validarla, el token
+    // si se edita la tarjeta tras validarla, el token
     // guardado ya no vale: se borra y se vuelve a validar al confirmar.
     ['cc_numero', 'cc_vencimiento', 'cc_cvv', 'cc_nombre'].forEach(function (id) {
         const el = document.getElementById(id);
@@ -1079,7 +1079,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function procesarEnvioPedido() {
-        // QA-55: la dirección escrita en el checkout es la dirección de la
+        // la dirección escrita en el checkout es la dirección de la
         // venta (una sola fuente). Si hay una guardada seleccionada pero lo
         // escrito difiere, se descarta su id para que el servidor cree la
         // dirección escrita. Si es delivery y falta calle/distrito, no se envía.
@@ -1145,7 +1145,7 @@ document.addEventListener('DOMContentLoaded', function () {
             formData.set('codigo_operacion', codYP.value.replace(/\D/g, ''));
         }
 
-        // QA-17: PAN/CVV nunca viajan al servidor propio. Los campos de la
+        // PAN/CVV nunca viajan al servidor propio. Los campos de la
         // tarjeta ya no tienen atributo name (no entran en el FormData) y
         // aquí NO se reinyectan. Con tarjeta se tokeniza con MercadoPago en
         // cliente y solo viaja mp_card_token (+ últimos 4 y marca, no sensibles).
@@ -1159,7 +1159,7 @@ document.addEventListener('DOMContentLoaded', function () {
         enviarPedido(formData, submits, btnStep2);
     }
 
-    // RONDA 18 (QA-123): valida la tarjeta y crea el token de MercadoPago.
+    // valida la tarjeta y crea el token de MercadoPago.
     // Es la misma validacion que se hacia al enviar el pedido, pero ahora
     // tambien se usa ANTES de pasar a la confirmacion (al dar "Ver
     // confirmación"), para que el error salga en el paso 2 y no al final.
@@ -1189,7 +1189,7 @@ document.addEventListener('DOMContentLoaded', function () {
             cb(false, 'La fecha de vencimiento es incorrecta o la tarjeta ya venció.', expEl, null);
             return;
         }
-        // RONDA 35 (QA-173): MercadoPago.js exige una conexion segura
+        // MercadoPago.js exige una conexion segura
         // (HTTPS) para tokenizar los datos de la tarjeta. En localhost
         // (HTTP) el SDK rechaza createCardToken con el error "SSL
         // certificate is required to operate". En ese caso se omite la
@@ -1212,7 +1212,7 @@ document.addEventListener('DOMContentLoaded', function () {
             cb(false, 'El pago con tarjeta no está disponible en este momento.', null, null);
             return;
         }
-        // RONDA 34 (QA-172): el documento de identidad es obligatorio
+        // el documento de identidad es obligatorio
         // para tokenizar en Peru. MercadoPago valida los estados de la
         // tarjeta (APRO, OTHE, etc.) segun el titular y su documento; sin
         // el documento, createCardToken rechaza la tarjeta. El documento
@@ -1233,7 +1233,7 @@ document.addEventListener('DOMContentLoaded', function () {
             cb(true, '', null, { token: token.id, last4: num.slice(-4), marca: brand.nombre || 'Tarjeta' });
         }).catch(function(err) {
             console.error('Error tokenizando tarjeta:', err);
-            // RONDA 31 (QA-167): mostrar el motivo real que devuelve el SDK
+            // mostrar el motivo real que devuelve el SDK
             // de MercadoPago (antes solo salia el mensaje generico y no se
             // sabia si era la clave, la tarjeta o la red). El detalle viene
             // en err.cause[0].description o en err.message.
@@ -1246,7 +1246,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 } else if (typeof err === 'string' && err) {
                     detalle = err;
                 } else if (err) {
-                    // RONDA 34 (QA-172): si el error no trae cause ni
+                    // si el error no trae cause ni
                     // message, mostrarlo como JSON para diagnosticarlo.
                     var txt = '';
                     try { txt = JSON.stringify(err); } catch (e2) { txt = String(err); }
@@ -1261,7 +1261,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // RONDA 18 (QA-123): valida la tarjeta ANTES de pasar a la confirmacion
+    // valida la tarjeta ANTES de pasar a la confirmacion
     // (la llama goNext2). Si la tarjeta es valida, guarda el token para el
     // envio: al confirmar ya no se vuelve a validar. Toma: un callback
     // cb(ok, mensaje, elemento). Devuelve: nada (asincrono).
@@ -1272,13 +1272,13 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     };
 
-    // QA-17: tokeniza la tarjeta con el SDK de MercadoPago (v2) y solo envía
+    // tokeniza la tarjeta con el SDK de MercadoPago (v2) y solo envía
     // el token. Si el SDK o la clave pública no están disponibles, o la
     // tokenización falla, NO se envía el pedido (fail-closed: el PAN no sale
     // del navegador). Requiere que el servidor consuma mp_card_token
-    // (ver checklist QA-17 en el informe).
+    // (ver checklist en el informe).
     function tokenizarTarjetaYEnviar(formData, submits, btnStep2) {
-        // RONDA 18 (QA-123): si la tarjeta ya se valido al pasar a la
+        // si la tarjeta ya se valido al pasar a la
         // confirmacion, se usa ese token y no se vuelve a validar.
         if (window.mpCardTokenData && window.mpCardTokenData.token) {
             formData.set('mp_card_token', window.mpCardTokenData.token);
@@ -1315,7 +1315,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         tokenizarTarjeta(function (ok, msg, el, datos) {
             if (!ok) { fallar(msg, el); return; }
-            // RONDA 35 (QA-173): en HTTP no hay token (se omitio la
+            // en HTTP no hay token (se omitio la
             // tokenizacion local); el pago se hace en Checkout Pro, asi
             // que no se ponen los campos del token.
             if (datos && datos.token) {
@@ -1462,7 +1462,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return limpio;
     }
 
-    // RONDA 16 (QA-110): muestra el error de pago en un modal (mismo diseno
+    // muestra el error de pago en un modal (mismo diseno
     // que el de confirmacion) con un solo boton "Entendido". Recibe el
     // mensaje crudo y lo traduce al texto amigable que antes mostraba el toast.
     // Entrada: mensaje (string del servidor o de la validacion).
@@ -1474,7 +1474,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function mostrarToast(mensaje, tipo = 'info') {
-        // RONDA 16 (QA-110): los errores ya NO van en un toast (desaparecia
+        // los errores ya NO van en un toast (desaparecia
         // solo a los 5 s): van en el modal de error, con un solo boton.
         // Exito e info siguen siendo toasts.
         if (tipo === 'error') {

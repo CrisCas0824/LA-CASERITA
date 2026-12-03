@@ -43,7 +43,7 @@ class ControllerAdminERP {
         AuthMiddleware::verificarAcceso(['admin']);
     }
 
-    // Ronda 4 (QA-64): diagnostico del 500 de Proveedores. Con
+    // diagnostico del 500 de Proveedores. Con
     // display_errors=0 un fallo de BD (p. ej. PDOException por columna
     // inexistente en la BD viva) llegaba al SPA como un 500 vacio y el toast
     // solo podia mostrar el mensaje generico. Esto NO tapa el error: sigue
@@ -73,7 +73,7 @@ class ControllerAdminERP {
         $metricas = $this->reportesModel->obtenerMetricasFinancieras();
         $valorizacion = $this->kardexModel->obtenerValorizacionInventario();
 
-        // RONDA 29 (QA-163): el aviso de claves de MercadoPago vive aqui
+        // el aviso de claves de MercadoPago vive aqui
         // (panel del administrador), no en el checkout del cliente. Si las
         // claves no son del modo configurado, la tarjeta no se puede validar.
         $mpConfigMsg = '';
@@ -255,7 +255,7 @@ class ControllerAdminERP {
 
     public function ajustarKardex() {
         $this->verificarAdmin();
-        // QA-08: antes solo se exigia POST; ahora tambien token CSRF.
+        // antes solo se exigia POST; ahora tambien token CSRF.
         Csrf::requirePostAndToken('kardex_admin');
 
         $idProducto = (int)($_POST['id_producto'] ?? 0);
@@ -327,9 +327,9 @@ class ControllerAdminERP {
     public function crearProveedor() {
         $this->verificarAdmin();
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            // QA-08: token CSRF (el form lleva Csrf::field()).
+            // token CSRF (el form lleva Csrf::field()).
             Csrf::requirePostAndToken('proveedores_admin');
-            // Ronda 3 (QA-59): el modal de proveedores postea SIEMPRE a
+            // el modal de proveedores postea SIEMPRE a
             // guardar_proveedor, tambien al editar (el JS rellena prov_id
             // pero no cambia el action). El despacho crear/editar se hace
             // aqui, en servidor: con id_proveedor valido se actualiza y
@@ -338,7 +338,7 @@ class ControllerAdminERP {
             $ruc = trim($_POST['ruc'] ?? '');
             $razon = trim($_POST['razon_social'] ?? '');
             $contacto = trim($_POST['contacto_nombre'] ?? '');
-            // RONDA 67: telefono de Peru: se guardan solo digitos; si viene
+            // telefono de Peru: se guardan solo digitos; si viene
             // con valor debe ser 9 digitos y empezar con 9 (ej: 914412241).
             $telefono = preg_replace('/\D/', '', trim($_POST['telefono'] ?? ''));
             $correo = trim($_POST['correo'] ?? '');
@@ -364,7 +364,7 @@ class ControllerAdminERP {
                         : 'No se pudo actualizar el proveedor';
                 }
             } else {
-                // RONDA 82 (auditoria): el modelo ahora devuelve false con
+                // el modelo ahora devuelve false con
                 // RUC duplicado (antes lanzaba la excepcion). Se comprueba
                 // el valor devuelto, no solo la excepcion.
                 try {
@@ -387,13 +387,13 @@ class ControllerAdminERP {
     public function actualizarProveedor() {
         $this->verificarAdmin();
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            // QA-08: token CSRF (el form lleva Csrf::field()).
+            // token CSRF (el form lleva Csrf::field()).
             Csrf::requirePostAndToken('proveedores_admin');
             $id = (int)($_POST['id_proveedor'] ?? 0);
             $ruc = trim($_POST['ruc'] ?? '');
             $razon = trim($_POST['razon_social'] ?? '');
             $contacto = trim($_POST['contacto_nombre'] ?? '');
-            // RONDA 67: telefono de Peru: solo digitos; 9 digitos y empezar con 9.
+            // telefono de Peru: solo digitos; 9 digitos y empezar con 9.
             $telefono = preg_replace('/\D/', '', trim($_POST['telefono'] ?? ''));
             $correo = trim($_POST['correo'] ?? '');
             $direccion = trim($_POST['direccion'] ?? '');
@@ -403,7 +403,7 @@ class ControllerAdminERP {
             } elseif ($telefono !== '' && !preg_match('/^9\d{8}$/', $telefono)) {
                 $_SESSION['flash_error'] = 'El teléfono debe ser un número de Perú: 9 dígitos y empezar con 9 (ej: 914 412 241).';
             } elseif ($id > 0 && !empty($razon)) {
-                // Ronda 3 (QA-59): actualizarProveedor() devuelve false si el
+                // actualizarProveedor() devuelve false si el
                 // id no existe; un RUC duplicado lanza PDOException (23000).
                 try {
                     if ($this->proveedorModel->actualizarProveedor($id, $ruc, $razon, $contacto, $telefono, $correo, $direccion)) {
@@ -422,7 +422,7 @@ class ControllerAdminERP {
         exit();
     }
 
-    // RONDA 76: elimina un proveedor (solo admin, POST con CSRF).
+    // elimina un proveedor (solo admin, POST con CSRF).
     // El modelo rechaza borrarlo si tiene compras registradas.
     public function eliminarProveedor() {
         $this->verificarAdmin();
@@ -457,9 +457,9 @@ class ControllerAdminERP {
 
     public function toggleProveedor() {
         $this->verificarAdmin();
-        // QA-08: antes se podia cambiar el estado por GET sin token CSRF.
+        // antes se podia cambiar el estado por GET sin token CSRF.
         Csrf::requirePostAndToken('proveedores_admin');
-        // RONDA 82 (auditoria, M2): las dos lecturas directas de $_POST
+        // las dos lecturas directas de $_POST
         // que quedaban en el proyecto ahora usan filter_input, como el
         // resto del codigo. El valor se reduce igual a 1/0 por el ternario.
         $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
@@ -494,7 +494,7 @@ class ControllerAdminERP {
         exit();
     }
 
-    // RONDA 69: procesa una imagen del producto nuevo de la compra.
+    // procesa una imagen del producto nuevo de la compra.
     // Toma el archivo subido (si hay) o una URL valida; devuelve la ruta
     // a guardar en producto.imagen o null si no se subio ninguna.
     private function procesarImagenCompra($fileKey, $urlKey) {
@@ -515,7 +515,7 @@ class ControllerAdminERP {
     public function registrarCompraProveedor() {
         $this->verificarAdmin();
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            // QA-08: token CSRF (el form lleva Csrf::field()).
+            // token CSRF (el form lleva Csrf::field()).
             Csrf::requirePostAndToken('compras_admin');
             $tipoIngreso = $_POST['tipo_ingreso'] ?? 'existente';
             $esNuevoProd = ($tipoIngreso === 'nuevo') || (isset($_POST['es_nuevo_producto']) && $_POST['es_nuevo_producto'] == '1');
@@ -538,7 +538,7 @@ class ControllerAdminERP {
 
             $datosNuevoProd = null;
             if ($esNuevoProd) {
-                // Ronda 4 (QA-66): sin categoría elegida no se crea el producto.
+                // sin categoría elegida no se crea el producto.
                 // Antes caía en id 1 (Frutas) y quedaba invisible en su pestaña.
                 if (empty($_POST['id_categoria_nuevo']) && empty($_POST['nuevo_categoria'])) {
                     $_SESSION['flash_error'] = 'Elige la categoría del producto nuevo. Sin categoría, quedaría clasificado en Frutas.';
@@ -553,12 +553,12 @@ class ControllerAdminERP {
                     'sku' => trim($_POST['sku_nuevo_producto'] ?? ($_POST['nuevo_sku'] ?? '')),
                     'codigo_barras' => trim($_POST['nuevo_codigo_barras'] ?? ($_POST['codigo_barras'] ?? '')),
                     'id_categoria' => (int)($_POST['id_categoria_nuevo'] ?? ($_POST['nuevo_categoria'] ?? 1)),
-                    // RONDA 74: unidad de medida y stock minimo del producto
+                    // unidad de medida y stock minimo del producto
                     // nuevo (igual que en el modal Registrar Nuevo Producto).
                     // Antes quedaban fijos en UND y 5.
                     'unidad_medida' => trim($_POST['unidad_medida_nuevo'] ?? 'UND') ?: 'UND',
                     'stock_minimo' => (float)($_POST['stock_minimo_nuevo'] ?? 5),
-                    // RONDA 69: imagenes del producto nuevo. Antes el formulario
+                    // imagenes del producto nuevo. Antes el formulario
                     // de compra no tenia donde subirlas y el producto quedaba
                     // con la imagen por defecto. Igual que
                     // ControllerProducto::processImageUpload: archivo subido
@@ -598,7 +598,7 @@ class ControllerAdminERP {
                 $_SESSION['flash_error'] = $res['mensaje'];
             }
         }
-        // QA-45: redirect_to solo con whitelist.
+        // redirect_to solo con whitelist.
         $dest = Csrf::redirectSeguro($_POST['redirect_to'] ?? 'compras_admin', ['compras_admin', 'proveedores_admin'], 'compras_admin');
         header('Location: index.php?action=' . $dest);
         exit();
@@ -630,7 +630,7 @@ class ControllerAdminERP {
     public function aperturaCaja() {
         $this->verificarAdmin();
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            // QA-08: token CSRF.
+            // token CSRF.
             Csrf::requirePostAndToken('caja_admin');
             $montoApertura = (float)($_POST['monto_apertura'] ?? 0);
             $idUsuario = (int)$_SESSION['usuario_id'];
@@ -650,7 +650,7 @@ class ControllerAdminERP {
     public function movimientoCaja() {
         $this->verificarAdmin();
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            // QA-08: token CSRF.
+            // token CSRF.
             Csrf::requirePostAndToken('caja_admin');
             $idSesion = (int)($_POST['id_sesion'] ?? 0);
             $tipo = trim($_POST['tipo'] ?? 'EGRESO');
@@ -678,7 +678,7 @@ class ControllerAdminERP {
     public function cierreCaja() {
         $this->verificarAdmin();
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            // QA-08: token CSRF.
+            // token CSRF.
             Csrf::requirePostAndToken('caja_admin');
             $idSesion = (int)($_POST['id_sesion'] ?? 0);
             $montoReal = (float)($_POST['monto_cierre_real'] ?? 0);
@@ -713,7 +713,7 @@ class ControllerAdminERP {
         include __DIR__ . '/../Views/Admin/delivery_admin.php';
     }
 
-    // QA-203 (actualizacion automatica): envios de Logistica en JSON para que la
+    // envios de Logistica en JSON para que la
     // vista se actualice sola sin recargar. Recibe: nada por POST (GET de
     // lectura, mismo filtro ?estado= que deliveryAdmin). Devuelve: {ok, envios[]}
     // con la misma estructura que deliveryAdmin() (listarEnvios). Solo admin.
@@ -729,14 +729,14 @@ class ControllerAdminERP {
     public function asignarRepartidor() {
         $this->verificarAdmin();
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            // QA-08: token CSRF.
+            // token CSRF.
             Csrf::requirePostAndToken('delivery_admin');
             $idEnvio = (int)($_POST['id_envio'] ?? 0);
             $idRepartidor = (int)($_POST['id_repartidor'] ?? 0);
             $esAjax = AjaxHelper::isAjax() || !empty($_POST['is_ajax']) || (isset($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false);
 
             if ($idEnvio > 0 && $idRepartidor > 0) {
-                // RONDA 42 (QA-186): solo se puede asignar repartidor cuando
+                // solo se puede asignar repartidor cuando
                 // el pedido ya esta listo para envio. Recibe el estado actual
                 // y rechaza con un mensaje claro si aun no esta listo.
                 $estadoActual = $this->deliveryModel->obtenerEstadoEnvio($idEnvio);
@@ -749,7 +749,7 @@ class ControllerAdminERP {
                     header('Location: index.php?action=delivery_admin');
                     exit();
                 }
-                // QA-43: el modelo devuelve false si el usuario no existe
+                // el modelo devuelve false si el usuario no existe
                 // o no tiene rol repartidor; antes se respondia exito igual.
                 $asignado = $this->deliveryModel->asignarRepartidor($idEnvio, $idRepartidor);
                 if (!$asignado) {
@@ -778,7 +778,7 @@ class ControllerAdminERP {
     public function actualizarEstadoDelivery() {
         $this->verificarAdmin();
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            // QA-08: token CSRF.
+            // token CSRF.
             Csrf::requirePostAndToken('delivery_admin');
             $idEnvio = (int)($_POST['id_envio'] ?? 0);
             $idPedido = (int)($_POST['id_pedido'] ?? 0);
@@ -788,7 +788,7 @@ class ControllerAdminERP {
             $notas = trim($_POST['notas'] ?? '');
             $esAjax = AjaxHelper::isAjax() || !empty($_POST['is_ajax']) || (isset($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false);
 
-            // RONDA 42 (QA-186): 'Listo para Envio' es el estado en que el pedido
+            // 'Listo para Envio' es el estado en que el pedido
             // ya esta preparado y listo para que el repartidor lo reciba.
             $estadosPermitidos = $idEnvio > 0
                 ? ['Pendiente', 'En Preparacion', 'Listo para Envio', 'En Ruta', 'Fallido']
@@ -928,7 +928,7 @@ class ControllerAdminERP {
         $this->verificarAdmin();
 
         $isFormSubmit = isset($_POST['guardar_form_carrusel']);
-        // QA-08: el form lleva Csrf::field(); el fallback JSON envia el
+        // el form lleva Csrf::field(); el fallback JSON envia el
         // token en la cabecera X-CSRF-Token (o en csrf_token del POST).
         if ($isFormSubmit) {
             Csrf::requirePostAndToken('carrusel_admin');
@@ -958,14 +958,14 @@ class ControllerAdminERP {
             foreach ($indices as $i) {
                 $link = trim($_POST["link_$i"] ?? ($_POST["enlace_$i"] ?? '#sugerenciasGrid'));
                 if (empty($link)) $link = '#sugerenciasGrid';
-                // QA-09: la URL heredada tambien se valida (allowlist, sin javascript:/data:).
+                // la URL heredada tambien se valida (allowlist, sin javascript:/data:).
                 $imagen = UploadHelper::validateImageUrl($_POST["imagen_url_$i"] ?? ($currentSlides[$i]['imagen'] ?? ''));
                 if ($imagen === null) {
                     $imagen = '';
                 }
 
                 if (isset($_FILES["imagen_file_$i"]) && $_FILES["imagen_file_$i"]['error'] === UPLOAD_ERR_OK) {
-                    // QA-09: MIME real con finfo, extension derivada del MIME,
+                    // MIME real con finfo, extension derivada del MIME,
                     // nombre aleatorio y maximo 3 MB (patron del voucher).
                     $subida = UploadHelper::saveImageUpload($_FILES["imagen_file_$i"], $uploadsDir, 'uploads/banners/', 'banner', UploadHelper::MAX_IMAGE_BYTES);
                     if ($subida !== null) {
@@ -1010,7 +1010,7 @@ class ControllerAdminERP {
         header('Content-Type: application/json');
         $input = file_get_contents('php://input');
         $data = json_decode($input, true);
-        // RONDA 82 (auditoria, M2): la lectura directa de $_POST['slides']
+        // la lectura directa de $_POST['slides']
         // ahora usa filter_input (FILTER_UNSAFE_RAW: es JSON, no se
         // sanitiza; solo se lee el valor crudo como el resto del codigo).
         $slidesRaw = filter_input(INPUT_POST, 'slides', FILTER_UNSAFE_RAW);
@@ -1021,7 +1021,7 @@ class ControllerAdminERP {
         if (is_array($data) && count($data) > 0) {
             $slides = [];
             foreach ($data as $s) {
-                // QA-09: la imagen por JSON tambien pasa la allowlist de URL.
+                // la imagen por JSON tambien pasa la allowlist de URL.
                 $img = UploadHelper::validateImageUrl($s['imagen'] ?? '') ?? '';
                 $lnk = trim($s['link'] ?? ($s['enlace'] ?? '#sugerenciasGrid'));
                 if (empty($lnk)) $lnk = '#sugerenciasGrid';

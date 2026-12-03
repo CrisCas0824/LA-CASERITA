@@ -40,9 +40,11 @@
 .catalog-table-product img { width:42px; height:42px; flex-shrink:0; object-fit:cover; border:1px solid #e2e8f0; border-radius:8px; background:#f8fafc; }
 .catalog-table-product strong { display:block; color:#0f172a; font-size:.88rem; font-weight:700; line-height:1.25; }
 .catalog-table-product span { display:block; color:#64748b; font-size:.69rem; line-height:1.35; }
-/* RONDA 41 (QA-185): linea "Stock bajo: X" bajo el nombre del producto
-   (mismo diseno que en Productos/movil, QA-181c). Hace: muestra en rojo
-   y en negrita el stock bajo dentro de la celda del producto. */
+/*
+linea "Stock bajo: X" bajo el nombre del producto
+   (mismo diseno que en Productos/movil, c). Hace: muestra en rojo
+   y en negrita el stock bajo dentro de la celda del producto.
+*/
 .catalog-price { color:#166534; font-weight:800; white-space:nowrap; }
 .catalog-price-block { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
 .catalog-old-price { color:#94a3b8; font-size:.76rem; font-weight:600; text-decoration:line-through; }
@@ -59,8 +61,10 @@
 .catalog-status.is-ok::before { background:#16a34a; }
 .catalog-status.is-low::before { background:#d97706; }
 .catalog-status.is-out::before { background:#dc2626; }
-/* RONDA 39 (QA-181): la fila con poco stock o agotado se marca en rojo
-   igual que en el inventario del admin. */
+/*
+la fila con poco stock o agotado se marca en rojo
+   igual que en el inventario del admin.
+*/
 .catalog-row.is-low, .catalog-row.is-out,
 .catalog-row.is-low td, .catalog-row.is-out td { background:#fff5f5; }
 .catalog-row.is-low:hover, .catalog-row.is-out:hover,
@@ -118,9 +122,11 @@
     display: none;
 }
 
-/* RONDA 5 Ampliación X: X del escáner en POS con el mismo diseño que la del
+/*
+Ampliación X: X del escáner en POS con el mismo diseño que la del
    login (círculo claro #f0fdf4 con X verde #15803d, giro 90° en hover).
-   Antes: teal #0d5f6e con fondo blanco. */
+   Antes: teal #0d5f6e con fondo blanco.
+*/
 .ucs-theme-pos .ucs-btn-close {
     width: clamp(36px, 8vw, 44px);
     height: clamp(36px, 8vw, 44px);
@@ -268,7 +274,7 @@
     color: #15803d;
 }
 
-/* Ronda 9 (QA-82): Hace: la X nativa del navegador en los buscadores type="search" (Chrome/Edge/Safari) se muestra como una × verde #15803d SIN círculo: se reestiliza con un SVG verde sin fondo ni borde, misma caja de 22px. En Firefox no hay botón nativo, así que esta regla no afecta nada. */
+/* Hace: la X nativa del navegador en los buscadores type="search" (Chrome/Edge/Safari) se muestra como una × verde #15803d SIN círculo: se reestiliza con un SVG verde sin fondo ni borde, misma caja de 22px. En Firefox no hay botón nativo, así que esta regla no afecta nada. */
 input[type="search"]::-webkit-search-cancel-button {
     -webkit-appearance: none;
     appearance: none;

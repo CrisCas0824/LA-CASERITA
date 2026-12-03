@@ -137,9 +137,11 @@
 .cl-table td { padding: 12px; border-bottom: 1px solid #edf2f7; color: #334155; font-size: 0.81rem; vertical-align: middle; }
 .cl-table tbody tr:last-child td { border-bottom: 0; }
 .cl-order-row:hover { background: #f8fafc; }
-/* RONDA 43 (QA-197): sin la barra roja vertical de la izquierda en la fila
+/*
+sin la barra roja vertical de la izquierda en la fila
    demorada (antes: box-shadow inset 3px #dc2626 en la primera celda). El
-   fondo rosa se mantiene. */
+   fondo rosa se mantiene.
+*/
 .cl-order-row.is-alert { background: #fff8f8; }
 .cl-order-id,
 .cl-total { color: #0f172a; font-weight: 800; }
@@ -168,7 +170,7 @@
 .cl-status--en_preparacion::before { background: #2563eb; }
 .cl-status--en_camino::before { background: #8b5cf6; }
 .cl-status--listo_recojo::before { background: #0891b2; }
-/* QA-205: 'Listo para Envio' (delivery) usa el mismo cian que 'listo' (QA-207). */
+/* 'Listo para Envio' (delivery) usa el mismo cian que 'listo' ( ). */
 .cl-status--listo_envio::before { background: #0891b2; }
 .cl-status--entregado::before { background: #16a34a; }
 .cl-status--cancelado::before { background: #ef4444; }
@@ -177,13 +179,17 @@
 .cl-kebab-button { width: 34px; height: 34px; display: inline-grid; place-items: center; padding: 0; border: 1px solid #e2e8f0; border-radius: 8px; background: #ffffff; color: #64748b; cursor: pointer; }
 .cl-kebab-button:hover,
 .cl-kebab.is-open .cl-kebab-button { border-color: #86efac; background: #f0fdf4; color: #15803d; }
-/* RONDA 82 (auditoria): el kebab del cajero era de 17px y en Productos,
-   Proveedores y Usuarios es de 18px (circulos rellenos). Ahora es igual. */
+/*
+el kebab del cajero era de 17px y en Productos,
+   Proveedores y Usuarios es de 18px (circulos rellenos). Ahora es igual.
+*/
 .cl-kebab-button svg { width: 18px; height: 18px; }
 .cl-kebab-menu { position: fixed; z-index: 1000; display: none; width: 168px; padding: 6px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff; box-shadow: 0 14px 30px rgba(15, 23, 42, 0.16); gap: 3px; }
 .cl-kebab.is-open .cl-kebab-menu { display: grid; }
-/* RONDA 65: el menu es fixed y el JS pone top/left (arriba o abajo segun el
-   espacio en la ventana); ya no se usa top/bottom en CSS. */
+/*
+el menu es fixed y el JS pone top/left (arriba o abajo segun el
+   espacio en la ventana); ya no se usa top/bottom en CSS.
+*/
 .cl-action { width: 100%; padding: 9px 12px; border: 0; border-radius: 8px; background: transparent; color: #334155; font: inherit; font-size: 0.81rem; font-weight: 700; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 9px; box-sizing: border-box; transition: background 0.15s ease, color 0.15s ease; }
 .cl-action svg { flex-shrink: 0; color: inherit; }
 .cl-action:hover { background: #f0fdf4; color: #15803d; }
@@ -232,8 +238,10 @@ html body #clStateModal .cl-modal-body {
 .cl-loading { padding: 25px 0; color: #94a3b8; text-align: center; }
 .cl-error-message { padding: 25px 0; color: #dc2626; text-align: center; }
 
-/* RONDA 63: la notificacion usa el mismo diseño del toast del carrito
-   (tarjeta blanca con icono y X), no la barra verde solida. */
+/*
+la notificacion usa el mismo diseño del toast del carrito
+   (tarjeta blanca con icono y X), no la barra verde solida.
+*/
 .cl-toast { position: fixed; right: 22px; top: 18px; z-index: 11000; max-width: 360px; width: calc(100% - 44px); padding: 12px 16px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff; color: #0f172a; font-size: 0.88rem; font-weight: 700; box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15), 0 8px 10px -6px rgba(15, 23, 42, 0.08); display: flex; align-items: center; gap: 12px; box-sizing: border-box; opacity: 0; visibility: hidden; transform: translateY(-10px); transition: opacity .2s ease, visibility .2s ease, transform .2s ease; }
 .cl-toast.is-visible { opacity: 1; visibility: visible; transform: translateY(0); }
 .cl-toast-icon-wrap { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: #dcfce7; display: flex; align-items: center; justify-content: center; }
@@ -264,7 +272,6 @@ html body #clStateModal .cl-modal-body {
     .cl-summary { grid-template-columns: 1fr; }
     .cl-summary-card:last-child { grid-column: auto; }
 }
-
 
 /* ===== MODAL DE COMPROBANTE / TICKET TÉRMICO ===== */
 .cl-ticket-modal-card {
@@ -416,7 +423,7 @@ html body #clStateModal .cl-modal-body {
     html body .cl-ticket-no-print { display: none; }
 }
 
-/* Ronda 9 (QA-82): Hace: la X nativa del navegador en los buscadores type="search" (Chrome/Edge/Safari) se muestra como una × verde #15803d SIN círculo: se reestiliza con un SVG verde sin fondo ni borde, misma caja de 22px. En Firefox no hay botón nativo, así que esta regla no afecta nada. */
+/* Hace: la X nativa del navegador en los buscadores type="search" (Chrome/Edge/Safari) se muestra como una × verde #15803d SIN círculo: se reestiliza con un SVG verde sin fondo ni borde, misma caja de 22px. En Firefox no hay botón nativo, así que esta regla no afecta nada. */
 input[type="search"]::-webkit-search-cancel-button {
     -webkit-appearance: none;
     appearance: none;
@@ -429,8 +436,10 @@ input[type="search"]::-webkit-search-cancel-button {
     cursor: pointer;
 }
 
-/* RONDA 64: nota del cliente y motivo de cancelacion en el modal de estado
-   (igual que el modal del admin). */
+/*
+nota del cliente y motivo de cancelacion en el modal de estado
+   (igual que el modal del admin).
+*/
 .cl-note-block { margin-top: 12px; }
 .cl-note-block > label, .cl-cancel-block > label { display: block; font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 6px; }
 .cl-customer-note { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; font-size: 0.85rem; color: #334155; line-height: 1.45; }

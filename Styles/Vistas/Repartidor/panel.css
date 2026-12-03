@@ -52,8 +52,10 @@
         .delivery-action i{margin-right:6px}.delivery-action.primary,.delivery-action.secondary{background:#15803d;color:#fff}.delivery-action.failed-action{background:#dc2626;color:#fff}
         .delivery-empty{margin:30px 0;padding:54px 20px;text-align:center;background:#f6faf8;border:1px dashed #c8d9d2;border-radius:10px}
         .delivery-empty i{font-size:2rem;color:#15803d}.delivery-empty h2{margin:12px 0 6px;color:#163d34;font-size:1.2rem}.delivery-empty p{margin:0;color:#64748b}
-        /* RONDA 64: la notificacion es un toast pequeño flotante (como el del
-           carrito), no un banner a lo ancho arriba. */
+        /*
+la notificacion es un toast pequeño flotante (como el del
+           carrito), no un banner a lo ancho arriba.
+*/
         .delivery-flash{position:fixed;top:18px;right:18px;z-index:100010;display:flex;align-items:center;gap:12px;max-width:360px;width:calc(100% - 36px);padding:12px 16px;border:1px solid #e2e8f0;border-radius:12px;background:#ffffff;color:#0f172a;font-size:.88rem;font-weight:700;box-shadow:0 10px 25px -5px rgba(15,23,42,.15),0 8px 10px -6px rgba(15,23,42,.08);box-sizing:border-box}
         .delivery-flash-icon{flex-shrink:0;width:32px;height:32px;border-radius:50%;background:#dcfce7;display:flex;align-items:center;justify-content:center}
         .delivery-flash-icon svg{width:20px;height:20px;color:#15803d}
@@ -204,8 +206,7 @@ html body .delivery-list .history-item[hidden]{display:none}
 .delivery-results-count b{color:#64748b;font-weight:700}
 @media(max-width:800px){.delivery-card-section>.delivery-table-summary.delivery-results-count{margin:7px 0 2px;padding:4px 0}}
 
-
-/* Ronda 9 (QA-82): Hace: la X nativa del navegador en los buscadores type="search" (Chrome/Edge/Safari) se muestra como una × verde #15803d SIN círculo: se reestiliza con un SVG verde sin fondo ni borde, misma caja de 22px. En Firefox no hay botón nativo, así que esta regla no afecta nada. */
+/* Hace: la X nativa del navegador en los buscadores type="search" (Chrome/Edge/Safari) se muestra como una × verde #15803d SIN círculo: se reestiliza con un SVG verde sin fondo ni borde, misma caja de 22px. En Firefox no hay botón nativo, así que esta regla no afecta nada. */
 input[type="search"]::-webkit-search-cancel-button {
     -webkit-appearance: none;
     appearance: none;
@@ -218,20 +219,24 @@ input[type="search"]::-webkit-search-cancel-button {
     cursor: pointer;
 }
 
-/* RONDA 63: en PC el pie de la tarjeta de pedidos disponibles reparte "Ver
+/*
+en PC el pie de la tarjeta de pedidos disponibles reparte "Ver
    detalle" y "Tomar pedido" en dos botones iguales (antes el form con
    width:100% aplastaba el texto "Ver detalle"). En movil (<=640px) el pie
-   es columna y no se toca. */
+   es columna y no se toca.
+*/
 @media (min-width: 641px) {
   .delivery-card-footer--split>* { flex: 1 1 0; min-width: 0; }
   .delivery-card-footer--split>form { width: auto; }
   .delivery-card-footer--split .delivery-action { width: 100%; text-decoration: none; }
 }
 
-/* RONDA 64: en PC el pie de la tarjeta en ruta apila las acciones ("Ver
+/*
+en PC el pie de la tarjeta en ruta apila las acciones ("Ver
    detalle" arriba, "Entregado" y "No entregado" lado a lado abajo) para que
    los botones quepan en la tarjeta y no se les coman las esquinas. En movil
-   (<=640px) el pie ya es columna y no se toca. */
+   (<=640px) el pie ya es columna y no se toca.
+*/
 @media (min-width: 641px) {
   .delivery-card-footer--actions { flex-direction: column; align-items: stretch; }
   .delivery-card-footer--actions .delivery-action { width: 100%; text-decoration: none; }
@@ -240,15 +245,19 @@ input[type="search"]::-webkit-search-cancel-button {
   .delivery-card-footer--actions .delivery-row-actions .delivery-action { width: 100%; }
 }
 
-/* RONDA 66: el historial son TARJETAS, no una tabla: se quita el selector
-   "Mostrar por página" (propio de tablas) y la navegacion queda centrada. */
+/*
+el historial son TARJETAS, no una tabla: se quita el selector
+   "Mostrar por página" (propio de tablas) y la navegacion queda centrada.
+*/
 #deliveryHistoryPag .pg-size { display: none; }
 #deliveryHistoryPag { justify-content: center; }
 
-/* RONDA 86: boleta del pedido en el detalle del repartidor. Hace: muestra
+/*
+boleta del pedido en el detalle del repartidor. Hace: muestra
    el comprobante (productos, subtotal, IGV, delivery y total) con el mismo
-   aspecto de ticket del admin/cajero, dentro de la pagina de detalle. */
-/* RONDA 90: los productos del pedido ya no se ven como boleta de papel (sin fuente monoespaciada, sin bordes punteados, sin encabezado de tienda). Es una tabla normal de la interfaz, con los mismos colores del panel. */
+   aspecto de ticket del admin/cajero, dentro de la pagina de detalle.
+*/
+/* los productos del pedido ya no se ven como boleta de papel (sin fuente monoespaciada, sin bordes punteados, sin encabezado de tienda). Es una tabla normal de la interfaz, con los mismos colores del panel. */
 .delivery-detail-items { padding: 0 18px 18px; }
 .delivery-detail-items h2 { margin: 0 0 10px; color: #0f172a; font-size: .95rem; font-weight: 800; }
 .delivery-items-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e2e8f0; }

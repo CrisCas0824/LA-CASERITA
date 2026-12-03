@@ -79,9 +79,11 @@ header.main-header {
 }
 
 /* Botón Menú Móvil */
-/* Hace: muestra solo las 3 lineas del icono, sin caja. RONDA 26 (QA-153):
+/*
+Hace: muestra solo las 3 lineas del icono, sin caja.
    sin fondo, sin borde, sin radio y sin sombra en TODOS los anchos (antes la
-   caja blanca con borde solo se quitaba dentro del @media 768px). */
+   caja blanca con borde solo se quitaba dentro del @media 768px).
+*/
 .btn-menu-mobile {
   display: none;
   background: transparent;
@@ -290,28 +292,32 @@ html body.role-staff .notif-sidebar {
   box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.15);
 }
 
-/* RONDA 5 Ampliación X: X para limpiar la búsqueda, mismo diseño que la del
+/*
+Ampliación X: X para limpiar la búsqueda, mismo diseño que la del
    login (círculo claro #f0fdf4 con X verde #15803d, giro 90° en hover).
    EXCEPCIÓN JUSTIFICADA DE TAMAÑO: 22px en vez de 36-44px, porque vive dentro
    del pill del buscador y un círculo de 36px desbordaría el input y taparía el
    texto; mismo diseño, misma rotación, a la escala que cabe. Antes: × gris
    #64748b sobre gris #e2e8f0 sin borde.
-   RONDA 9 (QA-82): el usuario pide la X SIN círculo en todas las barras de
+   el usuario pide la X SIN círculo en todas las barras de
    búsqueda: fondo transparente, sin borde y sin border-radius, también en
    hover (el giro 90° se queda: sin círculo, solo gira visiblemente el
-   glifo). El × sigue verde #15803d, misma caja de 22px y misma posición. */
+   glifo). El × sigue verde #15803d, misma caja de 22px y misma posición.
+*/
 .search-clear {
   position: absolute;
   right: 12px;
   top: 50%;
   transform: translateY(-50%);
-  /* Ronda 11 (QA-85): Hace: X de limpiar con DISCO gris (#e2e8f0) y glifo × gris
+  /*
+Hace: X de limpiar con DISCO gris (#e2e8f0) y glifo × gris
      oscuro (#64748b), como la barra de búsqueda de la captura imagen-47 del
      usuario: esa barra es la referencia para TODAS las páginas (en inicio salía
      otra porque categoría cargaba el CSS sin versión y servía el estilo viejo).
-     Reemplaza la regla de la Ronda 9 (QA-82) de X sin círculo, SOLO para este
+     Reemplaza la regla de la de X sin círculo, SOLO para este
      botón del buscador del encabezado; las demás X de limpiar búsqueda (Kardex,
-     POS) siguen sin círculo. */
+     POS) siguen sin círculo.
+*/
   background: #e2e8f0;
   border: none;
   border-radius: 50%;
@@ -504,7 +510,6 @@ html body .search-quick-item img {
   box-sizing: border-box;
 }
 
-
 .btn-user-pill-img1 svg,
 .btn-cart-circle-img1 svg,
 .btn-user svg,
@@ -662,9 +667,11 @@ html body .search-quick-item img {
   color: #15803d;
 }
 
-/* RONDA 18 (QA-125): el numero de notificaciones tambien se ve en el
+/*
+el numero de notificaciones tambien se ve en el
    submenu, junto a "Notificaciones" (antes solo salia en el boton
-   "cliente"). Hace: mostrar el contador rojo al final del item. */
+   "cliente"). Hace: mostrar el contador rojo al final del item.
+*/
 .user-dropdown-badge {
   margin-left: auto;
   background: #C62828;
@@ -736,9 +743,11 @@ html body .search-quick-item img {
   box-shadow: 0 2px 5px rgba(239, 68, 68, 0.4);
 }
 
-/* RONDA 17 (QA-120): con el carrito vacio el numero NO se muestra: el
+/*
+con el carrito vacio el numero NO se muestra: el
    distintivo se esconde (solo aparece cuando ya hay 1 producto o mas).
-   Hace: ocultar el contador del carrito cuando esta en cero. */
+   Hace: ocultar el contador del carrito cuando esta en cero.
+*/
 .cart-count-badge-img1.is-empty {
   display: none;
 }
@@ -794,10 +803,12 @@ html body .search-quick-item img {
   position: relative;
 }
 
-/* RONDA 15 (QA-103): la barra verde horizontal es la ÚNICA con línea
+/*
+la barra verde horizontal es la ÚNICA con línea
    horizontal: el activo (y el hover) llevan el subrayado naranja de
    siempre. La línea vertical naranja solo va en el menú hamburguesa y
-   en los hover de los submenús, no en la barra. */
+   en los hover de los submenús, no en la barra.
+*/
 .tier2-nav-item>a {
   display: inline-flex;
   align-items: center;
@@ -1052,10 +1063,12 @@ html body .search-quick-item img {
   padding-left: 18px;
 }
 
-/* RONDA 14 (QA-99): los submenús NUNCA muestran activo (ni siquiera estando
+/*
+los submenús NUNCA muestran activo (ni siquiera estando
    en esa categoría): solo el principal de la barra verde. La clase is-active
    que pone el PHP no tiene estilo aquí a propósito. En hover: texto verde y
-   línea vertical naranja al costado (la barrita ::before). */
+   línea vertical naranja al costado (la barrita ::before).
+*/
 
 .badge-tier2-ofertas {
   background: #ea580c;
@@ -2006,13 +2019,14 @@ main,
   color: #334155;
   font-size: 0.92rem;
 }
-/* RONDA 83: el enlace de WhatsApp de Encuentranos se ve como el texto
-   (mismo color, sin subrayado); solo abre el chat al tocarlo. */
+/*
+el enlace de WhatsApp de Encuentranos se ve como el texto
+   (mismo color, sin subrayado); solo abre el chat al tocarlo.
+*/
 .info-whatsapp-link {
     color: inherit;
     text-decoration: none;
 }
-
 
 .mapa-container {
   flex: 1;
@@ -2641,8 +2655,10 @@ main,
   transition: transform 0.3s ease;
   display: flex;
   flex-direction: column;
-  /* RONDA 16 (QA-105): si el menu es mas alto que la pantalla, se desplaza
-     dentro de si mismo en vez de mover la pagina de fondo. */
+  /*
+si el menu es mas alto que la pantalla, se desplaza
+     dentro de si mismo en vez de mover la pagina de fondo.
+*/
   overflow-y: auto;
 }
 
@@ -2653,10 +2669,12 @@ main,
   transform: translateX(0);
 }
 
-/* RONDA 16 (QA-105): con el menu hamburguesa abierto el fondo NO se mueve:
+/*
+con el menu hamburguesa abierto el fondo NO se mueve:
    se bloquea el scroll en <html> y en <body> (el bloqueo solo de <body> no
-   bastaba, igual que le pasaba al carrito en la Ronda 11). La clase la pone
-   app.js al abrir el menu y la quitan app.js y los handlers jQuery al cerrarlo. */
+   bastaba, igual que le pasaba al carrito en la ). La clase la pone
+   app.js al abrir el menu y la quitan app.js y los handlers jQuery al cerrarlo.
+*/
 html.sidebar-open,
 html.sidebar-open body {
   overflow: hidden;
@@ -2680,7 +2698,7 @@ html.sidebar-open body {
   text-decoration: none;
 }
 
-/* RONDA 44 (QA-199): logo de La Caserita en el encabezado del drawer. */
+/* logo de La Caserita en el encabezado del drawer. */
 .sidebar-user-link img.sidebar-brand-img {
   width: 36px;
   height: 36px;
@@ -2688,8 +2706,10 @@ html.sidebar-open body {
   flex-shrink: 0;
 }
 
-/* RONDA 45 (QA-201): pie del drawer con perfil, como en admin/cajero/repartidor
-   (avatar + nombre + Salir). Sin rol: al cliente no se le recalca que es cliente. */
+/*
+pie del drawer con perfil, como en admin/cajero/repartidor
+   (avatar + nombre + Salir). Sin rol: al cliente no se le recalca que es cliente.
+*/
 .mobile-sidebar .sidebar-footer-user {
   display: flex;
   align-items: center;
@@ -2789,9 +2809,11 @@ html.sidebar-open body {
   padding: 10px 0;
 }
 
-/* RONDA 13 (QA-97): el título "MENÚ PRINCIPAL" ya no va en verde #15803d:
+/*
+el título "MENÚ PRINCIPAL" ya no va en verde #15803d:
    el verde es el color de lo activo y el título parecía un ítem seleccionado.
-   Hace: etiqueta de sección en gris neutro #64748b. */
+   Hace: etiqueta de sección en gris neutro #64748b.
+*/
 .sidebar-title {
   padding: 12px 20px;
   font-size: 0.8rem;
@@ -2828,19 +2850,23 @@ html.sidebar-open body {
   color: #15803d;
 }
 
-/* RONDA 13 (QA-96): el enlace activo del menú ya NO va con fondo verde oscuro
+/*
+el enlace activo del menú ya NO va con fondo verde oscuro
    ni solo con la letra verde: fondo transparente, letra en verde claro #16a34a
    y una línea horizontal naranja #ea580c al costado (la barrita ::before).
-   Hace: marca la página actual sin parecer un botón seleccionado. */
+   Hace: marca la página actual sin parecer un botón seleccionado.
+*/
 .sidebar-leaf-link.level-1.is-active {
   background-color: #f1f5f9;
   color: #16a34a;
   font-weight: 700;
 }
 
-/* RONDA 14 (QA-99): la línea es VERTICAL (3x20px), no horizontal. La barrita
+/*
+la línea es VERTICAL (3x20px), no horizontal. La barrita
    ::before va siempre presente en transparente (para no mover el texto) y se
-   pone naranja solo cuando el enlace está activo o en hover. */
+   pone naranja solo cuando el enlace está activo o en hover.
+*/
 .sidebar-leaf-link.level-1::before {
   content: '';
   display: inline-block;
@@ -3008,8 +3034,6 @@ html.sidebar-open body {
   color: #15803d;
 }
 
-
-
 .sidebar-subacc-item.open>.sidebar-subacc-header .sidebar-acc-chevron {
   transform: rotate(90deg);
   color: #15803d;
@@ -3058,8 +3082,10 @@ html.sidebar-open body {
   background: #f1f5f9;
 }
 
-/* RONDA 14 (QA-99): en hover, la línea vertical naranja al costado (en el
-   principal y en los submenús: el hover es lo único que muestran). */
+/*
+en hover, la línea vertical naranja al costado (en el
+   principal y en los submenús: el hover es lo único que muestran).
+*/
 .sidebar-leaf-link.level-1:hover::before,
 .sidebar-acc-main-link:hover::before,
 .sidebar-subacc-link:hover::before,
@@ -3067,12 +3093,12 @@ html.sidebar-open body {
   background: #ea580c;
 }
 
-
-
-/* RONDA 13 (QA-97): en pantallas táctiles el :hover se queda pegado tras tocar
+/*
+en pantallas táctiles el :hover se queda pegado tras tocar
    y la letra queda verde como si el ítem estuviera activo. Hace: en dispositivos
    sin hover real, el hover de los enlaces del menú no cambia el color ni el fondo;
-   en escritorio (ratón) el hover verde sigue igual. */
+   en escritorio (ratón) el hover verde sigue igual.
+*/
 @media (hover: none) {
   .sidebar-leaf-link.level-1:hover {
     background: transparent;
@@ -3092,8 +3118,10 @@ html.sidebar-open body {
     color: #334155;
   }
 
-  /* RONDA 14 (QA-99): en táctil tampoco se queda pegada la línea naranja
-     del hover (ni en el menú hamburguesa ni en la barra horizontal). */
+  /*
+en táctil tampoco se queda pegada la línea naranja
+     del hover (ni en el menú hamburguesa ni en la barra horizontal).
+*/
   .sidebar-leaf-link.level-1:hover::before,
   .sidebar-acc-main-link:hover::before,
   .sidebar-subacc-link:hover::before,
@@ -4595,7 +4623,7 @@ html body .categoria-desc-banner {
   position: fixed;
   top: 130px;
   right: 24px;
-  /* Ronda 11 (QA-84): Hace: z-index 100010, POR DEBAJO del overlay (100020), el drawer (100025) y el confirm (100040) del carrito: con el carrito abierto la notificación queda debajo y no se ve; con el carrito cerrado se ve normal por encima de la página. */
+  /* Hace: z-index 100010, POR DEBAJO del overlay (100020), el drawer (100025) y el confirm (100040) del carrito: con el carrito abierto la notificación queda debajo y no se ve; con el carrito cerrado se ve normal por encima de la página. */
   z-index: 100010;
   display: flex;
   flex-direction: column;
@@ -4680,11 +4708,13 @@ html body .categoria-desc-banner {
   max-width: 220px;
 }
 
-/* RONDA 12 (QA-92): X de cierre del toast de la tienda: × pequeña y gris
+/*
+X de cierre del toast de la tienda: × pequeña y gris
    (#64748b, 20px, sin círculo, sin borde, sin fondo y sin giro), como en la
-   captura image-54 del usuario. Reemplaza la regla de la Ronda 5, que le
+   captura image-54 del usuario. Reemplaza la regla de la , que le
    ponía el diseño grande y verde de la X del login. Hace: cierra el toast
-   al pulsarla; en hover solo oscurece (#0f172a). */
+   al pulsarla; en hover solo oscurece (#0f172a).
+*/
 .caserita-toast-close {
     width: 20px;
     height: 20px;
@@ -4859,11 +4889,13 @@ html body .categoria-filtros-sidebar {
   display: flex;
 }
 
-/* RONDA 26 (QA-154): con el drawer de filtros abierto el fondo queda quieto.
+/*
+con el drawer de filtros abierto el fondo queda quieto.
    Hace: bloquea el scroll de <html> y de <body> (solo <body> no bastaba en
    movil y la pagina de detras se movia). La clase la pone/quita
    categoria_productos.js; el contenido del drawer sigue con su propio scroll
-   (.mobile-filtros-body tiene overflow-y: auto). */
+   (.mobile-filtros-body tiene overflow-y: auto).
+*/
 html.filtros-open,
 html.filtros-open body {
   overflow: hidden;
@@ -5317,7 +5349,6 @@ html.filtros-open body {
 .detalle-stock-urgency-card.out-of-stock .stock-urgency-units {
   color: #dc2626;
 }
-
 
 .detalle-alerta-stock-bajo {
   display: flex;

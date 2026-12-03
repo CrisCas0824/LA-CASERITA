@@ -20,7 +20,7 @@ $formatearMoneda = static function ($valor): string {
 
 $idPedido = (int)($pedido['id_pedido'] ?? 0);
 $idPedidoPad = str_pad($idPedido, 5, '0', STR_PAD_LEFT);
-// RONDA 17 (QA-121): la fecha/hora se muestra en hora del Peru
+// la fecha/hora se muestra en hora del Peru
 // (America/Lima), no en la de la computadora. Recibe: la fecha guardada.
 // Devuelve: la fecha formateada en hora del Peru.
 $formatearFechaPeru = static function ($valor): string {
@@ -33,7 +33,7 @@ $formatearFechaPeru = static function ($valor): string {
     }
 };
 $fechaFmt = $formatearFechaPeru($pedido['fecha'] ?? '');
-// RONDA 17 (QA-118): el ticket muestra el estado REAL del pedido (antes
+// el ticket muestra el estado REAL del pedido (antes
 // decia siempre "Aprobado", incluso para Yape, que queda "Por Verificar").
 $estadoRaw = trim((string)($pedido['estado'] ?? ''));
 $estadoKey = strtolower(str_replace(['_', '-'], ' ', $estadoRaw));
@@ -74,12 +74,12 @@ $igvMonto = $desgloseIgv['igv'];
 </head>
 <body>
     <main class="container">
-        <!-- RONDA 17 (QA-118): la confirmacion es un TICKET DIGITAL: cabecera
-             con el numero de pedido, linea de corte (perforada), datos,
-             productos, totales y pie. El mismo ticket llega al correo. -->
+        <!-- la confirmacion es un TICKET DIGITAL: cabecera
+con el numero de pedido, linea de corte (perforada), datos,
+productos, totales y pie. El mismo ticket llega al correo. -->
         <div class="ticket">
-            <!-- RONDA 19 (QA-127): el logo y el nombre van DENTRO del ticket,
-                 no fuera (antes estaban sobre la boleta, en el fondo). -->
+            <!-- el logo y el nombre van DENTRO del ticket,
+no fuera (antes estaban sobre la boleta, en el fondo). -->
             <div class="brand-header">
                 <a href="index.php?action=home_usuario" class="brand">
                     <img src="Images/logo_backup.png" alt="La Caserita" class="brand-logo">
@@ -116,7 +116,7 @@ $igvMonto = $desgloseIgv['igv'];
                 </div>
                 <div class="ticket-row">
                     <span class="ticket-label">Modalidad:</span>
-                    <!-- RONDA 23 (QA-132): sin icono emoji en la modalidad (el usuario no quiere esos iconos). -->
+                    <!-- sin icono emoji en la modalidad (el usuario no quiere esos iconos). -->
                     <span class="ticket-value"><?= $tipoEntrega === 'Delivery' ? 'Delivery a Domicilio' : 'Recojo en Tienda'; ?></span>
                 </div>
                 <?php if (strtolower($pedido['tipo_entrega'] ?? '') === 'delivery'): ?>
@@ -126,7 +126,7 @@ $igvMonto = $desgloseIgv['igv'];
                             <?= $escapar(implode(', ', array_filter([
                                 $pedido['calle'] ?? '',
                                 $pedido['distrito'] ?? '',
-                                // RONDA 25 (QA-140): provincia/departamento fijos.
+                                // provincia/departamento fijos.
                                 'Chiclayo',
                                 'Lambayeque'
                             ]))); ?>

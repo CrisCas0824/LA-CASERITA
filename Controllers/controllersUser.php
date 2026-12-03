@@ -6,7 +6,7 @@ include_once 'Models/grupoMomentModel.php';
 include_once 'Models/productModel.php';
 require_once 'Core/Csrf.php';
 
-// RONDA 82 (auditoria): validarTelefono() eliminado: nadie lo llamaba
+// validarTelefono() eliminado: nadie lo llamaba
 // (la validacion de telefono vive en cada formulario que la necesita).
 
 class UserController{
@@ -18,7 +18,6 @@ class UserController{
         }
         $this->model = new UserModel();
     }
-
 
     public function login(): void{
         $esAjax = (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') ||
@@ -85,7 +84,7 @@ class UserController{
                         $intentos = 0;
                     }
 
-                    // QA-06: cuenta solo-Google (password NULL): el login por
+                    // cuenta solo-Google (password NULL): el login por
                     // contrasena esta bloqueado. Ademas, password_verify() con
                     // hash NULL lanzaria TypeError en PHP 8.
                     if (empty($usuario['password'])) {
@@ -361,7 +360,7 @@ class UserController{
                     exit();
                 }
 
-                // QA-05: registrarUsuario() siempre crea 'cliente' (ver
+                // registrarUsuario() siempre crea 'cliente' (ver
                 // Models/userModel.php). El admin inicial se crea por
                 // seed/CLI, nunca desde el registro publico.
                 $this->model->registrarUsuario($nombre, $correo, $password);
@@ -454,7 +453,7 @@ class UserController{
             exit();
         }
 
-        // QA-06: validar el id_token de Google: audiencia (tiene que ser
+        // validar el id_token de Google: audiencia (tiene que ser
         // nuestro client id), emisor y expiracion. Sin esto, un token de
         // otra aplicacion seria aceptado como valido.
         $apis = require __DIR__ . '/../Config/apis.php';
@@ -477,7 +476,7 @@ class UserController{
         if (!$usuario) {
             $usuario = $this->model->getUserByEmail($email);
             if ($usuario) {
-                // QA-06: vincular por correo solo si no hay otro google_id
+                // vincular por correo solo si no hay otro google_id
                 // distinto. Si la cuenta local tiene contrasena, no se
                 // auto-vincula: el usuario debe entrar con su contrasena
                 // para vincular Google (no hay endpoint de vinculacion
@@ -551,10 +550,10 @@ class UserController{
 
     public function recuperarPassword(): void{
         if($_SERVER['REQUEST_METHOD'] == 'POST'){
-            // QA-23: solo POST + CSRF.
+            // solo POST + CSRF.
             Csrf::requirePostAndToken('recuperar');
 
-            // QA-23: rate-limit por sesion (best-effort; el rate-limit por
+            // rate-limit por sesion (best-effort; el rate-limit por
             // correo/IP en BD requiere tabla, ver docs). Maximo 3
             // solicitudes por hora; si se supera, mismo mensaje generico.
             $ahora = time();
@@ -572,7 +571,7 @@ class UserController{
             $correo = filter_input(INPUT_POST, 'correo', FILTER_SANITIZE_EMAIL);
 
             if($correo){
-                // QA-23: mensaje generico identico exista o no el correo,
+                // mensaje generico identico exista o no el correo,
                 // para no revelar que correos estan registrados.
                 $mensajeGenerico = 'Si el correo está registrado, recibirás un código PIN.';
                 $usuario = $this->model->getUserByEmail($correo);
@@ -686,7 +685,7 @@ class UserController{
             session_start();
         }
 
-        // QA-01/QA-23: solo POST + CSRF (el enlace "Reenviar" de la vista
+        // / solo POST + CSRF (el enlace "Reenviar" de la vista
         // hace fetch POST desde verificarPin.js, sin cambiar lo visible).
         Csrf::requirePostAndToken('verificar_pin');
 
@@ -753,7 +752,7 @@ class UserController{
             $confirm_password = filter_input(INPUT_POST, 'confirm_password', FILTER_SANITIZE_SPECIAL_CHARS);
 
             if($password && $confirm_password){
-                // QA-23: misma politica que en registro (8+, mayuscula,
+                // misma politica que en registro (8+, mayuscula,
                 // numero y caracter especial); antes solo exigia 6.
                 $politicaError = $this->validarPoliticaPassword($password);
                 if ($politicaError !== null) {
@@ -816,11 +815,12 @@ class UserController{
         exit();
     }
 
-    /**
-     * QA-23: politica de contrasena compartida con registro(): 8+ caracteres,
+    /*
+*
+     * politica de contrasena compartida con registro(): 8+ caracteres,
      * al menos una mayuscula, un numero y un caracter especial.
      * Devuelve el mensaje de error o null si la contrasena es valida.
-     */
+*/
     private function validarPoliticaPassword($password): ?string {
         $password = (string)$password;
         if (strlen($password) < 8) {
@@ -841,7 +841,7 @@ class UserController{
     public function logout(): void{
         if(session_status() == PHP_SESSION_NONE){ session_start(); }
 
-        // QA-14: destruir la sesion de verdad: vaciarla, expirar la cookie,
+        // destruir la sesion de verdad: vaciarla, expirar la cookie,
         // destruirla en el servidor (DatabaseSessionHandler::destroy borra
         // la fila de sys_sessions) y rotar el token CSRF. Solo se conserva
         // el carrito en una sesion nueva (comportamiento anterior).

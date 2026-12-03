@@ -1,5 +1,6 @@
 <?php
-/**
+/*
+*
  * Partial: lista de pedidos del usuario (pagina completa standalone).
  *
  * Lo incluye ControllerPedido::listarPedidosUsuario()
@@ -12,7 +13,7 @@
  *                con los campos EXACTOS: id_pedido, total, estado,
  *                tipo_entrega, observacion, fecha, leido_cliente,
  *                metodo_pago (nombre), distrito, calle, referencia.
- *                RONDA 25 (QA-140): sin departamento/provincia (fijos:
+ * sin departamento/provincia (fijos:
  *                Chiclayo, Lambayeque).
  *   $idUsuario : (int) id del usuario en sesion.
  *
@@ -29,7 +30,7 @@
  * etiquetas internas [Pago ...] / [Tarjeta ...]; aqui solo se usa
  * la direccion de entrega (calle, distrito, referencia, mas
  * "Chiclayo, Lambayeque" fijos) cuando el pedido es delivery.
- */
+*/
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -132,7 +133,7 @@ if (!function_exists('direccionPedidoLista')) {
         $partes = array_filter([
             trim((string)($pedido['calle'] ?? '')),
             trim((string)($pedido['distrito'] ?? '')),
-            // RONDA 25 (QA-140): provincia/departamento fijos.
+            // provincia/departamento fijos.
             'Chiclayo',
             'Lambayeque',
         ]);

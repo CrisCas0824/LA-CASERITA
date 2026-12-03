@@ -101,7 +101,6 @@ body.pos-body .btn-menu-mobile {
   stroke-width: 2.2;
 }
 
-
 .pos-header {
   height: 68px;
   background: var(--pos-primary);
@@ -208,7 +207,6 @@ body.pos-body .btn-menu-mobile {
   color: #C62828;
 }
 
-
 .pos-container {
   flex: 1;
   display: grid;
@@ -254,7 +252,6 @@ body.pos-body .btn-menu-mobile {
     position: static;
   }
 }
-
 
 .pos-search-box {
   position: relative;
@@ -465,7 +462,7 @@ body.pos-body .btn-menu-mobile {
   color: #b91c1c;
 }
 
-/* RONDA 39 (QA-181): poco stock en rojo (esta hoja no tenia la regla). */
+/* poco stock en rojo (esta hoja no tenia la regla). */
 .pos-stock-badge.low-stock {
   background: #fee2e2;
   color: #b91c1c;
@@ -477,7 +474,6 @@ body.pos-body .btn-menu-mobile {
   font-size: 0.88rem;
   color: var(--pos-text-muted);
 }
-
 
 .pos-table-wrapper {
   flex: 1;
@@ -719,7 +715,6 @@ html body .pos-qty-control > span {
   color: #dc2626;
 }
 
-
 .pos-summary-card {
   background: var(--pos-card-soft);
   border-radius: 12px;
@@ -745,7 +740,6 @@ html body .pos-qty-control > span {
   margin-top: 12px;
   margin-bottom: 0;
 }
-
 
 .payment-methods-grid {
   display: grid;
@@ -797,7 +791,6 @@ html body .pos-qty-control > span {
   transform: translateY(-2px);
   box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4);
 }
-
 
 .pos-lock-overlay {
   position: fixed;
@@ -1194,10 +1187,12 @@ html body .scanner-open-usb[hidden] {
   cursor: pointer;
 }
 
-/* RONDA 62: el POS usa el mismo sidebar fijo que las demas vistas de cajero
+/*
+el POS usa el mismo sidebar fijo que las demas vistas de cajero
    (270px, plegable a 72px con "Contraer menú"); sin hamburguesa en escritorio.
    El encabezado y el contenido se desplazan a la derecha para no quedar bajo
-   el sidebar. En movil el sidebar es un cajon y la hamburguesa sigue. */
+   el sidebar. En movil el sidebar es un cajon y la hamburguesa sigue.
+*/
 @media (min-width: 851px) {
   body.pos-body .pos-header,
   body.pos-body .pos-container {

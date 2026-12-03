@@ -1,11 +1,13 @@
 <?php
-/* RONDA 83 (concordancia): los datos de contacto que se muestran en la
+/*
+los datos de contacto que se muestran en la
    web (seccion Encuentranos y pie) salen de Configuracion, no de texto
    fijo. Antes el horario y el telefono de la web decian otra cosa que
    la Configuracion (6:00 AM - 10:30 PM y 074 618512 / 969 329 854).
    Se lee primero la cache del servidor (sin BD) y si esta fria se lee
    de la BD; si todo falla se usan los valores por defecto. Se calcula
-   una sola vez por pagina aunque se incluya dos veces. */
+   una sola vez por pagina aunque se incluya dos veces.
+*/
 if (!isset($contactoTelefono)) {
     $contactoTienda = [
         'telefono_whatsapp' => '+51 987654321',

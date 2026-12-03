@@ -19,7 +19,7 @@ class MailHelper {
         $fromEmail = Env::get('SMTP_FROM_EMAIL', '');
         $fromName = Env::get('SMTP_FROM_NAME', 'Tienda La Caserita');
 
-        // QA-20: las credenciales SMTP viven SOLO en .env (SMTP_USERNAME /
+        // las credenciales SMTP viven SOLO en .env (SMTP_USERNAME /
         // SMTP_PASSWORD). Se eliminaron los fallbacks a Config/mail.php y a
         // la tabla configuracion_correo: la contrasena SMTP no debe guardarse
         // en la BD ni en archivos del repo. Si no hay credenciales en .env,

@@ -11,7 +11,7 @@ class ReportesModel {
     }
 
     public function obtenerMetricasFinancieras() {
-        // RONDA 46 (QA-202): cache del servidor (7 agregaciones pesadas).
+        // cache del servidor (7 agregaciones pesadas).
         $cached = Cache::get('dash:metricas');
         if ($cached !== null) {
             return $cached;
@@ -56,8 +56,8 @@ class ReportesModel {
         $margenNeto = $totalVentas > 0 ? round(($gananciaNeta / $totalVentas) * 100, 1) : 0;
 
         // 5. Ventas por Método de Pago
-        // RONDA 37 (QA-176): pedido.metodo_pago (texto) se elimino en
-        // la RONDA 25 (QA-142); ahora es id_metodo (FK a metodo_pago).
+        // pedido.metodo_pago (texto) se elimino en
+        // la ; ahora es id_metodo (FK a metodo_pago).
         // Usar la columna eliminada daba "Unknown column 'metodo_pago'"
         // y HTTP 500 al entrar como admin. Se lee el nombre desde la
         // tabla metodo_pago; si id_metodo es NULL, cae a 'Efectivo'.
@@ -138,7 +138,7 @@ class ReportesModel {
         $hasta = $hasta ?: date('Y-m-d');
         $canal = in_array($canal, ['POS', 'WEB'], true) ? $canal : 'all';
 
-        // RONDA 46 (QA-202): cache del servidor (la clave lleva los parametros).
+        // cache del servidor (la clave lleva los parametros).
         $cacheKey = 'dash:reporte_' . $desde . '_' . $hasta . '_' . $canal;
         $cached = Cache::get($cacheKey);
         if ($cached !== null) {
@@ -258,8 +258,8 @@ class ReportesModel {
         unset($categoriaReporte);
 
         $porMetodo = $this->consultarReporte(
-            // RONDA 37 (QA-176): mismo arreglo: ped.metodo_pago ya no
-            // existe (RONDA 25, QA-142); el nombre viene de metodo_pago.
+            // mismo arreglo: ped.metodo_pago ya no
+            // existe ( , ); el nombre viene de metodo_pago.
             "SELECT COALESCE(mp.nombre, 'Sin método') AS metodo,
                     COUNT(*) AS pedidos,
                     COALESCE(SUM(ped.total), 0) AS total

@@ -51,7 +51,7 @@ class CajaModel {
      * Apertura de nueva sesión de caja
      */
     public function abrirCaja($idUsuario, $montoApertura, $cajaId = 'CAJA-01') {
-        // QA-12: transaccion + bloqueo de la ultima sesion de la caja para
+        // transaccion + bloqueo de la ultima sesion de la caja para
         // que dos aperturas concurrentes no creen dos sesiones abiertas.
         // (Si la caja no tiene historial, el bloqueo no tiene fila que
         // tomar: la unicidad uq_sesion_abierta_usuario sigue siendo la
@@ -93,14 +93,15 @@ class CajaModel {
         }
     }
 
-    /**
-     * QA-04/QA-12: rota el token de emparejamiento de una sesion abierta.
+    /*
+*
+     * / rota el token de emparejamiento de una sesion abierta.
      * Solo rota si la sesion esta abierta y pertenece al usuario
      * (rowCount() === 1). Al cerrar la sesion el token muere con ella
      * (estado 'cerrada'), asi que no hay token valido fuera de sesion.
      * Sin columna de expiracion en el esquema, la expiracion se documenta
      * como pendiente de migracion (ver docs/CORRECCIONES_QA_BACKEND.md).
-     */
+*/
     public function rotarToken($idSesion, $idUsuario) {
         $nuevoToken = bin2hex(random_bytes(16));
         $sql = "UPDATE sesion_caja SET token_emparejamiento = :token WHERE id_sesion = :id AND id_usuario = :user AND estado = 'abierta'";
@@ -124,7 +125,7 @@ class CajaModel {
             return ['ok' => false, 'mensaje' => 'El monto debe ser mayor a 0'];
         }
 
-        // QA-12: whitelist de tipo (antes cualquier valor distinto de
+        // whitelist de tipo (antes cualquier valor distinto de
         // INGRESO se trataba como egreso).
         $tipo = strtoupper(trim((string)$tipo));
         if (!in_array($tipo, ['INGRESO', 'EGRESO'], true)) {
@@ -134,7 +135,7 @@ class CajaModel {
         try {
             $this->conn->beginTransaction();
 
-            // QA-12: bloquear la sesion, validar que sigue abierta y que
+            // bloquear la sesion, validar que sigue abierta y que
             // pertenece al usuario (salvo admin, que registra movimientos
             // sobre la sesion del cajero desde caja_admin).
             $stmtSes = $this->conn->prepare("SELECT id_usuario, estado FROM sesion_caja WHERE id_sesion = :id FOR UPDATE");
@@ -198,7 +199,7 @@ class CajaModel {
             }
 
             $this->conn->commit();
-            // RONDA 46 (QA-202): el egreso cambia las metricas del dashboard.
+            // el egreso cambia las metricas del dashboard.
             Cache::delete('dash:metricas');
             return ['ok' => true, 'mensaje' => 'Movimiento de ' . $tipo . ' registrado con éxito'];
         } catch (Throwable $e) {
@@ -372,7 +373,7 @@ class CajaModel {
         try {
             $this->conn->beginTransaction();
 
-            // QA-12: bloquear la sesion y validar que sigue abierta (y que
+            // bloquear la sesion y validar que sigue abierta (y que
             // pertenece al usuario, salvo admin que cierra sesiones
             // heredadas desde caja_admin).
             $stmtSes = $this->conn->prepare("SELECT id_usuario, estado FROM sesion_caja WHERE id_sesion = :id FOR UPDATE");
@@ -427,7 +428,7 @@ class CajaModel {
         $stmt->bindParam(':egresos', $resumen['egresos']);
         $stmt->bindParam(':id', $idSesion, PDO::PARAM_INT);
 
-        // QA-12: rowCount() === 1 garantiza que la sesion seguia
+        // rowCount() === 1 garantiza que la sesion seguia
         // abierta en el momento del cierre (doble cierre concurrente
         // imposible: el segundo obtiene 0 filas).
         if ($stmt->execute() && $stmt->rowCount() === 1) {

@@ -9,12 +9,11 @@ class UserModel{
         $this->conn = $dataBase->getConnection();
     }
 
-    
     public function registrarUsuario($nombre, $correo, $password): void{
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
         $fecha_registro = date('Y-m-d H:i:s');
 
-        // QA-05: el registro publico SIEMPRE crea 'cliente'. El primer admin
+        // el registro publico SIEMPRE crea 'cliente'. El primer admin
         // se crea por seed/CLI con contrasena temporal de cambio obligatorio;
         // jamas por este formulario.
         $rol = 'cliente';
@@ -47,7 +46,7 @@ class UserModel{
     }
 
     public function crearUsuarioGoogle($correo, $googleId, $nombre, $apellido = '', $avatar = null){
-        // QA-05: tambien por Google el alta publica es siempre 'cliente'.
+        // tambien por Google el alta publica es siempre 'cliente'.
         $rol = 'cliente';
         $fecha = date('Y-m-d H:i:s');
 
@@ -66,10 +65,11 @@ class UserModel{
         return $this->getUserById($this->conn->lastInsertId());
     }
 
-    /**
-     * QA-06: registra el google_id al vincular una cuenta existente.
+    /*
+*
+     * registra el google_id al vincular una cuenta existente.
      * Solo se llama cuando la vinculacion ya fue autorizada; no cambia el rol.
-     */
+*/
     public function vincularGoogleId($idUsuario, $googleId): bool{
         $query = "UPDATE usuario SET google_id = :google_id, auth_provider = 'google' WHERE id_usuario = :id AND (google_id IS NULL OR google_id = :google_id2)";
         $stmt = $this->conn->prepare($query);

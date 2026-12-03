@@ -1,5 +1,5 @@
 <?php
-// Ronda 27 (QA-157): pagina de Preguntas Frecuentes.
+// pagina de Preguntas Frecuentes.
 // Mismo contenido que el modal mostrarModalAyuda('faq') de home_usuario.php,
 // pero como pagina propia (pestaña) enlazada desde el pie (AYUDA).
 // No usa BD ni modelos: solo sesion (para el header) y vistas parciales.
@@ -78,7 +78,7 @@ $rutaInicio = $esAdmin ? 'index.php?action=home_admin' : 'index.php?action=home_
     <script src="Scripts/carrito.js?v=90" defer></script>
     <script>
         // Sidebar móvil jQuery (mismo patrón que detalle_producto.php y terminos_condiciones.php)
-        // RONDA 16 (QA-105): al abrir el menu se bloquea el scroll del fondo
+        // al abrir el menu se bloquea el scroll del fondo
         // (<body> y <html>); antes no se bloqueaba y la pagina se movia.
         $(document).on('click', '#openSidebar', function () {
             $('#mobileSidebar, #sidebarOverlay').addClass('active open');

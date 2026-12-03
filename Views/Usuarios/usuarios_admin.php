@@ -50,7 +50,6 @@
     <div class="admin-layout">
         <?php include __DIR__ . '/../Admin/partials/admin_sidebar.php'; ?>
 
-        
         <div class="admin-main">
             
             <header class="admin-topbar">
@@ -83,7 +82,7 @@
                 $esError = !empty($flash_error);
                 $msgFlash = $flash_error ?: $flash_success;
             ?>
-                <!-- QA-19/QA-38: datos flash para Scripts/flash-toast.js (sin JS inline). -->
+                <!-- / datos flash para Scripts/flash-toast.js (sin JS inline). -->
                 <div id="flashToastData" hidden data-tipo="<?= $esError ? 'error' : 'success'; ?>" data-mensaje="<?= htmlspecialchars($msgFlash, ENT_QUOTES, 'UTF-8'); ?>"></div>
                 <script src="Scripts/flash-toast.js?v=90"></script>
             <?php endif; ?>
@@ -172,7 +171,7 @@
                                 $esPropiaCuenta = ((int)$_SESSION['usuario_id'] === (int)$u['id_usuario']);
                                 $nombreCompleto = trim($u['nombre'] . ' ' . $u['apellido']);
                                 $searchData = strtolower($nombreCompleto . ' ' . $u['correo'] . ' ' . ($u['telefono'] ?? '') . ' #' . $u['id_usuario']);
-                                // QA-18: solo los campos que usa el modal de edición. $u viene de
+                                // solo los campos que usa el modal de edición. $u viene de
                                 // SELECT u.* e incluye el hash de contraseña: nunca se incrusta
                                 // el registro completo en el HTML.
                                 $uSeguro = [
@@ -222,15 +221,15 @@
                                                 Editar
                                             </button>
                                             <?php if (!$esPropiaCuenta): ?>
-                                                <!-- RONDA 74: Desactivar/Activar sale siempre (antes
-                                                     solo salia si el usuario tenia actividad, y si
-                                                     no la tenia solo salia Eliminar). Ahora se puede
-                                                     desactivar a cualquiera, y Eliminar solo sale
-                                                     si no tiene actividad (no se puede borrar a
-                                                     alguien con historial). -->
+                                                <!-- Desactivar/Activar sale siempre (antes
+solo salia si el usuario tenia actividad, y si
+no la tenia solo salia Eliminar). Ahora se puede
+desactivar a cualquiera, y Eliminar solo sale
+si no tiene actividad (no se puede borrar a
+alguien con historial). -->
                                                 <?php if ($activo === 1): ?>
-                                                    <!-- RONDA 77: Desactivar en rojo (danger),
-                                                         igual que en Proveedores y Productos. -->
+                                                    <!-- Desactivar en rojo (danger),
+igual que en Proveedores y Productos. -->
                                                     <button type="button" class="table-kebab-item danger" data-accion-usuario="toggle" data-id-usuario="<?= (int)$u['id_usuario']; ?>" data-nuevo-estado="0" data-nombre="<?= htmlspecialchars($nombreCompleto, ENT_QUOTES, 'UTF-8'); ?>">
                                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
                                                         Desactivar
@@ -273,9 +272,9 @@
                     </button>
                     <h3 id="modalUsuarioTitle" style="margin: 0;">Crear Administrador</h3>
                 </div>
-                <!-- RONDA 75: la X es igual a la del login: el × va en un
-                     <span class="x-glyph">; en hover solo gira el glifo, el
-                     círculo queda quieto. Antes era un SVG. -->
+                <!-- la X es igual a la del login: el × va en un
+<span class="x-glyph">; en hover solo gira el glifo, el
+círculo queda quieto. Antes era un SVG. -->
                 <button type="button" class="modal-close" onclick="cerrarModalUsuario()" aria-label="Cerrar">
                     <span class="x-glyph" aria-hidden="true">&times;</span>
                 </button>
@@ -326,11 +325,11 @@
                         </div>
                     </div>
 
-                    <!-- RONDA 74: al editar, la contraseña no se muestra (esta
-                         cifrada y no se puede ver). Si el admin necesita
-                         cambiarla, marca esta casilla y aparecen los campos
-                         con la misma validacion que al crear. Sin marcarla,
-                         la contraseña no cambia. -->
+                    <!-- al editar, la contraseña no se muestra (esta
+cifrada y no se puede ver). Si el admin necesita
+cambiarla, marca esta casilla y aparecen los campos
+con la misma validacion que al crear. Sin marcarla,
+la contraseña no cambia. -->
                     <div class="grupo" id="cambiarPassGroup" style="display: none;">
                         <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; color: #334155; font-size: 0.9rem; cursor: pointer;">
                             <input type="checkbox" id="chkCambiarPass" onchange="toggleCambiarPassUsuario(this.checked)" style="width: 18px; height: 18px; accent-color: #15803d;">
@@ -340,8 +339,8 @@
                     <div id="passwordSection">
                         <div class="grupo">
                             <label class="label" id="passwordLabel">Contraseña *</label>
-                            <!-- RONDA 84: el candado a la izquierda de la contrasena,
-                                 igual que en el registro desde el login. -->
+                            <!-- el candado a la izquierda de la contrasena,
+igual que en el registro desde el login. -->
                             <div class="user-pass-wrap">
                                 <span class="user-pass-lock" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span>
                                 <input type="password" name="password" id="formPassword" class="input-modern" required autocomplete="new-password" oninput="validarPasswordUsuario(this.value)" onfocus="mostrarRequisitosPassUsuario()" onblur="ocultarRequisitosPassUsuario()">
@@ -349,10 +348,10 @@
                                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                                 </button>
                             </div>
-                            <!-- RONDA 71: la lista de requisitos de la contraseña.
-                                 Antes el modal Crear Usuario no validaba nada:
-                                 aceptaba cualquier contraseña. Ahora es igual
-                                 que el registro desde el login. -->
+                            <!-- la lista de requisitos de la contraseña.
+Antes el modal Crear Usuario no validaba nada:
+aceptaba cualquier contraseña. Ahora es igual
+que el registro desde el login. -->
                             <div class="user-pass-checklist-card" id="userPassChecklist" style="display: none;">
                                 <div class="user-pass-checklist-title">La contraseña debe tener:</div>
                                 <div class="user-pass-checklist-item" id="userChkMinChar">
@@ -376,10 +375,10 @@
 
                         <div class="grupo" id="confirmPasswordGroup">
                             <label class="label">Confirmar Contraseña *</label>
-                            <!-- RONDA 85: Confirmar lleva un icono de estado a la
-                                 izquierda (igual que el registro): check gris si
-                                 esta vacio, check verde si coincide, X roja si
-                                 no. La Contraseña si lleva el candado (R84). -->
+                            <!-- Confirmar lleva un icono de estado a la
+izquierda (igual que el registro): check gris si
+esta vacio, check verde si coincide, X roja si
+no. La Contraseña si lleva el candado . -->
                             <div class="user-pass-wrap">
                                 <span class="user-pass-status" id="userConfirmIcon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg></span>
                                 <input type="password" name="confirm_password" id="formConfirmPassword" class="input-modern" required autocomplete="new-password" oninput="validarConfirmUsuario()">
@@ -400,9 +399,9 @@
     </div>
 
     <!-- MODAL CONFIRMAR ACTIVAR / INACTIVAR USUARIO -->
-    <!-- RONDA 74: sin X y con boton Cerrar (regla QA-82: los modales con
-         boton de cerrar no llevan X). Estilo igual al de proveedores:
-         icono centrado, titulo, mensaje y dos botones. -->
+    <!-- sin X y con boton Cerrar (regla los modales con
+boton de cerrar no llevan X). Estilo igual al de proveedores:
+icono centrado, titulo, mensaje y dos botones. -->
     <div class="modal-overlay" id="modalConfirmarEstadoUser">
         <div class="modal-content" style="max-width: 440px; text-align: center; padding: 28px 24px; position: relative;">
             <div style="width: 58px; height: 58px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto;" id="confEstadoUserIconWrapper">
@@ -412,17 +411,17 @@
             <p id="confEstadoUserMensaje" style="margin: 0 0 22px; color: #64748b; font-size: 0.92rem;">¿Confirmas inactivar a este usuario?</p>
             <div style="display: flex; gap: 10px; justify-content: center;">
                 <button type="button" class="modal-confirm-cancel" onclick="cerrarModalConfirmarEstado()">Cancelar</button>
-                <!-- RONDA 77: botones equilibrados como el modal
-                     "Vaciar carrito": sin flex:1, los dos con el mismo
-                     ancho de relleno. Antes el de confirmar ocupaba
-                     casi todo el ancho y Cerrar quedaba chico. -->
+                <!-- botones equilibrados como el modal
+"Vaciar carrito": sin flex:1, los dos con el mismo
+ancho de relleno. Antes el de confirmar ocupaba
+casi todo el ancho y Cerrar quedaba chico. -->
                 <button type="button" class="btn" id="confBtnProcederEstado" onclick="ejecutarCambioEstadoUsuario()" style="padding: 10px 22px; border-radius: 8px; color: #ffffff; border: none; font-weight: 700; cursor: pointer;">Proceder</button>
             </div>
         </div>
     </div>
 
     <!-- MODAL CONFIRMAR ELIMINAR USUARIO (SIN ACTIVIDAD) -->
-    <!-- RONDA 74: sin X y con boton Cerrar, igual que el de Inactivar. -->
+    <!-- sin X y con boton Cerrar, igual que el de Inactivar. -->
     <div class="modal-overlay" id="modalConfirmarEliminarUser">
         <div class="modal-content" style="max-width: 440px; text-align: center; padding: 28px 24px; position: relative;">
             <div style="width: 58px; height: 58px; border-radius: 50%; background: #fee2e2; color: #dc2626; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto;">
@@ -457,7 +456,7 @@
 
     <script src="Scripts/users-admin.js?v=90"></script>
 
-    <!-- QA-204: datos del servidor para usuarios_admin.js (sin JS inline). -->
+    <!-- datos del servidor para usuarios_admin.js (sin JS inline). -->
     <div id="usuariosConfigData" hidden data-csrf="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8'); ?>"></div>
     <script src="Scripts/Vistas/Admin/usuarios_admin.js?v=90"></script>
 

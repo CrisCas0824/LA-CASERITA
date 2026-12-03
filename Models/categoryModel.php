@@ -10,10 +10,10 @@ class CategoryModel{
         $this->conn = $database->getConnection();
     }
 
-    // RONDA 25 (QA-144): el momento se resuelve por id_grupo ->
+    // el momento se resuelve por id_grupo ->
     // grupo_momento.id_momento (la columna categoria.id_momento se elimino).
     public function getCategoria(){
-        // RONDA 46 (QA-202): cache del servidor (casi no cambian).
+        // cache del servidor (casi no cambian).
         $cached = Cache::get('cfg:categorias');
         if ($cached !== null) {
             return $cached;
@@ -39,7 +39,7 @@ class CategoryModel{
         $stmt->bindValue(':id_grupo', $id_grupo ?: null, PDO::PARAM_INT);
         $ok = $stmt->execute();
         if ($ok) {
-            // RONDA 46 (QA-202): la categoria nueva cambia la jerarquia.
+            // la categoria nueva cambia la jerarquia.
             Cache::invalidarJerarquia();
         }
         return $ok;
@@ -61,7 +61,7 @@ class CategoryModel{
         }
         $ok = $stmt->execute();
         if ($ok) {
-            // RONDA 46 (QA-202): la categoria editada cambia la jerarquia.
+            // la categoria editada cambia la jerarquia.
             Cache::invalidarJerarquia();
         }
         return $ok;
@@ -75,7 +75,6 @@ class CategoryModel{
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-
     public function toggleStatus($id, $estado = null) {
         if ($estado !== null) {
             $query = "UPDATE categoria SET activo = :estado WHERE id_categoria = :id";
@@ -88,7 +87,7 @@ class CategoryModel{
         $stmt->bindParam(':id', $id, PDO::PARAM_INT);
         $ok = $stmt->execute();
         if ($ok) {
-            // RONDA 46 (QA-202): activar/desactivar cambia la jerarquia.
+            // activar/desactivar cambia la jerarquia.
             Cache::invalidarJerarquia();
         }
         return $ok;

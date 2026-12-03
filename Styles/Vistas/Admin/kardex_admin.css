@@ -200,14 +200,16 @@
         border-color: #15803d;
         box-shadow: 0 0 0 3px rgba(21,128,61,0.12);
     }
-    /* RONDA 5 Ampliación X: X para limpiar, mismo diseño que la del login
+    /*
+Ampliación X: X para limpiar, mismo diseño que la del login
        (círculo claro #f0fdf4 con X verde #15803d, giro 90° en hover).
        EXCEPCIÓN JUSTIFICADA DE TAMAÑO: 22px en vez de 36-44px, porque vive
        dentro del input de búsqueda y un círculo de 36px desbordaría el input
        y taparía el texto. Antes: × gris #94a3b8 sin borde ni fondo.
-       RONDA 9 (QA-82): X SIN círculo: fondo transparente, sin borde y sin
+       X SIN círculo: fondo transparente, sin borde y sin
        border-radius, también en hover (el giro 90° se queda). El × sigue
-       verde #15803d, misma caja de 22px y misma posición. */
+       verde #15803d, misma caja de 22px y misma posición.
+*/
     .kardex-clear-search {
         position: absolute;
         right: 12px;
@@ -954,14 +956,16 @@ html body .kardex-prod-input:focus {
     box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.12);
 }
 
-/* RONDA 5 Ampliación X: X para quitar el producto seleccionado, mismo diseño
+/*
+Ampliación X: X para quitar el producto seleccionado, mismo diseño
    que la del login (círculo claro #f0fdf4 con X verde #15803d, giro 90° en
    hover). EXCEPCIÓN JUSTIFICADA DE TAMAÑO: 22px en vez de 36-44px, porque
    vive dentro del input de producto y un círculo de 36px desbordaría el input.
    Antes: × gris #94a3b8 sin borde ni fondo.
-   RONDA 9 (QA-82): X SIN círculo: fondo transparente, sin borde y sin
+   X SIN círculo: fondo transparente, sin borde y sin
    border-radius, también en hover (el giro 90° se queda). El × sigue
-   verde #15803d, misma caja de 22px y misma posición. */
+   verde #15803d, misma caja de 22px y misma posición.
+*/
 html body .kardex-prod-clear {
     position: absolute;
     right: 10px;
@@ -1143,7 +1147,7 @@ html body .kardex-table-toolbar .kardex-search-input {
     background: #ffffff;
 }
 
-/* Ronda 9 (QA-82): Hace: oculta la X nativa del navegador en este input type="search" porque ya existe el botón propio #btnClearSelectedProd (× verde, sin círculo); si no, saldrían dos X al escribir. */
+/* Hace: oculta la X nativa del navegador en este input type="search" porque ya existe el botón propio #btnClearSelectedProd (× verde, sin círculo); si no, saldrían dos X al escribir. */
 #buscarProductoAjuste::-webkit-search-cancel-button {
     -webkit-appearance: none;
     appearance: none;

@@ -1,7 +1,7 @@
 <?php
 if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
-// Ronda 4 (QA-65): lógica de nombre/SKU compartida con admin y cajero.
+// lógica de nombre/SKU compartida con admin y cajero.
 require_once 'Core/productoHelper.php';
 
 $rolUsuario = $_SESSION['usuario_rol'] ?? 'cliente';
@@ -20,7 +20,7 @@ foreach ($carritoSesionCat as $cItem) {
 
 if (!function_exists('formatearUnidadMedidaImg4')) {
     function formatearUnidadMedidaImg4($p) {
-        // Ronda 4 (QA-65): la heurística usa el nombre real, no el título heredado.
+        // la heurística usa el nombre real, no el título heredado.
         $t = strtolower(ProductoHelper::nombre($p));
         if (!empty($p['unidad_medida']) && strtoupper($p['unidad_medida']) === 'KG') return '1 kg';
         if (strpos($t, '5kg') !== false) return 'Saco 5 kg';
@@ -47,7 +47,7 @@ if (!function_exists('formatearUnidadMedidaImg4')) {
 
 if (!function_exists('formatearSkuImg4')) {
     function formatearSkuImg4($p) {
-        // Ronda 4 (QA-65): SKU honesto, misma regla que admin/cajero.
+        // SKU honesto, misma regla que admin/cajero.
         return ProductoHelper::skuTexto($p);
     }
 }
@@ -285,7 +285,7 @@ if (!function_exists('formatearSkuImg4')) {
                 $grupoIdNav  = (int)($primerP['id_grupo'] ?? 0);
                 $subIdNav    = (int)($primerP['id_categoria'] ?? 0);
 
-                // RONDA 66: la ruta (breadcrumb) salia del primer producto; sin productos
+                // la ruta (breadcrumb) salia del primer producto; sin productos
                 // quedaba solo "Inicio / Res". Ahora, sin productos, la jerarquia se busca
                 // en la propia categoria (categoria -> grupo -> momento) para mostrar la
                 // direccion completa aunque no haya productos.
@@ -568,8 +568,8 @@ if (!function_exists('formatearSkuImg4')) {
         <div class="mobile-filtros-drawer">
             <div class="mobile-filtros-header">
                 <h3>Filtrar por:</h3>
-                <!-- RONDA 82 (auditoria): la X es igual a la del login (glifo que
-                     gira solo, circulo quieto). Antes era un SVG. -->
+                <!-- la X es igual a la del login (glifo que
+gira solo, circulo quieto). Antes era un SVG. -->
                 <button type="button" class="btn-close-mobile-filtros" id="btnCloseMobileFiltros" aria-label="Cerrar"><span class="x-glyph" aria-hidden="true">&times;</span>
                 </button>
             </div>
@@ -636,14 +636,14 @@ if (!function_exists('formatearSkuImg4')) {
     <!-- Modal Detalle Producto -->
     <div class="modal-overlay product-detail-overlay" id="modalDetalleProducto">
         <div class="product-detail-modal">
-            <!-- RONDA 82 (auditoria): la X es igual a la del login (glifo que
-                 gira solo, circulo quieto). Antes era un SVG y el boton
-                 entero giraba en hover. -->
+            <!-- la X es igual a la del login (glifo que
+gira solo, circulo quieto). Antes era un SVG y el boton
+entero giraba en hover. -->
             <button type="button" class="product-detail-close" onclick="cerrarModal('modalDetalleProducto')"><span class="x-glyph" aria-hidden="true">&times;</span></button>
             <div class="product-detail-body">
                 <div class="product-detail-main">
                     <div class="product-detail-image">
-                        <!-- QA-81: el modal está oculto hasta abrirlo; decoding="async" basta. -->
+                        <!-- el modal está oculto hasta abrirlo; decoding="async" basta. -->
                         <img id="detailProductImage" src="Images/logo_backup.png" alt="Producto" decoding="async">
                     </div>
                     <div class="product-detail-info">

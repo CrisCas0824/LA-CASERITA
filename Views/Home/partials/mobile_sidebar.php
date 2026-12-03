@@ -12,7 +12,7 @@ $rolSidebar = $_SESSION['usuario_rol'] ?? '';
 $esAdminSidebar = $rolSidebar === 'admin';
 $esPersonalSidebar = in_array($rolSidebar, ['admin', 'cajero', 'repartidor'], true);
 $rutaPerfilSidebar = $esAdminSidebar ? 'index.php?action=mi_perfil_admin' : (($rolSidebar === 'cajero') ? 'index.php?action=panel_cajero' : (($rolSidebar === 'repartidor') ? 'index.php?action=panel_repartidor' : 'index.php?action=mi_cuenta'));
-// RONDA 45 (QA-201): ruta del PERFIL para el pie del drawer (el nombre enlaza
+// ruta del PERFIL para el pie del drawer (el nombre enlaza
 // a su perfil, no al panel). Admin -> mi_perfil_admin, cajero/repartidor ->
 // mi_perfil_staff, cliente -> mi_cuenta.
 $rutaPerfilDrawer = $esAdminSidebar ? 'index.php?action=mi_perfil_admin' : (($rolSidebar === 'cajero' || $rolSidebar === 'repartidor') ? 'index.php?action=mi_perfil_staff' : 'index.php?action=mi_cuenta');
@@ -33,7 +33,7 @@ if ($actionActualSidebar === 'detalle_producto' && isset($producto)) {
     $idMomentoActualSidebar = (int)($producto['id_momento'] ?? 0);
 }
 
-// RONDA 15 (QA-104): si el momento sigue sin resolverse (la URL no
+// si el momento sigue sin resolverse (la URL no
 // trae id_momento y el primer producto no lo trae), se busca en el
 // mapa del menú por los ids/nombre de la URL, para que el encabezado
 // del grupo quede activo también dentro de sus subcategorías.
@@ -48,7 +48,7 @@ if (!$esOfertasActualSidebar && ($actionActualSidebar === 'ver_categoria' || $ac
     } elseif (isset($producto) && !empty($producto['id_momento'])) {
         $activeMomentoIdSidebar = (int)$producto['id_momento'];
     } elseif (!empty($product_bd)) {
-        // RONDA 15 (QA-104): no vale solo el primer producto (puede no
+        // no vale solo el primer producto (puede no
         // traer id_momento): se toma el primero de la lista que sí lo trae.
         foreach ($product_bd as $pp) {
             if (!empty($pp['id_momento'])) {
@@ -78,8 +78,8 @@ $esInicioActivoSidebar = ($actionActualSidebar === 'home_usuario' || $actionActu
 <div class="mobile-sidebar" id="mobileSidebar">
     <div class="sidebar-header <?= $esPersonalSidebar ? 'sidebar-header-staff' : ''; ?>">
         <?php if ($estaAutenticadoSidebar): ?>
-            <!-- RONDA 45 (QA-201): el encabezado dice "La Caserita" (antes el nombre
-                 o el panel). El perfil va en el pie, como en admin/cajero/repartidor. -->
+            <!-- el encabezado dice "La Caserita" (antes el nombre
+o el panel). El perfil va en el pie, como en admin/cajero/repartidor. -->
             <div class="sidebar-user-link">
                 <img src="Images/logo.png" alt="La Caserita" class="sidebar-brand-img">
                 <span>La Caserita</span>
@@ -94,8 +94,8 @@ $esInicioActivoSidebar = ($actionActualSidebar === 'home_usuario' || $actionActu
                 <span>Iniciar Sesión / Registrarse</span>
             </button>
         <?php endif; ?>
-        <!-- RONDA 82 (auditoria): la X es igual a la del login (glifo que gira
-             solo, circulo quieto). Antes era un SVG y el boton entero giraba. -->
+        <!-- la X es igual a la del login (glifo que gira
+solo, circulo quieto). Antes era un SVG y el boton entero giraba. -->
         <button type="button" class="sidebar-close" id="closeSidebar" aria-label="Cerrar menú"><span class="x-glyph" aria-hidden="true">&times;</span></button>
     </div>
 
@@ -150,7 +150,7 @@ $esInicioActivoSidebar = ($actionActualSidebar === 'home_usuario' || $actionActu
             <!-- 2-6. Categorías Maestras Acordeón Multinivel -->
             <?php foreach ($menuMultinivel as $idxGrupo => $grupo): 
                 $isGrupoActive = ($activeMomentoIdSidebar !== null && (int)($grupo['id_momento'] ?? 0) === $activeMomentoIdSidebar);
-                // RONDA 15 (QA-104): el encabezado (principal) queda activo también
+                // el encabezado (principal) queda activo también
                 // cuando se está dentro de una de sus subcategorías o en un
                 // producto de ese grupo, no solo en la página del grupo.
                 $isGrupoExact = $isGrupoActive || ($actionActualSidebar === 'ver_categoria' && $nombreCatActualSidebar === mb_strtolower($grupo['titulo']));
@@ -212,9 +212,9 @@ $esInicioActivoSidebar = ($actionActualSidebar === 'home_usuario' || $actionActu
 
         <div class="sidebar-footer">
             <?php if ($estaAutenticadoSidebar): ?>
-                <!-- RONDA 45 (QA-201): pie con perfil como en admin/cajero/repartidor
-                     (avatar + nombre + Salir). Sin rol: al cliente no se le recalca
-                     que es cliente. El nombre enlaza a su perfil. -->
+                <!-- pie con perfil como en admin/cajero/repartidor
+(avatar + nombre + Salir). Sin rol: al cliente no se le recalca
+que es cliente. El nombre enlaza a su perfil. -->
                 <div class="sidebar-footer-user">
                     <a href="<?= htmlspecialchars($rutaPerfilDrawer); ?>" class="sidebar-user-info" onclick="cerrarSidebar();">
                         <span class="sidebar-user-avatar"><?= htmlspecialchars(mb_strtoupper(mb_substr($nombreUsuarioSidebar, 0, 1))); ?></span>

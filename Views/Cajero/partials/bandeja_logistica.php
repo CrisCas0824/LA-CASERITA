@@ -8,7 +8,7 @@ if (!function_exists('clNormalizarEstado')) {
         if (strpos($valor, 'entreg') !== false) return 'entregado';
         if (strpos($valor, 'camin') !== false) return 'en_camino';
         if (strpos($valor, 'recoj') !== false) return 'listo_recojo';
-        // QA-205: 'Listo para Envio' es otro estado (delivery), no recojo.
+        // 'Listo para Envio' es otro estado (delivery), no recojo.
         if (strpos($valor, 'listo') !== false) return 'listo_envio';
         if (strpos($valor, 'prep') !== false) return 'en_preparacion';
         return 'pendiente';
@@ -23,7 +23,7 @@ if (!function_exists('clEstadoDatos')) {
             'en_preparacion' => 'En Preparación',
             'en_camino' => 'En Ruta',
             'listo_recojo' => 'Listo para Recojo',
-            // QA-205: 'Listo para Envio' (delivery).
+            // 'Listo para Envio' (delivery).
             'listo_envio' => 'Listo para Envío',
             'entregado' => 'Entregado',
             'cancelado' => 'Cancelado',
@@ -78,10 +78,10 @@ foreach ($clPedidos as $clPedidoConteo) {
 
 <section class="cl-board" aria-label="Bandeja unificada de pedidos">
     <div class="cl-summary" id="clSummary">
-        <!-- RONDA 78: solo quedan 3 tarjetas. Las 7 de estado y tipo se
-             quitaron porque ahora hay un desplegable "Todos los estados"
-             que filtra por eso, igual que en admin. Quedan Total pedidos,
-             Sin repartidor (no esta en ningun desplegable) y Total por cobrar. -->
+        <!-- solo quedan 3 tarjetas. Las 7 de estado y tipo se
+quitaron porque ahora hay un desplegable "Todos los estados"
+que filtra por eso, igual que en admin. Quedan Total pedidos,
+Sin repartidor (no esta en ningun desplegable) y Total por cobrar. -->
         <button type="button" class="cl-stat is-active" data-quick-filter="total"><span>Total pedidos</span><strong data-cl-count="total"><?= $clConteos['total']; ?></strong></button>
         <button type="button" class="cl-stat" data-quick-filter="sin_repartidor"><span>Sin repartidor</span><strong data-cl-count="sin_repartidor"><?= $clConteos['sin_repartidor']; ?></strong></button>
         <button type="button" class="cl-stat" data-quick-filter="por_cobrar"><span>Total por cobrar</span><strong data-cl-count="por_cobrar">S/ <?= number_format($clConteos['por_cobrar'], 2); ?></strong></button>
@@ -90,9 +90,9 @@ foreach ($clPedidos as $clPedidoConteo) {
     <div class="cl-toolbar">
         <h2>Despachos y Entregas</h2>
         <div class="cl-toolbar-filters">
-        <!-- RONDA 78: desplegable de estado, igual que el "Todos los
-             Estados" de admin. Antes solo las tarjetas filtraban por
-             estado; ahora el filtro lo hace y las tarjetas sobran. -->
+        <!-- desplegable de estado, igual que el "Todos los
+Estados" de admin. Antes solo las tarjetas filtraban por
+estado; ahora el filtro lo hace y las tarjetas sobran. -->
         <select id="clStateFilter" class="cl-filter" aria-label="Filtrar por estado">
             <option value="total">Todos los estados</option>
             <option value="pendiente">Pendiente</option>
@@ -137,7 +137,7 @@ foreach ($clPedidos as $clPedidoConteo) {
                     $clFinalizado = in_array($clEstado['codigo'], ['entregado', 'cancelado'], true);
                     $clMinutos = (int)($clPedido['minutos_espera'] ?? 0);
                     $clAlerta = !$clFinalizado && $clMinutos > 20;
-                    // RONDA 88: el cliente es quien compra, no quien cobra. En las
+                    // el cliente es quien compra, no quien cobra. En las
                     // ventas POS la cuenta es la del cajero ("Cajero 1") y salia como
                     // cliente; el cliente real es el nombre del pedido (Público
                     // General). En web el cliente es el titular de la cuenta.
@@ -196,7 +196,7 @@ foreach ($clPedidos as $clPedidoConteo) {
                                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                                         <span>Ver detalle</span>
                                     </button>
-                                    <!-- RONDA 86: seguimiento del pedido (hora de cada cambio de estado). -->
+                                    <!-- seguimiento del pedido (hora de cada cambio de estado). -->
                                     <button type="button" class="cl-action cl-action-track" data-id="<?= $clId; ?>">
                                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                                         <span>Seguimiento</span>
@@ -293,7 +293,7 @@ foreach ($clPedidos as $clPedidoConteo) {
                     <div id="rowClTicketDireccion" style="display:none; word-break:break-word;"><strong>Dirección:</strong> <span id="lblClTicketDireccion">--</span></div>
                     <div><strong>Forma Pago:</strong> <span id="lblClTicketMetodo">EFECTIVO</span></div>
                     <div><strong>Estado:</strong> <span id="lblClTicketEstado">PENDIENTE</span></div>
-                    <!-- RONDA 86: repartidor asignado (solo delivery). -->
+                    <!-- repartidor asignado (solo delivery). -->
                     <div id="rowClTicketRepartidor" style="display:none;"><strong>Repartidor:</strong> <span id="lblClTicketRepartidor">--</span></div>
                 </div>
 

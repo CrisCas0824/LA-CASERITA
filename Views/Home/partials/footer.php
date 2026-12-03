@@ -3,8 +3,10 @@
  * Footer Oscuro Canónico - La Caserita
  * Unificado para todas las vistas del proyecto (Home, Categorías, Detalle de Producto, etc.)
  */
-/* RONDA 83 (concordancia): el telefono y el horario del pie salen de
-   Configuracion (config_contacto.php), no de texto fijo. */
+/*
+el telefono y el horario del pie salen de
+   Configuracion (config_contacto.php), no de texto fijo.
+*/
 include __DIR__ . '/config_contacto.php';
 ?>
 <footer class="caserita-footer-slate">
@@ -41,9 +43,9 @@ include __DIR__ . '/config_contacto.php';
             <div>
                 <h4 class="footer-col-orange-title">AYUDA</h4>
                 <ul class="footer-slate-links">
-                    <!-- RONDA 27 (QA-157): los enlaces de AYUDA ahora van a sus paginas
-                         (antes abrían modales). Los modales siguen existiendo para el
-                         banner de cookies y otros usos; solo cambia el pie. -->
+                    <!-- los enlaces de AYUDA ahora van a sus paginas
+(antes abrían modales). Los modales siguen existiendo para el
+banner de cookies y otros usos; solo cambia el pie. -->
                     <li><a href="index.php?action=preguntas_frecuentes">Preguntas Frecuentes</a></li>
                     <li><a href="index.php?action=zonas_delivery">Zonas de Delivery</a></li>
                     <li><a href="index.php?action=terminos_condiciones">Términos y Condiciones</a></li>

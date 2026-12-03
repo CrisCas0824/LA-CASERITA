@@ -1,5 +1,5 @@
 // Scripts/Vistas/Admin/usuarios_admin.js
-// QA-204: extraido del <script> inline de Views/Usuarios/usuarios_admin.php.
+// extraido del <script> inline de Views/Usuarios/usuarios_admin.php.
 // El codigo es el mismo; solo el token CSRF ahora llega por data-csrf del
 // elemento #usuariosConfigData (sin JS inline), para que el SPA cargue la
 // vista sin recargar la pagina completa. Es un IIFE: el SPA puede
@@ -10,7 +10,7 @@
 // window.confirmarEliminarUsuario, window.ejecutarEliminacionUsuario y los
 // cierres de modales de usuario.
 (function() {
-        // QA-204: el token CSRF llega por data-csrf (sin JS inline, para que
+        // el token CSRF llega por data-csrf (sin JS inline, para que
         // el SPA cargue esta vista sin recargar la pagina).
         const cfgUsuarios = document.getElementById('usuariosConfigData');
         const csrfToken = cfgUsuarios ? (cfgUsuarios.dataset.csrf || '') : '';

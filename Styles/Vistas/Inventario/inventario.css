@@ -101,9 +101,11 @@
     .inv-row.is-stock-low .inv-stock-pill {
         color: #b91c1c;
     }
-    /* RONDA 39 (QA-181): linea de stock bajo solo para movil (en escritorio
+    /*
+linea de stock bajo solo para movil (en escritorio
        el stock ya se ve en su columna). Se muestra en el media query de
-       inventario_panel.css. */
+       inventario_panel.css.
+*/
     .inv-stock-mobile {
         display: none;
     }

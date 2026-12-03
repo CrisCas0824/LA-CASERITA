@@ -94,7 +94,7 @@ class ControllerUserAdmin {
                 if (AjaxHelper::isAjax()) AjaxHelper::jsonError("El correo electrónico no es válido.", 422);
                 $_SESSION['flash_error'] = "El correo electrónico no es válido.";
             } elseif (strlen($password) < 8 || !preg_match('/[A-Z]/', $password) || !preg_match('/[0-9]/', $password) || !preg_match('/[^A-Za-z0-9]/', $password)) {
-                // RONDA 71: la contraseña debe cumplir los 4 requisitos
+                // la contraseña debe cumplir los 4 requisitos
                 // (igual que el registro desde el login): minimo 8
                 // caracteres, 1 mayuscula, 1 numero y 1 caracter especial.
                 if (AjaxHelper::isAjax()) AjaxHelper::jsonError("La contraseña debe tener mínimo 8 caracteres, 1 mayúscula, 1 número y 1 carácter especial.", 422);
@@ -145,7 +145,7 @@ class ControllerUserAdmin {
                 if (AjaxHelper::isAjax()) AjaxHelper::jsonError("El correo electrónico no es válido.", 422);
                 $_SESSION['flash_error'] = "El correo electrónico no es válido.";
             } elseif (strlen($password) < 8 || !preg_match('/[A-Z]/', $password) || !preg_match('/[0-9]/', $password) || !preg_match('/[^A-Za-z0-9]/', $password)) {
-                // RONDA 71: la contraseña debe cumplir los 4 requisitos
+                // la contraseña debe cumplir los 4 requisitos
                 // (igual que el registro desde el login): minimo 8
                 // caracteres, 1 mayuscula, 1 numero y 1 caracter especial.
                 if (AjaxHelper::isAjax()) AjaxHelper::jsonError("La contraseña debe tener mínimo 8 caracteres, 1 mayúscula, 1 número y 1 carácter especial.", 422);
@@ -196,7 +196,7 @@ class ControllerUserAdmin {
                 if (AjaxHelper::isAjax()) AjaxHelper::jsonError("El correo electrónico no es válido.", 422);
                 $_SESSION['flash_error'] = "El correo electrónico no es válido.";
             } elseif (strlen($password) < 8 || !preg_match('/[A-Z]/', $password) || !preg_match('/[0-9]/', $password) || !preg_match('/[^A-Za-z0-9]/', $password)) {
-                // RONDA 71: la contraseña debe cumplir los 4 requisitos
+                // la contraseña debe cumplir los 4 requisitos
                 // (igual que el registro desde el login): minimo 8
                 // caracteres, 1 mayuscula, 1 numero y 1 caracter especial.
                 if (AjaxHelper::isAjax()) AjaxHelper::jsonError("La contraseña debe tener mínimo 8 caracteres, 1 mayúscula, 1 número y 1 carácter especial.", 422);
@@ -240,7 +240,7 @@ class ControllerUserAdmin {
             $telefono = filter_input(INPUT_POST, 'telefono', FILTER_SANITIZE_STRING) ?: '';
             $rol = filter_input(INPUT_POST, 'rol', FILTER_SANITIZE_STRING);
             $password = !empty($_POST['password']) ? $_POST['password'] : null;
-            // RONDA 74: si se cambia la contraseña al editar, debe cumplir
+            // si se cambia la contraseña al editar, debe cumplir
             // los 4 requisitos (igual que al crear). Si no se manda, no cambia.
             if ($password !== null && (strlen($password) < 8 || !preg_match('/[A-Z]/', $password) || !preg_match('/[0-9]/', $password) || !preg_match('/[^A-Za-z0-9]/', $password))) {
                 if (AjaxHelper::isAjax()) AjaxHelper::jsonError("La contraseña debe tener mínimo 8 caracteres, 1 mayúscula, 1 número y 1 carácter especial.", 422);

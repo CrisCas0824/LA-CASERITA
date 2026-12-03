@@ -17,7 +17,7 @@ class ControllerCuenta
         }
 
         $this->cuentaModel = new CuentaModel();
-        // Ronda 3 (formulario unico): los distritos del modal "Nueva
+        // los distritos del modal "Nueva
         // direccion" salen de la misma fuente que el checkout
         // (CheckoutModel::getDistritosDelivery, distrito_delivery activo).
         $this->checkoutModel = new CheckoutModel();
@@ -278,7 +278,7 @@ class ControllerCuenta
 
         $errores = [];
 
-        // QA-23: bloqueo temporal por demasiados intentos con el PIN (la
+        // bloqueo temporal por demasiados intentos con el PIN (la
         // vista lee password_lock_until para mostrar la cuenta atras).
         $lockTime = (int)($_SESSION['password_lock_until'] ?? 0);
         if (time() < $lockTime) {
@@ -342,7 +342,7 @@ class ControllerCuenta
 
         if ($ok) {
             unset($_SESSION['seguridad_pin'], $_SESSION['seguridad_pin_expira'], $_SESSION['seguridad_pin_intentos'], $_SESSION['password_lock_until']);
-            // QA-46: rotar el token CSRF tras el cambio de contraseña.
+            // rotar el token CSRF tras el cambio de contraseña.
             Csrf::rotate();
         }
 
@@ -362,7 +362,7 @@ class ControllerCuenta
     }
 
     public function verificarPasswordActual(){
-        // QA-31: antes devolvia siempre OK sin comprobar nada. Ahora
+        // antes devolvia siempre OK sin comprobar nada. Ahora
         // verifica la contrasena actual con password_verify() y aplica el
         // mismo patron que verificarPasswordActualAdmin/Staff (6 intentos,
         // bloqueo 30 s). La vista lee password_lock_until para la cuenta

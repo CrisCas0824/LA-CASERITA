@@ -53,7 +53,7 @@ class ControllerPedido{
     public function marcarPedidoLeido()
     {
         $this->validarSesion();
-        // QA-08: mutacion solo por POST + CSRF (antes aceptaba GET).
+        // mutacion solo por POST + CSRF (antes aceptaba GET).
         Csrf::requirePostAndToken('home_usuario');
         $idUsuario = (int)$_SESSION['usuario_id'];
         $idPedido = (int)($_POST['id_pedido'] ?? 0);
@@ -67,7 +67,6 @@ class ControllerPedido{
         header('Location: index.php?action=home_usuario');
         exit();
     }
-
 
     public function detallePedidoUsuario(){
         $this->validarSesion();
@@ -126,7 +125,7 @@ class ControllerPedido{
                 $idUsuario
             );
 
-        // RONDA 86: el historial de estados (seguimiento). El cliente ve
+        // el historial de estados (seguimiento). El cliente ve
         // TODO el historial (todas las horas de cambio de estado).
         $historial = $this->pedidoModel->getHistorialEstados((int)$idPedido, 'cliente');
 
@@ -145,7 +144,7 @@ class ControllerPedido{
         include 'Views/Cuenta/detalle_pedido.php';
     }
 
-    // QA-55: true si alguno de los campos escritos difiere de la dirección
+    // true si alguno de los campos escritos difiere de la dirección
     // guardada (comparación normalizada; null y '' se consideran iguales).
     private function direccionEscritaDifiere(array $guardada, $calle, $numero, $loteManzana, $distrito, $referencia): bool
     {
@@ -256,7 +255,7 @@ class ControllerPedido{
             $referencia = trim($_POST['referencia'] ?? '');
             $idDistrito = filter_input(INPUT_POST, 'id_distrito', FILTER_VALIDATE_INT) ?: null;
 
-            // QA-55: la dirección escrita en el checkout ES la dirección de la
+            // la dirección escrita en el checkout ES la dirección de la
             // venta (una sola fuente en `direccion`). Si el usuario tenía una
             // guardada seleccionada pero escribió otra distinta, la escrita
             // manda y se crea una dirección nueva con ella; nunca se usa la
@@ -284,7 +283,7 @@ class ControllerPedido{
                 }
                 // Reutilizar una dirección idéntica ya guardada para no duplicar
                 // filas en cada compra con la misma dirección escrita.
-                // RONDA 25 (QA-141): la igualdad se compara por id_distrito.
+                // la igualdad se compara por id_distrito.
                 $direccionIgual = $direccionModel->buscarDireccionIgual($idUsuario, $calle, $numero, $idDistrito, $loteManzana);
                 if ($direccionIgual) {
                     $idDireccion = (int)$direccionIgual['id_direccion'];
@@ -295,7 +294,7 @@ class ControllerPedido{
             }
             if (!$idDireccion && !empty($calle) && !empty($distrito)) {
                 $esPrincipal = $direccionModel->tieneDireccionPrincipal($idUsuario) ? 0 : 1;
-                // RONDA 25 (QA-140): sin departamento/provincia.
+                // sin departamento/provincia.
                 $idNueva = $direccionModel->crearDireccionCompleta(
                     $idUsuario,
                     $calle,
@@ -346,7 +345,7 @@ class ControllerPedido{
         $metodoInfo = $this->pedidoModel->getMetodoPagoById((int)$idMetodo);
         $requiereVoucher = !empty($metodoInfo['requiere_comprobante']);
 
-        // QA-03: en ecommerce NUNCA llegan datos de tarjeta al backend
+        // en ecommerce NUNCA llegan datos de tarjeta al backend
         // (cc_numero/cc_cvv no se leen; el frontend tokeniza con el SDK de
         // MercadoPago y la tarjeta se cobra por preferencia). Se eliminan
         // del POST por si algun cliente antiguo los enviara.
@@ -357,18 +356,18 @@ class ControllerPedido{
 
         $nombreMetodo = strtolower($metodoInfo['nombre'] ?? '');
 
-        // QA-03 / RONDA 16 (QA-111): en compras en linea se aceptan Yape,
+        // / en compras en linea se aceptan Yape,
         // tarjeta y efectivo contra entrega. Plin y Transferencia siguen
         // fuera del checkout online (tambien se filtran en
         // CheckoutModel::getMetodosPagoActivos). El efectivo se excluia
-        // aqui desde la Ronda 1 y por eso el pedido se rechazaba al
+        // aqui desde la y por eso el pedido se rechazaba al
         // confirmar aunque el metodo apareciera activo en el checkout.
         if (strpos($nombreMetodo, 'plin') !== false
             || strpos($nombreMetodo, 'transferencia') !== false) {
             $this->responderErrorPedido('Este método de pago no está disponible para compras en línea. Puedes pagar con Yape, tarjeta o efectivo contra entrega.', 422);
         }
 
-        // RONDA 17 (QA-117): el monto en efectivo no puede ser negativo
+        // el monto en efectivo no puede ser negativo
         // (defensa en el servidor; el cliente ya lo corrige a 0 al teclear).
         if ((strpos($nombreMetodo, 'efectivo') !== false || strpos($nombreMetodo, 'recibir') !== false)
             && isset($_POST['monto_efectivo']) && (float)$_POST['monto_efectivo'] < 0) {
@@ -385,10 +384,10 @@ class ControllerPedido{
 
         if ($esYape) {
             // Yape online: celular + codigo de aprobacion de la app (ver
-            // bloque de abajo). RONDA 16 (QA-109): ya NO se pide la captura
+            // bloque de abajo). ya NO se pide la captura
             // de pantalla: el codigo de 6 digitos de la misma app Yape es
             // la prueba. Queda "Pendiente" hasta que el cajero o el
-            // administrador lo acepte (RONDA 22, QA-130): no hay aprobacion
+            // administrador lo acepte ( , ): no hay aprobacion
             // directa (antes un codigo de 6 digitos lo marcaba pagado con
             // un voucher ficticio).
             $celularLimpio = preg_replace('/\D/', '', $celularYP);
@@ -407,13 +406,13 @@ class ControllerPedido{
         }
         // Tarjeta online: no se pide ni se usa ningun dato de tarjeta aqui.
         // El pedido nace como pasarela y se cobra con la preferencia de
-        // MercadoPago (ver abajo). QA-17: el frontend envia mp_card_token
+        // MercadoPago (ver abajo). el frontend envia mp_card_token
         // (tokenizacion en cliente); el flujo de preferencia no lo consume:
         // el token caduca sin usarse y nunca se lee ni se registra. Si se
-        // quiere cobrar directo con el token, ver docs (pendiente QA-17).
+        // quiere cobrar directo con el token, ver docs (pendiente ).
 
-        // RONDA 25 (QA-137): ningun metodo activo sube comprobante (Yape
-        // usa codigo + celular desde la Ronda 16; Transferencia esta
+        // ningun metodo activo sube comprobante (Yape
+        // usa codigo + celular desde la ; Transferencia esta
         // inactiva). La columna captura_voucher se elimino de
         // pago_verificacion: ya no se sube ni se guarda ningun archivo.
         // El flujo Yape de codigo + celular NO se toca.
@@ -488,7 +487,7 @@ class ControllerPedido{
             );
         }
 
-        // RONDA 32 (QA-168): simulador Yape — valida el codigo de
+        // simulador Yape — valida el codigo de
         // aprobacion automaticamente, sin pasarela. Solo para Yape en
         // ecommerce (el POS no pasa por crearPedido). Si el simulador esta
         // activo (YAPE_SIMULADOR=true en .env, por defecto): el codigo
@@ -606,7 +605,7 @@ class ControllerPedido{
         $this->validarSesion();
         $idUsuario = (int)$_SESSION['usuario_id'];
 
-        // QA-02: nunca se confia en $_GET['status']: la decision sale de
+        // nunca se confia en $_GET['status']: la decision sale de
         // consultar la API de MercadoPago con el payment_id.
         $paymentId   = trim($_GET['payment_id'] ?? ($_GET['collection_id'] ?? ''));
         $prefId      = trim($_GET['preference_id'] ?? '');
@@ -635,7 +634,7 @@ class ControllerPedido{
         // como si fuera una compra valida. Se cancela si es un pedido de
         // pasarela (tiene preference_id), sigue Pendiente y el pago nunca
         // se aprobo.
-        // RONDA 36 (QA-175): antes solo se cancelaba si pasarela_status
+        // antes solo se cancelaba si pasarela_status
         // era 'pending', pero un pedido recien creado tiene pasarela_status
         // NULL, asi que quedaba Pendiente con cualquier estado de pago
         // (rechazado, cancelado, sin pago). Ahora se cancela siempre que
@@ -691,13 +690,14 @@ class ControllerPedido{
         }
     }
 
-    /**
-     * QA-02: webhook de MercadoPago (confirmacion oficial). Sin sesion: se
+    /*
+*
+     * webhook de MercadoPago (confirmacion oficial). Sin sesion: se
      * autentica por la firma HMAC (x-signature + x-request-id) contra el
      * secreto MP_WEBHOOK_SECRET; sin secreto configurado falla cerrado.
      * Despues de verificar la firma se consulta la API y se confirma con la
      * misma logica compartida del retorno.
-     */
+*/
     public function mercadopagoWebhook()
     {
         $raw = file_get_contents('php://input');
@@ -737,11 +737,12 @@ class ControllerPedido{
         exit();
     }
 
-    /**
-     * QA-02: confirmacion compartida retorno/webhook a partir del pago de la
+    /*
+*
+     * confirmacion compartida retorno/webhook a partir del pago de la
      * API (nunca de $_GET). Verifica external_reference, monto, moneda y no
      * reutilizacion del payment_id. Devuelve el pedido o null si algo falla.
-     */
+*/
     private function confirmarPagoDesdeApi(array $pagoApi, MercadoPagoService $mpService): ?array
     {
         $paymentId = (string)($pagoApi['id'] ?? '');
@@ -884,7 +885,7 @@ class ControllerPedido{
             AjaxHelper::jsonError('Pedido no encontrado.', 404);
         }
 
-        // RONDA 86: el historial de estados (seguimiento), ya filtrado
+        // el historial de estados (seguimiento), ya filtrado
         // segun el rol de quien lo mira.
         $rolViewer = $_SESSION['usuario_rol'] ?? 'admin';
         AjaxHelper::jsonResponse(true, 'Detalle cargado.', [
@@ -894,15 +895,16 @@ class ControllerPedido{
         ]);
     }
 
-    /**
-     * RONDA 86: seguimiento de un pedido (boton "Seguimiento" en Logistica
+    /*
+*
+     * seguimiento de un pedido (boton "Seguimiento" en Logistica
      * de admin y cajero, y en el detalle del repartidor solo si es delivery).
      * Toma: el id del pedido por GET. Devuelve (JSON): el codigo, el estado
      * y el tipo de entrega del pedido, mas el historial de cambios de estado
      * ya filtrado segun el rol de quien lo mira (admin/cajero/cliente: todo;
      * repartidor: solo salio, entrego y cancelo). El repartidor solo puede
      * ver pedidos que tiene asignados; el cliente solo los suyos.
-     */
+*/
     public function seguimientoPedido()
     {
         $this->validarSesion();
@@ -954,7 +956,7 @@ class ControllerPedido{
     {
         $this->validarAdmin();
 
-        // QA-08: POST + CSRF (antes solo exigia POST).
+        // POST + CSRF (antes solo exigia POST).
         Csrf::requirePostAndToken();
 
         $idPedido    = filter_input(INPUT_POST, 'id_pedido', FILTER_VALIDATE_INT);
@@ -986,12 +988,12 @@ class ControllerPedido{
             }
         }
 
-        // RONDA 22 (QA-131): updateEstadoPedido devuelve ['ok', 'mensaje']
+        // updateEstadoPedido devuelve ['ok', 'mensaje']
         // (al aceptar sin stock, el mensaje dice que producto falta).
         $resEstado = $this->pedidoModel->updateEstadoPedido($idPedido, $nuevoEstado);
 
         if (!empty($resEstado['ok'])) {
-            // RONDA 82 (auditoria): la sincronizacion pedido<->envio ya la
+            // la sincronizacion pedido<->envio ya la
             // hace updateEstadoPedido dentro de su transaccion; llamar aqui
             // era redundante (y con el texto crudo el switch no reconocia
             // algunos estados).
@@ -1012,7 +1014,7 @@ class ControllerPedido{
         }
     }
 
-    // QA-13: bandeja de verificacion de pagos (antes la vista
+    // bandeja de verificacion de pagos (antes la vista
     // Views/Admin/verificacion_pagos.php era inalcanzable: no existia ruta).
     public function verificacionPagos()
     {

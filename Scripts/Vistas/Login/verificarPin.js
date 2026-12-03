@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const resendLink = document.getElementById('resendLink');
             const countdownSpan = document.getElementById('countdown');
 
-            // QA-01/QA-23: "Reenviar" por POST con CSRF (el endpoint ya
+            // / "Reenviar" por POST con CSRF (el endpoint ya
             // no acepta GET). Mismo enlace, mismo texto y mismo countdown.
             if (resendLink) {
                 resendLink.addEventListener('click', function (e) {
@@ -49,7 +49,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             }, 1000);
 
-            // QA-70 (Ronda 5): el error de validación se muestra en línea
+            // el error de validación se muestra en línea
             // con el mismo estilo .auth-global-error que la vista ya usa
             // para los errores del servidor, nunca con diálogo nativo.
             function mostrarErrorPin(mensaje) {

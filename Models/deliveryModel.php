@@ -5,7 +5,7 @@ require_once __DIR__ . '/../Core/PedidoHistorial.php';
 class DeliveryModel {
     private $conn;
 
-    // RONDA 82 (auditoria): la conexion es opcional. Si se pasa una, se
+    // la conexion es opcional. Si se pasa una, se
     // usa esa (asi updateEstadoPedido puede sincronizar pedido y envio
     // dentro de la MISMA transaccion); si no, se crea una propia como
     // antes. Toma: una conexion PDO o null. Devuelve: nada.
@@ -19,7 +19,7 @@ class DeliveryModel {
     }
 
     public function listarEnvios($filtroEstado = null, $idRepartidor = null, $soloDisponibles = false) {
-        // RONDA 88: en recojo sin envio, el respaldo del destinatario era la
+        // en recojo sin envio, el respaldo del destinatario era la
         // cuenta del pedido; en ventas POS esa cuenta es la del cajero
         // (Cajero 1) y salia como cliente. En POS el cliente es el nombre del
         // pedido (Público General); en web sigue siendo el titular.
@@ -74,17 +74,17 @@ class DeliveryModel {
                 LEFT JOIN usuario r ON ed.id_repartidor = r.id_usuario
                 WHERE (p.canal != 'POS' OR p.canal IS NULL OR ed.id_envio IS NOT NULL)";
         $params = [];
-        // RONDA 87: 'todos' es el centinela de la vista ("Todos los Estados"),
-        // no un estado real. La actualizacion automatica (QA-203) lo enviaba
+        // 'todos' es el centinela de la vista ("Todos los Estados"),
+        // no un estado real. La actualizacion automatica ( ) lo enviaba
         // como ?estado=todos y este filtro no coincidia con ningun envio, asi
         // que la tabla se vaciaba sola a los 30 s. Se trata como sin filtro.
         // Toma: el estado a filtrar o 'todos'. Devuelve: nada (solo filtra).
         if ($filtroEstado && $filtroEstado !== 'todos') {
-            // RONDA 82 (auditoria): el marcador :est aparecia dos veces en la
+            // el marcador :est aparecia dos veces en la
             // misma sentencia y con prepares nativos PDO lo rechaza
             // (SQLSTATE[HY093]). Por eso el filtro "Todos los Estados" de
             // Logistica admin lanzaba excepcion. Ahora son dos marcadores
-            // distintos con el mismo valor (mismo patron del QA-162).
+            // distintos con el mismo valor (mismo patron del ).
             $sql .= " AND (ed.estado_delivery = :est1 OR (ed.estado_delivery IS NULL AND p.estado = :est2))";
             $params[':est1'] = $filtroEstado;
             $params[':est2'] = $filtroEstado;
@@ -94,7 +94,7 @@ class DeliveryModel {
             $params[':id_repartidor'] = (int)$idRepartidor;
         }
         if ($soloDisponibles) {
-            // RONDA 42 (QA-186): el repartidor solo ve pedidos LISTOS para envio
+            // el repartidor solo ve pedidos LISTOS para envio
             // (antes veia los 'Pendiente'). Solo un pedido listo se puede tomar.
             $sql .= " AND ed.id_envio IS NOT NULL AND ed.id_repartidor IS NULL AND ed.estado_delivery = 'Listo para Envio' AND LOWER(p.tipo_entrega) = 'delivery'";
         }
@@ -105,7 +105,7 @@ class DeliveryModel {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // QA-206: solo usuarios con rol 'repartidor'. Antes incluia cajero y admin
+    // solo usuarios con rol 'repartidor'. Antes incluia cajero y admin
     // y el desplegable "Asignar Repartidor" los mostraba (Admin, Cajero 1).
     public function listarRepartidores() {
         $sql = "SELECT id_usuario, nombre, apellido, telefono, correo 
@@ -117,7 +117,7 @@ class DeliveryModel {
     }
 
     public function obtenerEnvioPorPedido($idPedido) {
-        // RONDA 63: devuelve el envio (id_envio, id_repartidor, estado_delivery)
+        // devuelve el envio (id_envio, id_repartidor, estado_delivery)
         // de un pedido, para asignar repartidor desde la bandeja del cajero.
         // Toma: id del pedido. Devuelve: fila del envio o null si no existe.
         $stmt = $this->conn->prepare("SELECT id_envio, id_repartidor, estado_delivery FROM envio_delivery WHERE id_pedido = :p LIMIT 1");
@@ -127,7 +127,7 @@ class DeliveryModel {
     }
 
     public function asignarRepartidor($idEnvio, $idRepartidor) {
-        // QA-43: validar antes del UPDATE que el usuario existe y su rol
+        // validar antes del UPDATE que el usuario existe y su rol
         // es 'repartidor'. Sin esto, un cajero o un admin podia quedar
         // asignado como repartidor del envio.
         $stmtRol = $this->conn->prepare("SELECT rol FROM usuario WHERE id_usuario = :rep LIMIT 1");
@@ -163,7 +163,7 @@ class DeliveryModel {
         return $stmt->rowCount() === 1;
     }
 
-    // RONDA 42 (QA-186): devuelve el estado_delivery de un envio
+    // devuelve el estado_delivery de un envio
     // ('Pendiente', 'En Preparacion', 'Listo para Envio', ...). Recibe el
     // id_envio y devuelve el estado como texto o null si no existe.
     public function obtenerEstadoEnvio($idEnvio) {
@@ -198,7 +198,7 @@ class DeliveryModel {
             case 'En Preparacion':
                 $estadoEnvio = 'En Preparacion';
                 break;
-            // RONDA 42 (QA-186): el pedido listo se refleja igual en el envio.
+            // el pedido listo se refleja igual en el envio.
             case 'Listo para Envio':
                 $estadoEnvio = 'Listo para Envio';
                 break;
@@ -272,7 +272,7 @@ class DeliveryModel {
                 $estadoPedido = 'Cancelado';
             }
 
-            // RONDA 86: leer el estado anterior para registrar el cambio
+            // leer el estado anterior para registrar el cambio
             // en el historial (seguimiento).
             $estadoAnteriorPedido = null;
             try {
@@ -297,11 +297,11 @@ class DeliveryModel {
             }
             $stmtP->bindValue(':id_ped', $idPedido, PDO::PARAM_INT);
             $res = $stmtP->execute();
-            // RONDA 86: registrar el cambio de estado en el historial.
+            // registrar el cambio de estado en el historial.
             PedidoHistorial::registrar($this->conn, $idPedido, $estadoAnteriorPedido !== null ? (string)$estadoAnteriorPedido : null, $estadoPedido, $notas !== '' ? $notas : null);
         } elseif ($idEnvio > 0) {
             // Sincronizar por id_envio si no se pasó id_pedido
-            // QA-21: id_envio parametrizado (antes interpolado en query()).
+            // id_envio parametrizado (antes interpolado en query()).
             $estadoSync = null;
             if ($nuevoEstado === 'Entregado') {
                 $estadoSync = 'Entregado';
@@ -311,7 +311,7 @@ class DeliveryModel {
                 $estadoSync = 'Cancelado';
             }
             if ($estadoSync !== null) {
-                // RONDA 86: buscar el pedido y su estado anterior para
+                // buscar el pedido y su estado anterior para
                 // registrar el cambio en el historial (seguimiento).
                 $idPedidoSync = 0;
                 $estadoAnteriorSync = null;

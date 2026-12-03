@@ -149,7 +149,7 @@ class ControladorPuntoVenta {
 
         // Bandeja unificada de despacho y entregas, incluidos los finalizados.
         $bandejaPedidos = $pedidoModel->getPedidosBandeja(true);
-        // RONDA 63: repartidores para el modal "Asignar repartidor" del cajero.
+        // repartidores para el modal "Asignar repartidor" del cajero.
         $repartidores = (new DeliveryModel())->listarRepartidores();
 
         $nombre = htmlspecialchars($_SESSION['usuario_nombre'] ?? 'Cajero');
@@ -181,7 +181,7 @@ class ControladorPuntoVenta {
             exit();
         }
 
-        // RONDA 86: el historial de estados (seguimiento). El cajero ve
+        // el historial de estados (seguimiento). El cajero ve
         // TODO el historial (todas las horas de cambio de estado).
         echo json_encode([
             'success' => true,
@@ -214,7 +214,7 @@ class ControladorPuntoVenta {
 
         $idPedido = filter_input(INPUT_POST, 'id_pedido', FILTER_VALIDATE_INT);
         $estado = trim((string)($_POST['estado'] ?? ''));
-        // RONDA 64: motivo de cancelacion (lo escribe el cajero en el modal).
+        // motivo de cancelacion (lo escribe el cajero en el modal).
         $notas = trim((string)($_POST['notas'] ?? ''));
         if ($estado === 'Cancelado' && $notas === '') {
             http_response_code(422);
@@ -222,7 +222,7 @@ class ControladorPuntoVenta {
             exit();
         }
         $notasCorreo = $estado === 'Cancelado' ? '[Cancelación: ' . $notas . ']' : '';
-        // QA-205: 'Listo para Envio' (delivery) — antes no estaba y el cajero no lo veia en el modal.
+        // 'Listo para Envio' (delivery) — antes no estaba y el cajero no lo veia en el modal.
         $permitidos = ['Pendiente', 'En Preparacion', 'Listo para Envio', 'En Camino', 'Listo para Recojo', 'Entregado', 'Cancelado'];
         if (!$idPedido || !in_array($estado, $permitidos, true)) {
             http_response_code(422);
@@ -255,7 +255,7 @@ class ControladorPuntoVenta {
 
         $estadoAnterior = (string)($pedido['estado'] ?? '');
 
-        // RONDA 22 (QA-131): updateEstadoPedido devuelve ['ok', 'mensaje'].
+        // updateEstadoPedido devuelve ['ok', 'mensaje'].
         $resEstado = $pedidoModel->updateEstadoPedido($idPedido, $estado);
         if (empty($resEstado['ok'])) {
             http_response_code(422);
@@ -263,7 +263,7 @@ class ControladorPuntoVenta {
             exit();
         }
 
-        // RONDA 82 (auditoria): la sincronizacion pedido<->envio ya la hace
+        // la sincronizacion pedido<->envio ya la hace
         // updateEstadoPedido dentro de su transaccion; llamar aqui era
         // redundante.
 
@@ -279,10 +279,10 @@ class ControladorPuntoVenta {
     }
 
     public function asignarRepartidorLogisticaCajero() {
-        // RONDA 63: el cajero asigna repartidor desde su bandeja de Logistica.
+        // el cajero asigna repartidor desde su bandeja de Logistica.
         // Toma (POST): id_pedido, id_repartidor, csrf_token. Devuelve: JSON
-        // {success, message}. Solo delivery en 'Listo para Envio' (QA-186);
-        // el modelo valida que el destino tenga rol 'repartidor' (QA-43).
+        // {success, message}. Solo delivery en 'Listo para Envio' ( );
+        // el modelo valida que el destino tenga rol 'repartidor' ( ).
         $this->verificarRolCajero();
         header('Content-Type: application/json; charset=utf-8');
 
@@ -667,7 +667,7 @@ class ControladorPuntoVenta {
             }
             $stampFile = $this->rutaPingEscaner($token);
             $lastMobilePing = is_file($stampFile) ? (int)@file_get_contents($stampFile) : 0;
-            // QA-04: respuesta de solo lectura: no se devuelve el token
+            // respuesta de solo lectura: no se devuelve el token
             // (quien llamo ya lo conoce; lo envio el mismo).
             echo json_encode([
                 'status' => 'success',
@@ -693,7 +693,7 @@ class ControladorPuntoVenta {
             }
         }
 
-        // QA-04: sin token no hay sesion. El fallback anterior tomaba el
+        // sin token no hay sesion. El fallback anterior tomaba el
         // token de la ULTIMA caja abierta y lo devolvia a cualquiera que
         // llamara sin token (cualquier solicitud sin token obtenia y usaba
         // el token de la ultima caja). Sin sesion web propia ni token, error.
@@ -849,7 +849,7 @@ class ControladorPuntoVenta {
             exit();
         }
 
-        // QA-08: CSRF en esta mutacion (la pagina POS envia csrf_token en
+        // CSRF en esta mutacion (la pagina POS envia csrf_token en
         // el FormData; ver Scripts/Vistas/Cajero/caja_punto_venta.js).
         $csrfSesion = $_SESSION['csrf_token'] ?? '';
         $csrfRecibido = (string)($_POST['csrf_token'] ?? '');
@@ -859,7 +859,7 @@ class ControladorPuntoVenta {
             exit();
         }
 
-        // QA-03 (POS): verificacion explicita del cajero (Yape con codigo,
+        // verificacion explicita del cajero (Yape con codigo,
         // tarjeta en terminal). La valida finalizarVenta().
         $verificacion = [
             'yape_verificado' => filter_var($_POST['yape_verificado'] ?? false, FILTER_VALIDATE_BOOLEAN),
@@ -958,7 +958,7 @@ class ControladorPuntoVenta {
     public function apiObtenerEscaneosPendientes() {
         header('Content-Type: application/json');
 
-        // QA-42: el token llega por cuerpo POST o cabecera X-Scanner-Token
+        // el token llega por cuerpo POST o cabecera X-Scanner-Token
         // (el frontend ya no lo pone en la URL); se mantiene $_GET como
         // respaldo para no romper otros llamadores.
         $token = trim($_POST['token'] ?? ($_SERVER['HTTP_X_SCANNER_TOKEN'] ?? ($_GET['token'] ?? ($_GET['amp;token'] ?? ''))));
@@ -1021,7 +1021,7 @@ class ControladorPuntoVenta {
         }
 
         $tokenEnviado = trim($_POST['token'] ?? '');
-        // QA-44: el token solo puede ser el de caja (32 hex) o el temporal
+        // el token solo puede ser el de caja (32 hex) o el temporal
         // administrativo (64 hex). Cualquier otra cosa se rechaza antes de
         // usarlo en rutas o comandos.
         if ($tokenEnviado !== '' && !preg_match('/^(?:[a-f0-9]{32}|[a-f0-9]{64})$/', $tokenEnviado)) {
@@ -1063,7 +1063,7 @@ class ControladorPuntoVenta {
             exit();
         }
 
-        // QA-44: la ruta de ADB se lee de ADB_PATH (.env) primero; los
+        // la ruta de ADB se lee de ADB_PATH (.env) primero; los
         // candidatos actuales quedan solo como fallback. No ejecutar ADB
         // desde el proceso web en produccion (ver docs): esto existe porque
         // el usuario lo usa para el escaner USB en su PC local.
@@ -1098,7 +1098,7 @@ class ControladorPuntoVenta {
         // Apache puede ejecutarse como LocalSystem; entrega a ADB la clave del usuario que instaló Platform Tools.
         putenv('ADB_VENDOR_KEYS=' . $adbKey);
         putenv('ANDROID_USER_HOME=' . $adbProfile . DIRECTORY_SEPARATOR . '.android');
-        // QA-44: el binario pasa por escapeshellarg() (antes se
+        // el binario pasa por escapeshellarg() (antes se
         // concatenaba entre comillas sin escapar).
         $adbCommand = escapeshellarg($adb);
         exec($adbCommand . ' devices 2>&1', $devicesOutput, $devicesExitCode);
@@ -1137,7 +1137,7 @@ class ControladorPuntoVenta {
         if (!is_string($appPath) || $appPath === '') $appPath = '/index.php';
         $appPath = str_replace(' ', '%20', $appPath);
         $url = 'http://localhost:8080' . $appPath . '?action=pos_escaner_movil&token=' . rawurlencode($token) . '&transporte=usb&scanner_destino=campo';
-        // QA-44: en Windows, escapeshellarg() reemplaza '%' por espacio (rompiendo '%20' en rutas
+        // en Windows, escapeshellarg() reemplaza '%' por espacio (rompiendo '%20' en rutas
         // con espacios como 'clonacion%20harol') y el shell de Android corta la URL en '&' si no va
         // entre comillas simples. Se usa proc_open con arreglo de argumentos (sin pasar por cmd.exe)
         // y la URL entre comillas simples para el /system/bin/sh de Android.

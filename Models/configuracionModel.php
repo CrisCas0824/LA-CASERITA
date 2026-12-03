@@ -33,7 +33,7 @@ class ConfiguracionModel {
     }
 
     public function obtenerTienda() {
-        // RONDA 46 (QA-202): cache del servidor.
+        // cache del servidor.
         $cached = Cache::get('cfg:tienda');
         if ($cached !== null) {
             return $cached;
@@ -53,7 +53,7 @@ class ConfiguracionModel {
                 'direccion_fisica' => '',
                 'color_primario' => '#0d5f6e',
                 'color_secundario' => '#ff7f00',
-                // RONDA 25 (QA-138): sin smtp_* (el SMTP vive solo en .env).
+                // sin smtp_* (el SMTP vive solo en .env).
                 'activo' => 1
             ];
         } else {
@@ -64,7 +64,7 @@ class ConfiguracionModel {
     }
 
     public function obtenerOperativa() {
-        // RONDA 46 (QA-202): cache del servidor.
+        // cache del servidor.
         $cached = Cache::get('cfg:operativa');
         if ($cached !== null) {
             return $cached;
@@ -88,9 +88,9 @@ class ConfiguracionModel {
     }
 
     public function guardarTienda(array $datos) {
-        // RONDA 25 (QA-138): el SMTP ya no esta en la base de datos (las
+        // el SMTP ya no esta en la base de datos (las
         // columnas smtp_* se eliminaron; las credenciales viven solo en
-        // .env, QA-20). Aqui solo se guardan los datos de la tienda.
+        // env, ). Aqui solo se guardan los datos de la tienda.
         $actual = $this->obtenerTienda();
         $idConfig = (int)($actual['id_config'] ?? 0);
 
@@ -141,7 +141,7 @@ class ConfiguracionModel {
         }
         $ok = $stmt->execute();
         if ($ok) {
-            // RONDA 46 (QA-202): la config cambia los datos cacheados.
+            // la config cambia los datos cacheados.
             Cache::invalidarConfig();
         }
         return $ok;
@@ -186,7 +186,7 @@ class ConfiguracionModel {
         }
         $ok = $stmt->execute();
         if ($ok) {
-            // RONDA 46 (QA-202): la config cambia los datos cacheados.
+            // la config cambia los datos cacheados.
             Cache::invalidarConfig();
         }
         return $ok;

@@ -49,7 +49,7 @@ class UserAdminModel {
         $stmt->bindParam(':telefono', $telefono);
         $stmt->bindParam(':password', $passwordHash);
         $stmt->bindParam(':fecha_registro', $fecha_registro);
-        // RONDA 82 (auditoria): antes un correo duplicado lanzaba la
+        // antes un correo duplicado lanzaba la
         // PDOException 1062 y, si el llamador no la capturaba, el usuario
         // veia un error 500. El controlador ya comprueba correoExiste()
         // antes, pero por carrera (dos altas a la vez) la insercion tambien
@@ -77,7 +77,7 @@ class UserAdminModel {
         $stmt->bindParam(':telefono', $telefono);
         $stmt->bindParam(':password', $passwordHash);
         $stmt->bindParam(':fecha_registro', $fecha_registro);
-        // RONDA 82 (auditoria): antes un correo duplicado lanzaba la
+        // antes un correo duplicado lanzaba la
         // PDOException 1062 y, si el llamador no la capturaba, el usuario
         // veia un error 500. El controlador ya comprueba correoExiste()
         // antes, pero por carrera (dos altas a la vez) la insercion tambien
@@ -105,7 +105,7 @@ class UserAdminModel {
         $stmt->bindParam(':telefono', $telefono);
         $stmt->bindParam(':password', $passwordHash);
         $stmt->bindParam(':fecha_registro', $fecha_registro);
-        // RONDA 82 (auditoria): antes un correo duplicado lanzaba la
+        // antes un correo duplicado lanzaba la
         // PDOException 1062 y, si el llamador no la capturaba, el usuario
         // veia un error 500. El controlador ya comprueba correoExiste()
         // antes, pero por carrera (dos altas a la vez) la insercion tambien

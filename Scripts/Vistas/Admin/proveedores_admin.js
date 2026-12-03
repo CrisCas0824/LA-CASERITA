@@ -1,5 +1,5 @@
 // Scripts/Vistas/Admin/proveedores_admin.js
-// QA-204: extraido del <script> inline de Views/Admin/proveedores_admin.php.
+// extraido del <script> inline de Views/Admin/proveedores_admin.php.
 // El codigo es el mismo; solo los datos (proveedores, productos, historial)
 // ahora llegan por data-* del elemento #provConfigData (sin JS inline), para
 // que el SPA cargue la vista sin recargar la pagina completa. Es un IIFE: el
@@ -11,7 +11,7 @@
 // window.filtrarPorEstado, window.cambiarTab, window.cerrarModal y demas
 // acciones de proveedores, y renderiza las tablas al cargar.
 (function() {
-    // QA-204: los datos llegan por data-* del elemento #provConfigData
+    // los datos llegan por data-* del elemento #provConfigData
     // (sin JS inline, para que el SPA cargue la vista sin recargar).
     const cfgProv = document.getElementById('provConfigData');
     const listaProveedores = cfgProv ? JSON.parse(cfgProv.dataset.proveedores || '[]') : [];
@@ -30,7 +30,7 @@
         renderizarProveedores();
         renderizarHistorial();
 
-        // QA-204: el SPA re-ejecuta este archivo al volver a la vista; el
+        // el SPA re-ejecuta este archivo al volver a la vista; el
         // listener en document solo se registra una vez por carga de pagina.
         if (!window.__provDocClickInit) {
             window.__provDocClickInit = true;
@@ -121,7 +121,7 @@
             tbody.innerHTML = itemsPagina.map(p => {
                 const esActivo = Number(p.activo) === 1 || (p.estado || '').toLowerCase() === 'activo';
                 const comprasCount = parseInt(p.total_compras || 0);
-                // Ronda 4 (QA-64): el alias del modelo es 'monto_comprado'
+                // el alias del modelo es 'monto_comprado'
                 // (listarProveedores); 'monto_total' se conserva como
                 // respaldo por si llegan datos antiguos. Antes siempre era 0.
                 const montoComp = parseFloat(p.monto_comprado || p.monto_total || 0).toFixed(2);
@@ -212,7 +212,7 @@
 
         const filtrados = listaHistorial.filter(h => {
             if (busquedaHistTexto !== '') {
-                // Ronda 4 (QA-64): el modelo devuelve numero_comprobante,
+                // el modelo devuelve numero_comprobante,
                 // proveedor_nombre y usuario_nombre; se aceptan tambien los
                 // nombres viejos (nro_comprobante, proveedor_razon_social,
                 // proveedor) por si llegan datos de una copia anterior.
@@ -239,7 +239,7 @@
             tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:36px; color:#94a3b8;">No hay compras registradas en este período.</td></tr>';
         } else {
             tbody.innerHTML = itemsPagina.map(h => {
-                // Ronda 4 (QA-64): mismos alias del modelo (fecha_compra,
+                // mismos alias del modelo (fecha_compra,
                 // numero_comprobante, proveedor_nombre, total) con respaldo
                 // a los nombres viejos; el total se calcula de
                 // cantidad*costo_unitario si no viene calculado.
@@ -299,7 +299,7 @@
         }
     };
 
-    // RONDA 67: telefono de Peru: 9 digitos, empieza con 9, se muestra
+    // telefono de Peru: 9 digitos, empieza con 9, se muestra
     // separado cada 3 (9XX XXX XXX). Recibe: lo que teclea el usuario.
     // Devuelve: el texto formateado. Solo guarda digitos.
     window.formatearTelefonoPeru = function(valor) {
@@ -363,7 +363,7 @@
         window.abrirModal('modalProveedor');
     };
 
-    // Ronda 4 (QA-64): el boton Editar pasaba el objeto entero con
+    // el boton Editar pasaba el objeto entero con
     // JSON.stringify dentro del atributo onclick; una razon social con
     // apostrofe (p. ej. D'Agostino) rompia el HTML y el clic no hacia nada.
     // Ahora solo viaja el id y el objeto se busca en listaProveedores.
@@ -416,7 +416,7 @@
         drop.classList.add('show');
     };
 
-    // Ronda 4 (QA-64): igual que Editar: el dropdown pasaba el producto
+    // igual que Editar: el dropdown pasaba el producto
     // entero con JSON.stringify en el onclick y un nombre con apostrofe lo
     // rompia; ahora solo viaja el id y se busca en listaProductos.
     window.seleccionarProductoCompraPorId = function(id) {
@@ -449,7 +449,7 @@
         window.calcularTotalCompra();
     };
 
-    // QA-70 (Ronda 5): registrar un producto nuevo por código de barras.
+    // registrar un producto nuevo por código de barras.
     // Antes era el flujo que seguía al diálogo nativo del escáner; ahora
     // lo dispara el botón del modal propio modalConfirmacion.
     window.registrarNuevoProductoPorCodigo = function(codigo) {
@@ -481,7 +481,7 @@
                             seleccionarProductoCompra(encontrado);
                         } else {
                             setTimeout(() => {
-                                // QA-70 (Ronda 5): confirmación con el modal
+                                // confirmación con el modal
                                 // propio modalConfirmacion (mismo patrón que
                                 // confirmarCambioEstado): título, texto, X
                                 // verde; acción no peligrosa, botón verde.
@@ -602,7 +602,7 @@
         setTimeout(removeFn, 4500);
     };
 
-    // Ronda 4 (QA-64): la razon ya no viaja en el onclick (una razon con
+    // la razon ya no viaja en el onclick (una razon con
     // apostrofe rompia el atributo); se busca en listaProveedores por id.
     window.confirmarCambioEstado = function(id, accion) {
         const prov = listaProveedores.find(item => Number(item.id_proveedor) === Number(id));
@@ -617,7 +617,7 @@
         const titulo = document.getElementById('confTitulo');
         const mensaje = document.getElementById('confMensaje');
 
-        // QA-70 (Ronda 5): el botón Proceder se reasigna en el flujo de
+        // el botón Proceder se reasigna en el flujo de
         // código de barras; aquí se restaura su acción de cambio de estado.
         if (btn) btn.onclick = function() { window.ejecutarCambioEstadoProveedor(); };
 
@@ -649,7 +649,7 @@
         window.abrirModal('modalConfirmacion');
     };
 
-    // RONDA 76: confirmar y ejecutar la eliminacion de un proveedor.
+    // confirmar y ejecutar la eliminacion de un proveedor.
     // Reusa el modal #modalConfirmacion (sin X, con Cerrar). Solo se
     // puede eliminar un proveedor sin compras; con compras solo se
     // inactiva. El servidor vuelve a comprobarlo.
@@ -713,7 +713,7 @@
         const btn = document.getElementById('confBtnProceder');
         if (btn) { btn.disabled = true; btn.textContent = 'Procesando...'; }
 
-        // QA-08: antes era GET sin token; ahora POST con token CSRF.
+        // antes era GET sin token; ahora POST con token CSRF.
         const fdToggleProv = new FormData();
         fdToggleProv.append('id', id);
         fdToggleProv.append('estado', estado);

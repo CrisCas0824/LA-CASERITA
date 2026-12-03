@@ -1,7 +1,7 @@
 <?php
 if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
-// Ronda 4 (QA-65): lógica de nombre/SKU compartida con admin y cajero.
+// lógica de nombre/SKU compartida con admin y cajero.
 require_once 'Core/productoHelper.php';
 $usuario = $_SESSION['usuario_nombre'] ?? null;
 $esAdmin = (isset($_SESSION['usuario_rol']) && $_SESSION['usuario_rol'] === 'admin');
@@ -13,7 +13,7 @@ $tieneDesc = !empty($producto['precio_anterior']) && (float)$producto['precio_an
 $pctDesc = $tieneDesc ? round((((float)$producto['precio_anterior'] - (float)$producto['precio']) / (float)$producto['precio_anterior']) * 100) : 0;
 $ahorro = $tieneDesc ? number_format((float)$producto['precio_anterior'] - (float)$producto['precio'], 2) : '0.00';
 
-// Ronda 4 (QA-65): el SKU es el codigo de BD, o 'Sin SKU' (nunca inventar).
+// el SKU es el codigo de BD, o 'Sin SKU' (nunca inventar).
 $skuFormateado = ProductoHelper::skuTexto($producto);
 $unidad = !empty($producto['unidad_medida']) ? $producto['unidad_medida'] : 'UND';
 
@@ -36,12 +36,12 @@ $esAgotado = ($stockActual <= 0);
 $esStockBajo = (!$esAgotado && $stockActual <= $stockMinimo);
 
 function formatearSkuDetalle($p) {
-    // Ronda 4 (QA-65): misma regla honesta que el resto de la tienda.
+    // misma regla honesta que el resto de la tienda.
     return ProductoHelper::skuTexto($p);
 }
 
 function formatearUnidadMedidaDetalle($p) {
-    // Ronda 4 (QA-65): la heurística usa el nombre real, no el título heredado.
+    // la heurística usa el nombre real, no el título heredado.
     $tit = mb_strtolower(ProductoHelper::nombre($p));
     if (($p['unidad_medida'] ?? '') === 'KG') {
         if (str_contains($tit, 'saco') || str_contains($tit, 'arroz')) return 'Saco 5 kg';
@@ -66,10 +66,10 @@ function formatearUnidadMedidaDetalle($p) {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
-    <!-- Ronda 7 (QA-79): ?v=9 en cada hoja. Esta página aloja el modal de
-         login (auth_modal.php) y cargaba sus hojas SIN versión: el navegador
-         servía CSS viejo en caché y la X del login podía salir distinta a
-         la de Recuperar. -->
+    <!-- ?v=9 en cada hoja. Esta página aloja el modal de
+login (auth_modal.php) y cargaba sus hojas SIN versión: el navegador
+servía CSS viejo en caché y la X del login podía salir distinta a
+la de Recuperar. -->
     <link rel="stylesheet" href="Styles/global.css?v=90">
     <link rel="stylesheet" href="Styles/styles-home.css?v=90">
     <link rel="stylesheet" href="Styles/styles-carrito.css?v=90">
@@ -129,8 +129,8 @@ function formatearUnidadMedidaDetalle($p) {
                 <div class="detalle-gallery-col">
                     <div class="detalle-thumbs-strip">
                         <button type="button" class="detalle-thumb-btn active" onclick="cambiarFotoDetallePage(this)">
-                            <!-- QA-81: miniaturas sobre el pliegue: siguen eager, solo se
-                                 añade decoding="async" para no bloquear el hilo principal. -->
+                            <!-- miniaturas sobre el pliegue: siguen eager, solo se
+añade decoding="async" para no bloquear el hilo principal. -->
                             <img src="<?= htmlspecialchars($producto['imagen']); ?>" alt="Foto 1" decoding="async">
                         </button>
                         <button type="button" class="detalle-thumb-btn" onclick="cambiarFotoDetallePage(this)">
@@ -141,8 +141,8 @@ function formatearUnidadMedidaDetalle($p) {
                         <?php if ($tieneDesc && $pctDesc > 0): ?>
                             <span class="detalle-badge-desc">-<?= $pctDesc; ?>% OFERTA</span>
                         <?php endif; ?>
-                        <!-- QA-81: imagen principal = LCP de esta página: eager con
-                             prioridad alta y decodificación asíncrona. -->
+                        <!-- imagen principal = LCP de esta página: eager con
+prioridad alta y decodificación asíncrona. -->
                         <img id="mainDetailImg" src="<?= htmlspecialchars($producto['imagen']); ?>" alt="<?= htmlspecialchars(ProductoHelper::nombre($producto)); ?>" fetchpriority="high" decoding="async">
                     </div>
                 </div>
@@ -513,7 +513,7 @@ function formatearUnidadMedidaDetalle($p) {
         })();
 
         // Sidebar móvil jQuery
-        // RONDA 16 (QA-105): al abrir el menu se bloquea el scroll del fondo
+        // al abrir el menu se bloquea el scroll del fondo
         // (<body> y <html>); antes no se bloqueaba y la pagina se movia.
         $(document).on('click', '#openSidebar', function () {
             $('#mobileSidebar, #sidebarOverlay').addClass('active open');

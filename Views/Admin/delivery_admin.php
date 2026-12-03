@@ -25,7 +25,7 @@ $sinRepartidorCount = 0;
 $recojoCount = 0;
 $pendientesCount = 0;
 $enPrepCount = 0;
-// RONDA 42 (QA-186): pedidos listos para envio.
+// pedidos listos para envio.
 $listosCount = 0;
 $enRutaCount = 0;
 $entregadosCount = 0;
@@ -121,7 +121,7 @@ foreach ($envios as $env) {
     <div class="top-toast-progress" style="background: <?= $flash_error ? '#dc2626' : '#15803d'; ?>;"></div>
 </div>
 
-<!-- QA-38: datos del servidor para delivery_admin.js (sin JS inline). -->
+<!-- datos del servidor para delivery_admin.js (sin JS inline). -->
 <div id="delivConfigData" hidden data-envios='<?= htmlspecialchars(json_encode($envios, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, 'UTF-8'); ?>' data-filtro="<?= htmlspecialchars($filtroActual ?? '', ENT_QUOTES, 'UTF-8'); ?>"></div>
 <!-- Modal Confirmación Reutilizable (Imagen 3 / Ventas) -->
 <div class="deliv-modal-overlay" id="delivConfirmModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.60); z-index: 999999; backdrop-filter: blur(3px); align-items: center; justify-content: center; padding: 16px;">
@@ -135,7 +135,7 @@ foreach ($envios as $env) {
             Mensaje de confirmación.
         </p>
         <div style="display: flex; gap: 12px; justify-content: center;">
-            <!-- QA-208 (regla QA-82): el modal lleva boton Cancelar y NO lleva X. -->
+            <!-- el modal lleva boton Cancelar y NO lleva X. -->
             <button type="button" class="modal-confirm-cancel" onclick="window.cerrarDelivConfirmacion(true)">
                 Cancelar
             </button>
@@ -150,12 +150,12 @@ foreach ($envios as $env) {
 
     <!-- TARJETAS CUADRADAS COMPACTAS (IMAGEN 2) -->
     <div class="deliv-stats-grid">
-        <!-- RONDA 78: solo quedan 3 tarjetas. Las 7 de estado y tipo
-             (Delivery, Pendientes, En Preparacion, Listos para Envio,
-             En Ruta, Recojo en Tienda, Entregados) se quitaron porque
-             los desplegables "Todos los Estados" y "Todos los Tipos"
-             ya filtran por eso. Quedan TOTAL PEDIDOS, SIN REPARTIDOR
-             (no esta en ningun desplegable) y TOTAL POR COBRAR. -->
+        <!-- solo quedan 3 tarjetas. Las 7 de estado y tipo
+(Delivery, Pendientes, En Preparacion, Listos para Envio,
+En Ruta, Recojo en Tienda, Entregados) se quitaron porque
+los desplegables "Todos los Estados" y "Todos los Tipos"
+ya filtran por eso. Quedan TOTAL PEDIDOS, SIN REPARTIDOR
+(no esta en ningun desplegable) y TOTAL POR COBRAR. -->
         <div class="deliv-stat-card <?= $filtroActual === 'todos' ? 'active-card' : ''; ?>" id="cardDelivTodos" onclick="window.filtrarEstadoDeliv('todos')">
             <span class="deliv-stat-title">TOTAL PEDIDOS</span>
             <span class="deliv-stat-number" id="lblTotalEnvios"><?= $totalEnvios; ?></span>
@@ -325,7 +325,7 @@ foreach ($envios as $env) {
                     <div id="rowDelivTicketDireccion" style="display: none; word-break: break-word;"><strong>Dirección:</strong> <span id="lblDelivTicketDireccion">--</span></div>
                     <div><strong>Forma Pago:</strong> <span id="lblDelivTicketMetodo">EFECTIVO</span></div>
                     <div><strong>Estado:</strong> <span id="lblDelivTicketEstado">PENDIENTE</span></div>
-                    <!-- RONDA 86: repartidor asignado (solo delivery). -->
+                    <!-- repartidor asignado (solo delivery). -->
                     <div id="rowDelivTicketRepartidor" style="display: none;"><strong>Repartidor:</strong> <span id="lblDelivTicketRepartidor">--</span></div>
                 </div>
 

@@ -117,10 +117,10 @@ $coloresMetodo = ['#7c3aed', '#16a34a', '#2563eb'];
     <?php endif; ?>
 
     <?php if (!empty($mpConfigMsg)): ?>
-    <!-- RONDA 29 (QA-163): aviso de claves de MercadoPago (solo el
-         administrador lo ve). Las claves de pruebas empiezan por TEST- y
-         las de produccion por APP_USR-; si no son del modo configurado,
-         la tarjeta no se puede validar en el checkout. -->
+    <!-- aviso de claves de MercadoPago (solo el
+administrador lo ve). Las claves de pruebas empiezan por TEST- y
+las de produccion por APP_USR-; si no son del modo configurado,
+la tarjeta no se puede validar en el checkout. -->
     <div class="fin-alert is-error">
         <?= htmlspecialchars($mpConfigMsg); ?> Revisa las claves en el archivo .env (MP_PUBLIC_KEY y MP_ACCESS_TOKEN).
     </div>

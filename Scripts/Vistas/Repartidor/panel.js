@@ -1,5 +1,5 @@
 (() => {
-    // RONDA 64: el toast de notificacion se cierra solo y con la X.
+    // el toast de notificacion se cierra solo y con la X.
     document.querySelectorAll('.delivery-flash').forEach((toast) => {
         const cerrar = () => toast.classList.add('is-hidden');
         toast.querySelector('.delivery-flash-close')?.addEventListener('click', cerrar);

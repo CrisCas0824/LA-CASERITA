@@ -402,10 +402,12 @@
 }
 
 /* Totales */
-/* RONDA 23 (QA-133): los totales ocupan TODO el ancho del detalle, no van
+/*
+los totales ocupan TODO el ancho del detalle, no van
    en una esquina (antes tenian max-width 340px y quedaban a la derecha,
-   igual que pasaba con el ticket en la Ronda 19, QA-126).
-   Hace: estirar el bloque de totales a todo el ancho. */
+   igual que pasaba con el ticket en la , ).
+   Hace: estirar el bloque de totales a todo el ancho.
+*/
 .detalle-totals-box {
     margin-top: 18px;
     padding-top: 18px;
@@ -496,12 +498,16 @@
     .btn-action-primary, .btn-action-secondary { width: 100%; justify-content: center; }
 }
 
-/* RONDA 86: la hora debajo de cada paso de la linea de tiempo. Hace: muestra
+/*
+la hora debajo de cada paso de la linea de tiempo. Hace: muestra
    cuando se llego a ese estado (Recibido, En Preparacion, En Camino,
-   Entregado) con letra pequena gris, sin mover el paso. */
+   Entregado) con letra pequena gris, sin mover el paso.
+*/
 .step-time { font-size: 0.66rem; font-weight: 600; color: #94a3b8; text-align: center; white-space: nowrap; }
-/* RONDA 86: historial completo de estados en el detalle del cliente. Hace:
-   lista vertical con punto verde y cada cambio (etiqueta + fecha y hora). */
+/*
+historial completo de estados en el detalle del cliente. Hace:
+   lista vertical con punto verde y cada cambio (etiqueta + fecha y hora).
+*/
 .detalle-historial { margin-top: 18px; }
 .detalle-historial h3 { margin: 0 0 10px; font-size: .95rem; font-weight: 800; color: #0f172a; }
 .detalle-historial-lista { list-style: none; margin: 0; padding: 0; }

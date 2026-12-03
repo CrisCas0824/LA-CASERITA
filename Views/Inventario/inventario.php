@@ -110,22 +110,20 @@ require_once 'Core/productoHelper.php';
             }
         ?>
 
-
-
         <?php if ($flash_success || $flash_error): ?>
-            <!-- QA-19/QA-38: datos flash para Scripts/flash-toast.js (sin JS inline). -->
+            <!-- / datos flash para Scripts/flash-toast.js (sin JS inline). -->
             <div id="flashToastData" hidden data-tipo="<?= $flash_error ? 'error' : 'success'; ?>" data-mensaje="<?= htmlspecialchars($flash_error ?: $flash_success, ENT_QUOTES, 'UTF-8'); ?>"></div>
             <script src="Scripts/flash-toast.js?v=90"></script>
         <?php endif; ?>
 
         <!-- Tarjetas Cuadradas Pequeñas de Métricas -->
         <div class="stats-grid-square">
-            <!-- RONDA 84: vuelven las tarjetas de Stock bajo y Mas vendidos
-                 (la R78 las quito). El usuario las pidio como tarjetas: el
-                 filtro las tenia pero quiere verlas arriba. Quedan 5: TOTAL,
-                 CON SKU, CON BARRAS, BAJO STOCK y MAS VENDIDOS. Las demas
-                 (Activos, Inactivos, Disponible, Reposicion, Menos vendido)
-                 siguen solo en el desplegable "Filtrar por". -->
+            <!-- vuelven las tarjetas de Stock bajo y Mas vendidos
+(la R78 las quito). El usuario las pidio como tarjetas: el
+filtro las tenia pero quiere verlas arriba. Quedan 5: TOTAL,
+CON SKU, CON BARRAS, BAJO STOCK y MAS VENDIDOS. Las demas
+(Activos, Inactivos, Disponible, Reposicion, Menos vendido)
+siguen solo en el desplegable "Filtrar por". -->
             <div class="stat-card-square active-card" onclick="filterByStatCard('all', this)">
                 <span class="stat-title">TOTAL</span>
                 <span class="stat-val"><?php echo count($inventario_bd); ?></span>
@@ -138,11 +136,11 @@ require_once 'Core/productoHelper.php';
                 <span class="stat-title">CON BARRAS</span>
                 <span class="stat-val"><?= $countConCodigoBarras ?></span>
             </div>
-            <!-- RONDA 84: BAJO STOCK = stock actual igual o menor al minimo
-                 (misma regla que el filtro "Stock bajo" y que la fila rosa).
-                 MAS VENDIDOS = con al menos una unidad vendida (misma regla
-                 que el filtro "Mas vendidos"). Los conteos ya se calculaban
-                 arriba ($countCriticos, $countMasVendidos). -->
+            <!-- BAJO STOCK = stock actual igual o menor al minimo
+(misma regla que el filtro "Stock bajo" y que la fila rosa).
+MAS VENDIDOS = con al menos una unidad vendida (misma regla
+que el filtro "Mas vendidos"). Los conteos ya se calculaban
+arriba ($countCriticos, $countMasVendidos). -->
             <div class="stat-card-square" onclick="filterByStatCard('stock_bajo', this)" title="Productos con stock igual o menor al mínimo">
                 <span class="stat-title">BAJO STOCK</span>
                 <span class="stat-val"><?= $countCriticos ?></span>
@@ -309,10 +307,10 @@ require_once 'Core/productoHelper.php';
                                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                                                     Editar
                                                 </button>
-                                                <!-- RONDA 77: Desactivar en rojo (danger),
-                                                     igual que en Proveedores. Cuando esta
-                                                     activo la accion es Desactivar (rojo);
-                                                     cuando esta inactivo es Activar (normal). -->
+                                                <!-- Desactivar en rojo (danger),
+igual que en Proveedores. Cuando esta
+activo la accion es Desactivar (rojo);
+cuando esta inactivo es Activar (normal). -->
                                                 <button type="button" class="table-kebab-item<?= $isActivoProd ? ' danger' : '' ?>" onclick='window.confirmarCambioEstadoProducto(<?= (int)$item['id_producto']; ?>, <?= $isActivoProd ? 0 : 1; ?>, <?= json_encode($nombreProd, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE); ?>)'>
                                                     <?php if ($isActivoProd): ?>
                                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
@@ -354,9 +352,9 @@ require_once 'Core/productoHelper.php';
         <div class="modal-content" style="max-width: 480px;">
             <div class="modal-header">
                 <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800;">Reponer Stock</h3>
-                <!-- RONDA 75: la X es igual a la del login: el × va en un
-                     <span class="x-glyph">; en hover solo gira el glifo, el
-                     círculo queda quieto. Antes era un SVG. -->
+                <!-- la X es igual a la del login: el × va en un
+<span class="x-glyph">; en hover solo gira el glifo, el
+círculo queda quieto. Antes era un SVG. -->
                 <button type="button" class="modal-close" onclick="cerrarModal('modalReposicion')" aria-label="Cerrar">
                     <span class="x-glyph" aria-hidden="true">&times;</span>
                 </button>
@@ -474,12 +472,12 @@ require_once 'Core/productoHelper.php';
                         </div>
                     </div>
 
-                    <!-- RONDA 84: los 4 campos en dos columnas (costo, unidad,
-                         stock inicial, stock minimo). Antes el costo iba solo
-                         a todo lo ancho y el stock minimo tambien. El costo
-                         sigue fuera de la caja de oferta (R83). -->
-                    <!-- RONDA 85: la caja de oferta va DEBAJO de estos 4
-                         campos (antes estaba arriba, despues del SKU). -->
+                    <!-- los 4 campos en dos columnas (costo, unidad,
+stock inicial, stock minimo). Antes el costo iba solo
+a todo lo ancho y el stock minimo tambien. El costo
+sigue fuera de la caja de oferta . -->
+                    <!-- la caja de oferta va DEBAJO de estos 4
+campos (antes estaba arriba, despues del SKU). -->
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;">
                         <div class="grupo">
                             <label class="label" style="display: block; font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; margin-bottom: 6px;">COSTO UNITARIO (S/)</label>
@@ -660,10 +658,10 @@ require_once 'Core/productoHelper.php';
                         </div>
                     </div>
 
-                    <!-- RONDA 84: los 4 campos en dos columnas (igual que en Nuevo
-                         Producto). El costo sigue fuera de la caja de oferta. -->
-                    <!-- RONDA 85: la caja de oferta va DEBAJO de estos 4
-                         campos (igual que en Nuevo Producto). -->
+                    <!-- los 4 campos en dos columnas (igual que en Nuevo
+Producto). El costo sigue fuera de la caja de oferta. -->
+                    <!-- la caja de oferta va DEBAJO de estos 4
+campos (igual que en Nuevo Producto). -->
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;">
                         <div class="grupo">
                             <label class="label" style="display: block; font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; margin-bottom: 6px;">COSTO UNITARIO (S/)</label>
@@ -799,8 +797,8 @@ require_once 'Core/productoHelper.php';
     <!-- Modal Confirmar Eliminar -->
     <div class="modal-overlay" id="modalConfirmarEliminarProd" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); z-index: 12000; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
         <div style="background: #ffffff; width: 100%; max-width: 400px; border-radius: 16px; padding: 26px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.2); margin: 16px; position: relative;">
-            <!-- RONDA 76: sin X y con boton Cancelar, como el modal
-                 "Vaciar carrito" (regla QA-82). -->
+            <!-- sin X y con boton Cancelar, como el modal
+"Vaciar carrito" (regla ). -->
             <div style="width: 56px; height: 56px; border-radius: 50%; background: #fee2e2; color: #dc2626; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto;">
                 <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
             </div>
@@ -815,9 +813,9 @@ require_once 'Core/productoHelper.php';
 
     <div class="modal-overlay" id="modalConfirmarEstadoProd" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); z-index: 12000; align-items: center; justify-content: center; backdrop-filter: blur(4px);" onclick="if (event.target === this) cerrarModal('modalConfirmarEstadoProd')">
         <div style="background:#fff;width:100%;max-width:400px;border-radius:16px;padding:26px;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,.2);margin:16px;position:relative;">
-            <!-- RONDA 76: sin X y con boton Cancelar, como el modal
-                 "Vaciar carrito": el modal ya tiene como cerrarse con
-                 Cancelar, asi que no lleva X (regla QA-82). -->
+            <!-- sin X y con boton Cancelar, como el modal
+"Vaciar carrito": el modal ya tiene como cerrarse con
+Cancelar, asi que no lleva X (regla ). -->
             <div id="iconoConfirmarEstadoProd" style="width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;"></div>
             <h3 id="tituloConfirmarEstadoProd" style="margin:0 0 8px;color:#0f172a;font-size:1.2rem;font-weight:800;">Confirmar cambio de estado</h3>
             <p id="textoConfirmarEstadoProd" style="color:#64748b;font-size:.92rem;margin:0 0 22px;"></p>

@@ -37,7 +37,7 @@ class ControllerCarrito{
             $this->responderJson(false, 'Método no permitido.', [], 405);
         }
 
-        // QA-08: token CSRF (el JS lo lee del hidden de la barra del carrito).
+        // token CSRF (el JS lo lee del hidden de la barra del carrito).
         if (!Csrf::validate()) {
             $this->responderJson(false, 'Token de seguridad inválido. Recarga la página e inténtalo de nuevo.', [], 419);
         }
@@ -194,8 +194,9 @@ class ControllerCarrito{
         );
     }
 
-    /**
-     * QA-81: TOMA el carrito de sesion ($_SESSION['carritos'][usuario])
+    /*
+*
+     * TOMA el carrito de sesion ($_SESSION['carritos'][usuario])
      * y DEVUELVE el resumen ['items', 'cantidad_total', 'subtotal',
      * 'entrega', 'total']. Antes hacia 1 getProductoById() por item
      * (N+1: N consultas para N productos). Ahora precarga todos los
@@ -203,7 +204,7 @@ class ControllerCarrito{
      * solo busca en el mapa en memoria. Orden, precios, stock
      * (columna producto.stock, como antes) y salto de inactivos o
      * inexistentes son identicos.
-     */
+*/
     private function obtenerResumenCarrito(){
         $items = [];
         $subtotal = 0;

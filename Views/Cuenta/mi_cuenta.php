@@ -16,7 +16,7 @@
         ? $direcciones
         : [];
 
-    // Ronda 3 (formulario único): el modal "Nueva dirección" usa el mismo
+    // el modal "Nueva dirección" usa el mismo
     // desplegable de distritos que el checkout; los pasa
     // ControllerCuenta::mostrarCuenta() con CheckoutModel.
     $distritos = isset($distritos) && is_array($distritos)
@@ -165,10 +165,6 @@
 
 <body>
 
-    
-
-
-
     <header class="cuenta-header">
         <div class="cuenta-header-container">
             <div class="cuenta-header-left">
@@ -316,13 +312,7 @@
                 </nav>
             </aside>
 
-            
-
             <section class="cuenta-content">
-
-                
-
-
 
                 <div
                     class="cuenta-tab active"
@@ -495,10 +485,6 @@
                     <?php endif; ?>
 
                 </div>
-
-                
-
-
 
                 <div
                     class="cuenta-tab"
@@ -725,9 +711,9 @@
                             <span style="font-size: 0.9rem; font-weight: 500; color: #374151;">Editar</span>
                             <label style="position: relative; display: inline-block; width: 44px; height: 24px;">
                                 <input type="checkbox" id="toggleEditPerfil" style="opacity: 0; width: 0; height: 0;">
-                                <!-- RONDA 16 (QA-112): el color del interruptor ya no va inline:
-                                     lo manda Styles/styles-cuenta.css segun el estado del
-                                     checkbox (verde #15803d al activar, gris al apagar). -->
+                                <!-- el color del interruptor ya no va inline:
+lo manda Styles/styles-cuenta.css segun el estado del
+checkbox (verde #15803d al activar, gris al apagar). -->
                                 <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; transition: .4s; border-radius: 24px;" id="sliderPerfil"></span>
                                 <span style="position: absolute; content: ''; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; pointer-events: none;" id="sliderCirclePerfil"></span>
                             </label>
@@ -861,10 +847,6 @@
                     </form>
 
                 </div>
-
-                
-
-
 
                 <div
                     class="cuenta-tab"
@@ -1044,10 +1026,6 @@
 
     <!-- FOOTER OSCURO CANÓNICO -->
     <?php include 'Views/Home/partials/footer.php'; ?>
-
-    
-
-
 
     <div
         class="cuenta-modal-overlay"
@@ -1251,10 +1229,6 @@
 
     </div>
 
-    
-
-
-
     <div
         class="cuenta-modal-overlay"
         id="modalDetallePedido"
@@ -1290,10 +1264,6 @@
 
     </div>
 
-    
-
-
-
     <div
         class="cuenta-modal-overlay"
         id="modalEliminarDireccion"
@@ -1327,8 +1297,6 @@
         </div>
 
     </div>
-
-    
 
     <div
         class="cuenta-toast-container"

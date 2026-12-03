@@ -62,10 +62,12 @@ window.ocultarRequisitosPass = function() {
     }, 200);
 };
 
-/* RONDA 83: el icono y el borde del campo confirmar ahora dicen si coincide
+/*
+el icono y el borde del campo confirmar ahora dicen si coincide
    con la contrasena (gris si esta vacio, verde si coincide, rojo con X si
    no). Antes el icono era un check verde fijo y parecia valido aunque las
-   contrasenas no coincidieran. */
+   contrasenas no coincidieran.
+*/
 window.validarConfirmModal = function() {
     const pass = document.getElementById('modal_reg_pass').value;
     const confirmInput = document.getElementById('modal_reg_confirm');
@@ -368,7 +370,7 @@ function ejecutarClickGoogle() {
     }
 }
 
-// QA-70 (Ronda 5): errores de Google con el toast del sitio (el mismo
+// errores de Google con el toast del sitio (el mismo
 // que usa el carrito), nunca con el diálogo nativo del navegador.
 function avisarErrorGoogle(mensaje) {
     if (typeof window.mostrarToast === 'function') {

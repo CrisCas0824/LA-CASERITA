@@ -78,11 +78,9 @@ $isCashierPOS = ($_SESSION['usuario_rol'] ?? '') === 'cajero';
             <button type="button" class="pos-apertura-banner-btn" onclick="abrirAperturaPOS()">Aperturar turno</button>
         </div>
         <?php endif; ?>
-    <!-- QA-38: datos del servidor para caja_punto_venta.js (sin JS inline). -->
+    <!-- datos del servidor para caja_punto_venta.js (sin JS inline). -->
     <div id="posConfigData" hidden data-token-sesion="<?= htmlspecialchars($sesionCaja['token_emparejamiento'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" data-caja-id="<?= htmlspecialchars($sesionCaja['caja_id'] ?? 'CAJA-01', ENT_QUOTES, 'UTF-8'); ?>" data-estado-conexion="<?= htmlspecialchars($sesionCaja['estado_conexion'] ?? 'esperando', ENT_QUOTES, 'UTF-8'); ?>" data-csrf-token="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"></div>
 
-        
-        
         <section class="pos-left-panel">
             <div style="display: flex; gap: 10px; align-items: stretch; margin-bottom: 1.5rem; flex-wrap: wrap;">
                 <div class="pos-search-box" style="flex: 1; min-width: 280px; margin-bottom: 0; position: relative;">
@@ -122,7 +120,6 @@ $isCashierPOS = ($_SESSION['usuario_rol'] ?? '') === 'cajero';
             </div>
         </section>
 
-        
         <section class="pos-right-panel">
             <h3 class="pos-summary-title">
                 <i class="fa-solid fa-receipt"></i> Resumen de la Venta
@@ -151,7 +148,6 @@ $isCashierPOS = ($_SESSION['usuario_rol'] ?? '') === 'cajero';
                 </div>
             </div>
 
-            
             <!-- CLIENTE / IDENTIFICACIÓN (DNI) -->
             <div class="pos-side-client">
                 <div class="pos-side-client-head">
@@ -221,7 +217,6 @@ $isCashierPOS = ($_SESSION['usuario_rol'] ?? '') === 'cajero';
                 </div>
             </div>
 
-            
             <button type="button" class="btn-cobrar-pos" id="btnCobrarVenta" onclick="procesarVentaCaja()">
                 <i class="fa-solid fa-circle-check"></i> COBRAR VENTA (F9)
             </button>
@@ -281,14 +276,13 @@ $isCashierPOS = ($_SESSION['usuario_rol'] ?? '') === 'cajero';
                 <div><span>Métodos de pago</span><strong id="confirmPagos"></strong></div>
                 <div class="pos-confirm-total"><span>Total</span><strong id="confirmTotal"></strong></div>
             </div>
-            <!-- QA-211 (R51): la tarjeta ya no pide checkbox ni ultimos 4 en la confirmacion: el cajero la verifica en el terminal y el boton Confirmar es la confirmacion. Se va directo a confirmar. -->
+            <!-- la tarjeta ya no pide checkbox ni ultimos 4 en la confirmacion: el cajero la verifica en el terminal y el boton Confirmar es la confirmacion. Se va directo a confirmar. -->
             <div class="pos-confirm-actions">
                 <button type="button" id="btnConfirmarCobro" class="btn-confirm-accept pos-confirm-submit" onclick="confirmarCobroVenta()">Confirmar</button>
             </div>
         </section>
     </div>
 
-    
     <?php if (!empty($requiereApertura)): ?>
     <div id="posAperturaModal" class="pos-confirm-overlay active" aria-hidden="false">
         <section class="pos-confirm-card" role="dialog" aria-modal="true" aria-labelledby="posAperturaTitle">

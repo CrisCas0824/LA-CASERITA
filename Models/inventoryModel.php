@@ -86,7 +86,6 @@ class InventarioModel {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-
     public function reponerStock($id_producto, $id_usuario, $cantidad, $costo_unitario, $proveedor, $observacion) {
         require_once __DIR__ . '/entradaMercanciaModel.php';
         $servicio = new EntradaMercanciaModel();
@@ -101,7 +100,7 @@ class InventarioModel {
         ]);
         $ok = !empty($res['ok']);
         if ($ok) {
-            // RONDA 46 (QA-202): la reposicion cambia el stock del catalogo.
+            // la reposicion cambia el stock del catalogo.
             Cache::invalidarProducto();
         }
         return $ok;

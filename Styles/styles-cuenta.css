@@ -1,11 +1,15 @@
 :root {
     --cuenta-primary: #15803D;
-    /* Ronda 4: verde principal #16a34a (antes teal #176e76). Era el
+    /*
+verde principal #16a34a (antes teal #176e76). Era el
        segundo color del degradado de TODOS los botones verdes de
-       Cuenta/Direcciones; su único uso real es .cuenta-primary-button. */
-    --cuenta-secondary: #16a34a; /* Ronda 4 Ampl. 3: ya no se usa en
+       Cuenta/Direcciones; su único uso real es .cuenta-primary-button.
+*/
+    --cuenta-secondary: #16a34a; /*
+Ampl. 3: ya no se usa en
        ningún degradado del perfil (todos sólidos #15803d); se
-       conserva por compatibilidad. */
+       conserva por compatibilidad.
+*/
     --cuenta-accent: #10b981;
 
     --cuenta-danger: #C62828;
@@ -56,10 +60,6 @@ input,
 textarea {
     font: inherit;
 }
-
-
-
-
 
 .cuenta-header {
     position: sticky;
@@ -204,10 +204,6 @@ textarea {
         0 8px 20px rgba(15, 23, 42, 0.18);
 }
 
-
-
-
-
 .cuenta-page {
     width: min(1380px, calc(100% - 40px));
 
@@ -236,10 +232,6 @@ textarea {
     color: var(--cuenta-danger);
     border: 1px solid #fecaca;
 }
-
-
-
-
 
 .cuenta-profile-card {
     min-height: 120px;
@@ -351,10 +343,6 @@ textarea {
     font-size: 0.85rem;
 }
 
-
-
-
-
 .cuenta-layout {
     margin-top: 28px;
 
@@ -440,25 +428,28 @@ textarea {
     transform: translateX(3px);
 }
 
-/* RONDA 14 (QA-98): el ítem activo del perfil vuelve a como estaba: fondo
+/*
+el ítem activo del perfil vuelve a como estaba: fondo
    verde oscuro #15803d con letra blanca. La línea naranja solo va en el
-   ecommerce (menú hamburguesa y barra horizontal), no en Mi cuenta. */
+   ecommerce (menú hamburguesa y barra horizontal), no en Mi cuenta.
+*/
 .cuenta-menu-item.active {
     background: #15803D;
     color: #ffffff;
     box-shadow: 0 6px 18px rgba(21, 128, 61, 0.25);
 }
 
-
 .cuenta-menu-item.active small {
     color: rgba(255, 255, 255, 0.8);
 }
 
 /* Botón de Salir / Cerrar Sesión en Sidebar (Rojo Vino #C62828) */
-/* RONDA 13 (QA-95): botón de Salir / Cerrar Sesión en Sidebar: ya NO va relleno
+/*
+botón de Salir / Cerrar Sesión en Sidebar: ya NO va relleno
    de rojo (parecía el ítem activo, igual que "Mi información" en verde).
    Hace: fondo transparente, letra y borde en rojo vino #C62828, como el
-   botón "Cerrar Sesión" del menú móvil; en hover solo un fondo rojo muy claro. */
+   botón "Cerrar Sesión" del menú móvil; en hover solo un fondo rojo muy claro.
+*/
 html body .cuenta-logout-sidebar-btn {
     background: transparent;
     border: 1px solid #C62828;
@@ -489,10 +480,6 @@ html body .cuenta-logout-sidebar-btn small {
     min-height: 450px;
     padding: 22px 26px;
 }
-
-
-
-
 
 .cuenta-tab {
     display: none;
@@ -560,10 +547,6 @@ html body .cuenta-logout-sidebar-btn small {
     font-size: 0.78rem;
     font-weight: 850;
 }
-
-
-
-
 
 .cuenta-table-wrapper {
     margin-top: 25px;
@@ -733,10 +716,6 @@ html body .cuenta-logout-sidebar-btn small {
     border-color: var(--cuenta-primary);
 }
 
-
-
-
-
 .cuenta-empty-state {
     min-height: 330px;
 
@@ -799,10 +778,6 @@ html body .cuenta-logout-sidebar-btn small {
     font-weight: 850;
     text-decoration: none;
 }
-
-
-
-
 
 .direcciones-grid {
     margin-top: 26px;
@@ -946,13 +921,11 @@ html body .cuenta-logout-sidebar-btn small {
     background: #fee2e2;
 }
 
-
-
-
-
-/* Ronda 4 Ampl. 3: .cuenta-primary-button ya NO usa degradado:
+/*
+Ampl. 3: .cuenta-primary-button ya NO usa degradado:
    fondo sólido var(--cuenta-primary) #15803d (antes #15803d -> #16a34a).
-   Las sombras teal rgba(13,95,110) pasan a rgba(21,128,61). */
+   Las sombras teal rgba(13,95,110) pasan a rgba(21,128,61).
+*/
 .cuenta-primary-button,
 .cuenta-secondary-button,
 .cuenta-danger-button {
@@ -1002,10 +975,6 @@ html body .cuenta-logout-sidebar-btn small {
     background: var(--cuenta-danger);
     color: #ffffff;
 }
-
-
-
-
 
 .cuenta-form {
     margin-top: 27px;
@@ -1090,8 +1059,6 @@ html body .cuenta-logout-sidebar-btn small {
     display: flex;
     justify-content: flex-end;
 }
-
-
 
 .security-layout {
     display: grid;
@@ -1314,8 +1281,6 @@ html body .cuenta-logout-sidebar-btn small {
     line-height: 1.9;
 }
 
-
-
 .principal-checkbox {
     padding: 15px;
 
@@ -1374,10 +1339,6 @@ html body .cuenta-logout-sidebar-btn small {
 .principal-checkbox small {
     color: var(--cuenta-muted);
 }
-
-
-
-
 
 .cuenta-modal-overlay {
     position: fixed;
@@ -1466,8 +1427,6 @@ html body .cuenta-logout-sidebar-btn small {
     color: var(--cuenta-text);
 }
 
-
-
 .cuenta-modal-body {
     flex: 1;
     overflow-y: auto;
@@ -1525,24 +1484,24 @@ html body .cuenta-logout-sidebar-btn small {
     background: #f8fafc;
 }
 
-
-
-/* ============================================================
+/*
+============================================================
    FORMULARIO ÚNICO DE DIRECCIÓN — MODAL #modalDireccion
-   (Ronda 3) Mismos campos que el checkout: Calle/Avenida,
+   ( ) Mismos campos que el checkout: Calle/Avenida,
    Número, Lote/Manzana, Distrito (desplegable) y Referencia.
    Verde del menú principal SOLO en este formulario: el botón
    "Guardar dirección" usaba el degradado teal
    var(--cuenta-primary) -> var(--cuenta-secondary) (#176e76)
    con sombra rgba(13, 95, 110) (= #0d5f6e), el focus llevaba esa
    misma sombra y el checkbox usaba --cuenta-accent (#10b981).
-   Aquí todo pasa a --lc-primary #15803d sólido (Ronda 4 Ampl. 3:
+   Aquí todo pasa a --lc-primary #15803d sólido ( Ampl. 3:
    sin degradados en el perfil; antes #15803d -> #16a34a).
    (Variables de Styles/global.css, cargado antes que esta hoja).
    No se tocan las variables globales ni ningún otro módulo.
    Sin prioridad forzada: se gana especificidad con "html body #modalDireccion".
    La X de cierre NO se toca (la unifica otro técnico).
-   ============================================================ */
+   ============================================================
+*/
 
 html body #modalDireccion .cuenta-primary-button {
     background: var(--lc-primary, #15803d);
@@ -1661,10 +1620,6 @@ body.cuenta-modal-open {
     overflow: hidden;
 }
 
-
-
-
-
 .detalle-pedido-summary {
     display: grid;
     grid-template-columns:
@@ -1732,10 +1687,6 @@ body.cuenta-modal-open {
     text-align: center;
 }
 
-
-
-
-
 .cuenta-toast-container {
     position: fixed;
     top: 92px;
@@ -1788,10 +1739,6 @@ body.cuenta-modal-open {
         transform: translateX(0);
     }
 }
-
-
-
-
 
 @media (max-width: 950px) {
     .cuenta-layout {
@@ -1923,7 +1870,6 @@ body.cuenta-modal-open {
         padding-top: 14px;
         padding-bottom: 40px;
     }
-
 
     .cuenta-profile-card {
         padding: 12px 16px;
@@ -2101,7 +2047,6 @@ body.cuenta-modal-open {
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
     }
 
-
     .table-responsive.pedidos-table-container {
         border: none;
         background: transparent;
@@ -2181,7 +2126,6 @@ body.cuenta-modal-open {
         color: #64748b;
         font-weight: 500;
     }
-
 
     html body .pedidos-table td.pedido-entrega-cell {
         grid-area: entrega;
@@ -2280,7 +2224,6 @@ body.cuenta-modal-open {
         font-size: 0.8rem;
     }
 
-
     .cuenta-modal-overlay {
         padding: 10px;
     }
@@ -2299,8 +2242,6 @@ body.cuenta-modal-open {
         font-size: 1.1rem;
     }
 
-
-
     .cuenta-modal-body {
         padding: 14px;
     }
@@ -2313,7 +2254,6 @@ body.cuenta-modal-open {
     .cuenta-modal-footer button {
         flex: 1;
     }
-
 
     .detalle-pedido-summary {
         grid-template-columns: repeat(3, 1fr);
@@ -2362,7 +2302,6 @@ body.cuenta-modal-open {
         font-size: 0.85rem;
     }
 
-
     .cuenta-modal-body .cuenta-form-group label {
         font-size: clamp(0.72rem, 1.1vw, 0.78rem);
         margin-bottom: 2px;
@@ -2403,7 +2342,6 @@ body.cuenta-modal-open {
         height: clamp(16px, 2.5vw, 20px);
         border-radius: 5px;
     }
-
 
     .cuenta-confirm-modal {
         width: min(380px, 100%);
@@ -2475,10 +2413,6 @@ body.cuenta-modal-open {
         padding: 10px 12px;
     }
 }
-
-
-
-
 
 .pedidos-toolbar {
     display: flex;
@@ -2692,9 +2626,6 @@ html body .text-center {
     text-align: center;
 }
 
-
-
-
 .admin-profile-container {
     max-width: 900px;
     margin: 0 auto;
@@ -2751,9 +2682,6 @@ html body .text-center {
     margin: 0;
 }
 
-
-
-
 .profile-hero-card {
     background: #15803d;
     border: 1px solid #0f6b32;
@@ -2770,9 +2698,11 @@ html body .text-center {
     overflow: hidden;
 }
 
-/* Ronda 4 Ampl. 3: sin degradados en el perfil. El ::after con
+/*
+Ampl. 3: sin degradados en el perfil. El ::after con
    brillo blanco decorativo se elimina: el héroe ya es sólido
-   #15803d y un círculo sólido cambiaría el diseño. */
+   #15803d y un círculo sólido cambiaría el diseño.
+*/
 
 .profile-hero-content {
     display: flex;
@@ -3168,9 +3098,6 @@ html body .btn-verify-pass:active {
     line-height: 1.6;
 }
 
-
-
-
 @media (max-width: 768px) {
     html body .admin-profile-container {
         padding-left: 12px;
@@ -3314,15 +3241,16 @@ html body .btn-verify-pass:active {
     }
 }
 
-/* =============================================================================
-   RONDA 16 (QA-108 / QA-112)
-   QA-108: la X de los modales de Mi cuenta gira SOLO el glifo (x), no el
-   circulo (igual que la X del login, QA-80). Hace: dejar quieto el circulo
+/*
+=============================================================================
+   la X de los modales de Mi cuenta gira SOLO el glifo (x), no el
+   circulo (igual que la X del login, ). Hace: dejar quieto el circulo
    verde y rotar 90 grados solo la x al pasar el raton.
-   QA-112: el interruptor "Editar" es verde #15803d cuando esta activado
+   el interruptor "Editar" es verde #15803d cuando esta activado
    (antes quedaba cian porque el color lo ponia el JavaScript en cache): el
    color lo manda el CSS segun el estado del checkbox, no el JavaScript.
-   ============================================================================= */
+   =============================================================================
+*/
 html body .cuenta-modal-close:hover {
     transform: none;
 }

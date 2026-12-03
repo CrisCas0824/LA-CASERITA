@@ -1,5 +1,5 @@
 <?php
-// RONDA 46 (QA-202): cache del servidor en archivos.
+// cache del servidor en archivos.
 // Que hace: guarda en disco (carpeta cache/) el resultado de las lecturas
 // pesadas (dashboard, catalogo, distritos, configuracion) para no consultar
 // la base de datos en cada carga. Recibe: una clave ("prefijo:nombre") y un
@@ -12,15 +12,15 @@
 // cache se desactiva sola y la tienda sigue funcionando (sin cachear).
 class Cache
 {
-    // RONDA 46 (QA-202): TTL por defecto (segundos). 300 s = 5 minutos.
+    // TTL por defecto (segundos). 300 s = 5 minutos.
     const TTL_DEFECTO = 300;
-    // RONDA 46 (QA-202): TTL para datos que casi no cambian (distritos, config).
+    // TTL para datos que casi no cambian (distritos, config).
     const TTL_CONFIG = 3600;
 
     private static $dir = null;
     private static $activo = null;
 
-    // RONDA 46 (QA-202): devuelve la carpeta cache/ (la crea si no existe)
+    // devuelve la carpeta cache/ (la crea si no existe)
     // y escribe un .htaccess que niega el acceso web a los archivos.
     // Recibe: nada. Devuelve: la ruta o null si no se pudo crear.
     private static function dir()
@@ -46,7 +46,7 @@ class Cache
         return $base;
     }
 
-    // RONDA 46 (QA-202): dice si la cache esta activa (carpeta escribible).
+    // dice si la cache esta activa (carpeta escribible).
     // Recibe: nada. Devuelve: true si se puede leer y escribir en cache/.
     public static function activo()
     {
@@ -58,7 +58,7 @@ class Cache
         return self::$activo;
     }
 
-    // RONDA 46 (QA-202): convierte "prefijo:nombre" en la ruta del archivo.
+    // convierte "prefijo:nombre" en la ruta del archivo.
     // Recibe: la clave. Devuelve: la ruta del archivo cache/prefijo/md5.cache.
     private static function ruta($clave)
     {
@@ -96,7 +96,7 @@ class Cache
         return null;
     }
 
-    // RONDA 46 (QA-202): guarda una entrada.
+    // guarda una entrada.
     // Recibe: la clave, el valor y el TTL en segundos. Devuelve: true si se guardo.
     public static function set($clave, $valor, $ttl = self::TTL_DEFECTO)
     {
@@ -117,7 +117,7 @@ class Cache
         return @rename($tmp, $ruta);
     }
 
-    // RONDA 46 (QA-202): borra una entrada (invalidacion).
+    // borra una entrada (invalidacion).
     // Recibe: la clave. Devuelve: nada.
     public static function delete($clave)
     {
@@ -130,7 +130,7 @@ class Cache
         }
     }
 
-    // RONDA 46 (QA-202): borra todas las entradas de un prefijo.
+    // borra todas las entradas de un prefijo.
     // Recibe: el prefijo (p. ej. "dash"). Devuelve: nada.
     public static function clear($prefijo)
     {
@@ -151,9 +151,9 @@ class Cache
         }
     }
 
-    // RONDA 82 (auditoria): clearAll() eliminado: nadie lo llamaba (la
+    // clearAll() eliminado: nadie lo llamaba (la
     // invalidacion se hace por prefijo: invalidarProducto/Pedido).
-    // RONDA 46 (QA-202): invalidacion de PEDIDO (nuevo pedido, cambio de
+    // invalidacion de PEDIDO (nuevo pedido, cambio de
     // estado, cancelacion, aprobacion/rechazo de Yape, venta POS). El pedido
     // cambia el dashboard (ventas, metodos, top) y el stock del catalogo.
     // Recibe: nada. Devuelve: nada.
@@ -164,7 +164,7 @@ class Cache
         self::delete('cat:productos_todos');
     }
 
-    // RONDA 46 (QA-202): invalidacion de PRODUCTO (crear, editar, borrar,
+    // invalidacion de PRODUCTO (crear, editar, borrar,
     // activar/desactivar, reposicion de stock). Solo cambia el catalogo.
     // Recibe: nada. Devuelve: nada.
     public static function invalidarProducto()
@@ -173,7 +173,7 @@ class Cache
         self::delete('cat:productos_todos');
     }
 
-    // RONDA 46 (QA-202): invalidacion de JERARQUIA (categoria, grupo, momento).
+    // invalidacion de JERARQUIA (categoria, grupo, momento).
     // Recibe: nada. Devuelve: nada.
     public static function invalidarJerarquia()
     {
@@ -182,7 +182,7 @@ class Cache
         self::delete('cfg:categorias');
     }
 
-    // RONDA 46 (QA-202): invalidacion de CONFIGURACION (tienda, operativa,
+    // invalidacion de CONFIGURACION (tienda, operativa,
     // distritos). Recibe: nada. Devuelve: nada.
     public static function invalidarConfig()
     {

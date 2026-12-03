@@ -112,12 +112,12 @@ if ($activeTab === 'detail' && $detailId) {
         }
     }
 }
-// RONDA 86: los productos del pedido y sus totales, para mostrar la boleta
+// los productos del pedido y sus totales, para mostrar la boleta
 // y el pedido en el detalle del repartidor (no solo los datos de entrega).
 $detallePedidoItems = [];
 $detallePedidoInfo = null;
 if ($detalleEnvio && !empty($detalleEnvio['id_pedido'])) {
-    // RONDA 88: la ruta era '../Models/...' (Views/Models, no existe) y el
+    // la ruta era '../Models/...' (Views/Models, no existe) y el
     // detalle del repartidor daba HTTP 500. Desde Views/Repartidor hay que
     // subir DOS niveles hasta la raiz del proyecto.
     require_once __DIR__ . '/../../Models/pedidoModel.php';
@@ -443,15 +443,15 @@ if ($detalleEnvio && !empty($detalleEnvio['id_pedido'])) {
                             <div><span>Horario</span><strong><?= htmlspecialchars($detalleEnvio['horario_entrega'] ?: 'Lo antes posible') ?></strong></div>
                         </div>
                         <?php
-                        // RONDA 86: productos del pedido del repartidor (productos,
-                        // subtotal, IGV, delivery y total). RONDA 90: ya no se muestra
+                        // productos del pedido del repartidor (productos,
+                        // subtotal, IGV, delivery y total). ya no se muestra
                         // como boleta de papel, sino como lista normal de la interfaz.
                         $bolTotal = (float)($detallePedidoInfo['total'] ?? $detalleEnvio['pedido_total'] ?? 0);
                         $bolSubtotal = round($bolTotal / 1.18, 2);
                         $bolIgv = round($bolTotal - $bolSubtotal, 2);
                         $bolDelivery = (float)($detallePedidoInfo['costo_envio'] ?? 0);
                         ?>
-                        <!-- RONDA 90: ya no es una boleta de papel: es la lista de productos del pedido como interfaz normal del repartidor (misma tabla y colores del panel). -->
+                        <!-- ya no es una boleta de papel: es la lista de productos del pedido como interfaz normal del repartidor (misma tabla y colores del panel). -->
                         <section class="delivery-detail-items" aria-label="Productos del pedido">
                             <h2>Productos del pedido</h2>
                             <?php if ($detallePedidoItems): ?>
@@ -478,20 +478,20 @@ if ($detalleEnvio && !empty($detalleEnvio['id_pedido'])) {
                             <p class="delivery-items-empty">Sin productos registrados.</p>
                             <?php endif; ?>
                         </section>
-                        <!-- RONDA 88: las acciones se muestran siempre en el detalle (el Seguimiento va en todos los origenes, incluido el historial). Antes el historial sin incidencia ocultaba todo el bloque. -->
+                        <!-- las acciones se muestran siempre en el detalle (el Seguimiento va en todos los origenes, incluido el historial). Antes el historial sin incidencia ocultaba todo el bloque. -->
                         <div class="delivery-detail-page-actions">
                             <?php if ($detailOrigin === 'history'): ?>
                                 <?php if ($detalleIncidencia && $detalleIncidencia['tipo'] === 'Incidencia de entrega'): ?>
                                 <button class="delivery-action neutral js-edit-incident" type="button" data-id-envio="<?= (int)$detalleEnvio['id_envio'] ?>" data-pedido="<?= htmlspecialchars($detalleEnvio['codigo_pedido'] ?: ('PED-' . $detalleEnvio['id_pedido']), ENT_QUOTES, 'UTF-8') ?>" data-notas="<?= htmlspecialchars($detalleIncidencia['detalle'] === 'Sin motivo registrado.' ? '' : $detalleIncidencia['detalle'], ENT_QUOTES, 'UTF-8') ?>">Editar incidencia</button>
                                 <?php endif; ?>
-                                <!-- RONDA 88: el Seguimiento tambien en el historial: un pedido entregado es justo cuando se quiere ver a que hora salio y se entrego. -->
+                                <!-- el Seguimiento tambien en el historial: un pedido entregado es justo cuando se quiere ver a que hora salio y se entrego. -->
                                 <button class="delivery-action neutral" type="button" onclick="window.abrirSeguimientoPedido(<?= (int)$detalleEnvio['id_pedido'] ?>)">Seguimiento</button>
                             <?php elseif ($detailOrigin === 'available'): ?>
                                 <form data-confirm-action data-confirm-title="Tomar pedido" data-confirm-message="¿Confirmas que deseas asignarte este pedido?" method="post" action="index.php?action=tomar_entrega_repartidor"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>"><input type="hidden" name="id_envio" value="<?= (int)$detalleEnvio['id_envio'] ?>"><button class="delivery-action primary" type="submit">Tomar pedido</button></form>
                             <?php else: ?>
                                 <?php if ($detalleEstado !== 'En Ruta'): ?><form data-confirm-action data-confirm-title="Iniciar ruta" data-confirm-message="¿Confirmas que deseas iniciar la ruta de este pedido?" method="post" action="index.php?action=actualizar_entrega_repartidor"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>"><input type="hidden" name="id_envio" value="<?= (int)$detalleEnvio['id_envio'] ?>"><button class="delivery-action secondary" name="nuevo_estado" value="En Ruta" type="submit">Iniciar ruta</button></form><?php else: ?><form data-confirm-action data-confirm-title="Confirmar entrega" data-confirm-message="<?= $detalleCobra ? '¿Confirmas la entrega y el cobro de S/ ' . number_format((float)$detalleEnvio['pedido_total'], 2) . ' en efectivo?' : '¿Confirmas que este pedido fue entregado correctamente?' ?>" method="post" action="index.php?action=actualizar_entrega_repartidor"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>"><input type="hidden" name="id_envio" value="<?= (int)$detalleEnvio['id_envio'] ?>"><?php if ($detalleCobra): ?><input type="hidden" name="cobrado" value="1"><?php endif; ?><button class="delivery-action primary" name="nuevo_estado" value="Entregado" type="submit">Marcar entregado</button></form><?php endif; ?>
                                 <button class="delivery-action failed-action js-delivery-failed" type="button" data-id-envio="<?= (int)$detalleEnvio['id_envio'] ?>" data-pedido="<?= htmlspecialchars($detalleEnvio['codigo_pedido'] ?: ('PED-' . $detalleEnvio['id_pedido']), ENT_QUOTES, 'UTF-8') ?>">No entregado</button>
-                                <!-- RONDA 86: seguimiento del pedido (solo salio, entrego y cancelo). El detalle del repartidor siempre es delivery. -->
+                                <!-- seguimiento del pedido (solo salio, entrego y cancelo). El detalle del repartidor siempre es delivery. -->
                                 <button class="delivery-action neutral" type="button" onclick="window.abrirSeguimientoPedido(<?= (int)$detalleEnvio['id_pedido'] ?>)">Seguimiento</button>
                             <?php endif; ?>
                         </div>

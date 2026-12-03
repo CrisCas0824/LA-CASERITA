@@ -84,23 +84,19 @@ if (!empty($categorias_bd)) {
 <?php endif; ?>
 <div class="categorias-admin-wrapper" style="padding:26px 24px;min-height:calc(100vh - 75px);">
 
-
-
-
 <?php if ($flash_success || $flash_error || in_array($avisoAccion, ['estado_actualizado', 'estado_error'], true)): 
     $esError = ($flash_error || $avisoAccion === 'estado_error');
     $msgNotif = $flash_error ?: $flash_success ?: ($avisoAccion === 'estado_actualizado' ? 'Estado actualizado correctamente.' : 'No se pudo actualizar el estado.');
 ?>
 
-
-<!-- QA-19/QA-38: datos flash para Scripts/flash-toast.js (sin JS inline). -->
+<!-- / datos flash para Scripts/flash-toast.js (sin JS inline). -->
 <div id="flashToastData" hidden data-tipo="<?= $esError ? 'error' : 'success'; ?>" data-mensaje="<?= htmlspecialchars($msgNotif, ENT_QUOTES, 'UTF-8'); ?>"></div>
 <script src="Scripts/flash-toast.js?v=90"></script>
 <?php endif; ?>
 
-<!-- RONDA 83: la tarjeta solitaria de Subcategorias se quito: sola no
-     tenia sentido y el boton Filtrar ya tiene "Solo activas" y
-     "Solo inactivas" (igual que en la R78). -->
+<!-- la tarjeta solitaria de Subcategorias se quito: sola no
+tenia sentido y el boton Filtrar ya tiene "Solo activas" y
+"Solo inactivas" (igual que en la R78). -->
 
 <!-- TAB 3: SUBCATEGORÍAS (NIVEL 3) -->
 <div id="tabViewSubcategorias" style="background:#fff;border-radius:14px;border:1px solid #e2e8f0;box-shadow:0 4px 12px rgba(0,0,0,.03);overflow:hidden;margin-bottom:30px;">
@@ -168,8 +164,8 @@ if (!empty($categorias_bd)) {
             Editar
         </button>
         <?php if ($esActivo): ?>
-        <!-- RONDA 83: Desactivar en rojo (danger), igual que en Productos,
-             Proveedores y Usuarios (R77). Antes era gris. -->
+        <!-- Desactivar en rojo (danger), igual que en Productos,
+Proveedores y Usuarios . Antes era gris. -->
         <button type="button" class="table-kebab-item danger" onclick='window.confirmarCambioEstadoCategoria("categoria", <?= (int)$cat['id_categoria']; ?>, 0, <?= json_encode($cat['nombre'], JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE); ?>)'>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
             Desactivar
@@ -199,9 +195,9 @@ if (!empty($categorias_bd)) {
 <div class="cat-modal-card">
 <div style="padding-bottom:16px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
 <h3 id="tituloModalCat" style="margin:0;font-size:1.25rem;font-weight:800;color:#0f172a;">Nueva Subcategoría</h3>
-<!-- RONDA 75: la X es igual a la del login: el × va en un
-     <span class="x-glyph">; en hover solo gira el glifo, el círculo queda
-     quieto. Antes era un SVG. -->
+<!-- la X es igual a la del login: el × va en un
+<span class="x-glyph">; en hover solo gira el glifo, el círculo queda
+quieto. Antes era un SVG. -->
 <button type="button" onclick="window.cerrarModalId('modalCategoriaAdmin')" class="cat-modal-close-btn" aria-label="Cerrar modal" title="Cerrar">
 <span class="x-glyph" aria-hidden="true">&times;</span>
 </button>
@@ -216,7 +212,7 @@ if (!empty($categorias_bd)) {
 </div>
 <div class="cat-combo-field">
 <label class="cat-combo-label" for="catGrupoSelect">Categoría *</label>
-<!-- RONDA 25 (QA-144): hidden id_momento eliminado (el momento sale del grupo; el input nunca se rellenaba). -->
+<!-- hidden id_momento eliminado (el momento sale del grupo; el input nunca se rellenaba). -->
 <select name="id_grupo" id="catGrupoSelect" class="cat-select" required>
 <option value="">Selecciona una categoría</option>
 <?php foreach ($grupMomento_bd as $g): ?>
@@ -254,8 +250,8 @@ if (!empty($categorias_bd)) {
 </div>
 </div>
 
-<!-- RONDA 74: sin X y con boton Cerrar (regla QA-82: los modales con
-     boton de cerrar no llevan X). Mismo estilo que el de proveedores. -->
+<!-- sin X y con boton Cerrar (regla los modales con
+boton de cerrar no llevan X). Mismo estilo que el de proveedores. -->
 <div class="cat-modal-overlay" id="modalConfirmarEstadoCategoria" onclick="if(event.target===this)window.cerrarModalId('modalConfirmarEstadoCategoria')">
     <div class="cat-modal-card" style="max-width:440px;text-align:center;position:relative;">
         <div id="iconoEstadoCategoria" style="width:56px;height:56px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;justify-content:center;"></div>
@@ -280,9 +276,9 @@ if (!empty($categorias_bd)) {
         ];
     }, $categorias_bd);
 ?>
-<!-- QA-19/QA-38: datos de subcategorias para exportar a PDF en un atributo
-     data-json (sin JS inline). Asi el SPA puede cargar Categorias por AJAX
-     sin forzar la recarga completa de la pagina. -->
+<!-- / datos de subcategorias para exportar a PDF en un atributo
+data-json (sin JS inline). Asi el SPA puede cargar Categorias por AJAX
+sin forzar la recarga completa de la pagina. -->
 <div id="subcategoriasData" hidden data-json='<?= htmlspecialchars(json_encode($subcatsExport, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, 'UTF-8'); ?>'></div>
 <script src="Scripts/Admin/categorias_admin.js?v=90"></script>
 <?php if (!AjaxHelper::isAjax()): ?>

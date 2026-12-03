@@ -11,10 +11,9 @@ class ControllerGrupMoment{
         $this->model = new GrupMomentModel();
     }
 
-
     public function toggleStatus() {
         if (session_status() == PHP_SESSION_NONE) session_start();
-        // QA-08: antes se podia cambiar el estado por GET sin token CSRF.
+        // antes se podia cambiar el estado por GET sin token CSRF.
         Csrf::requirePostAndToken('categorias_admin');
         $redirectTo = Csrf::redirectSeguro($_POST['redirect_to'] ?? 'categorias_admin', ['categorias_admin'], 'categorias_admin');
 

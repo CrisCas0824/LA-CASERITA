@@ -1,5 +1,6 @@
-/**
- * RONDA 86: modal "Seguimiento" del pedido.
+/*
+*
+ * modal "Seguimiento" del pedido.
  *
  * Lo abre el boton "Seguimiento" del kebab de Logistica (admin y cajero)
  * y del detalle del repartidor (solo si es delivery). Muestra la hora en
@@ -10,8 +11,8 @@
  *
  * Toma: el id del pedido. Devuelve: nada (abre el modal). El modal se
  * construye una sola vez y se reutiliza; lleva boton "Cerrar" al pie y
- * por eso no lleva X (QA-82: con boton de cierre al pie no hay X).
- */
+ * por eso no lleva X ( con boton de cierre al pie no hay X).
+*/
 (function () {
     'use strict';
 

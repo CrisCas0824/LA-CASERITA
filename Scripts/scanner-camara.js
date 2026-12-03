@@ -732,9 +732,9 @@
             url.searchParams.set('transporte', UniversalCameraScanner.remoteTransport);
             url.searchParams.set('scanner_destino', 'campo');
             container.replaceChildren();
-            // QA-42: el token NUNCA se muestra en la UI, ni siquiera su prefijo.
+            // el token NUNCA se muestra en la UI, ni siquiera su prefijo.
             // (#ucsPairingToken queda vacío.) La URL del QR sí lleva el token
-            // porque el teléfono lo necesita para emparejar (excepción QA-04:
+            // porque el teléfono lo necesita para emparejar (excepción
             // eliminarlo exige un intercambio por código en el backend).
             if (link) link.href = url.toString();
             const usbButton = document.getElementById('ucsOpenUsb');

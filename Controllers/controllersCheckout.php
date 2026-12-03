@@ -43,7 +43,7 @@ class ControllerCheckout{
             exit();
         }
 
-        // QA-81: $direccionSeleccionada es la primera fila de
+        // $direccionSeleccionada es la primera fila de
         // $direcciones: getDireccionPrincipal() ejecuta la MISMA consulta
         // (mismo WHERE id_usuario/activo=1 y mismo ORDER BY
         // es_principal DESC, id_direccion DESC) con LIMIT 1, asi que
@@ -73,9 +73,9 @@ class ControllerCheckout{
         $total = $subtotal + $costoEnvio;
         $csrf_token = $this->generarCsrfToken();
 
-        // QA-17: clave pública de MercadoPago para tokenizar la tarjeta en
+        // clave pública de MercadoPago para tokenizar la tarjeta en
         // el cliente (nunca se envían PAN/CVV al servidor propio).
-        // RONDA 28 (QA-160) / RONDA 29 (QA-163): solo se pasa el modo
+        // / solo se pasa el modo
         // sandbox para el distintivo de pruebas. El aviso de claves NO va
         // en el checkout (es la vista del cliente): se muestra en el panel
         // del administrador (dashboard_ganancias).
@@ -89,7 +89,7 @@ class ControllerCheckout{
             $mpPublicKey = '';
         }
 
-        // RONDA 34 (QA-172): documento del cliente para tokenizar la
+        // documento del cliente para tokenizar la
         // tarjeta. MercadoPago valida los estados de la tarjeta (APRO,
         // OTHE, etc.) segun el titular y exige el documento de identidad
         // al tokenizar en Peru; sin el documento, createCardToken rechaza

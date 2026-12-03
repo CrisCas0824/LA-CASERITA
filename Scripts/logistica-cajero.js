@@ -7,7 +7,7 @@
     var rows = Array.prototype.slice.call(table.querySelectorAll('.cl-order-row'));
     var search = document.getElementById('clSearch');
     var typeFilter = document.getElementById('clTypeFilter');
-    // RONDA 78: desplegable de estado (nuevo). Toma el mismo filtro
+    // desplegable de estado (nuevo). Toma el mismo filtro
     // rapido que las tarjetas: pendiente, en_preparacion, listo_envio,
     // en_ruta, entregado o 'total' para todos.
     var stateFilter = document.getElementById('clStateFilter');
@@ -39,7 +39,7 @@
     var states = {
         pendiente: { value: 'Pendiente', label: 'Pendiente' },
         en_preparacion: { value: 'En Preparacion', label: 'En Preparación' },
-        // QA-205: 'Listo para Envio' (delivery) — antes no estaba y el cajero no lo veia en el modal.
+        // 'Listo para Envio' (delivery) — antes no estaba y el cajero no lo veia en el modal.
         listo_envio: { value: 'Listo para Envio', label: 'Listo para Envío' },
         en_camino: { value: 'En Camino', label: 'En Ruta' },
         listo_recojo: { value: 'Listo para Recojo', label: 'Listo para Recojo' },

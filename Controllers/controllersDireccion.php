@@ -77,7 +77,7 @@ class ControllerDireccion
         }
     }
 
-    // RONDA 25 (QA-140): sin departamento/provincia (valores fijos
+    // sin departamento/provincia (valores fijos
     // Lambayeque/Chiclayo que nadie pide: la tienda solo reparte ahi).
     // El número es obligatorio igual que en el checkout.
     private function validarDatosDireccion($distrito, $calle, $numero = '') {
@@ -102,7 +102,7 @@ class ControllerDireccion
         return $errores;
     }
 
-    // Ronda 3: si el hidden id_distrito viene vacío (o desactualizado),
+    // si el hidden id_distrito viene vacío (o desactualizado),
     // se resuelve por el nombre del distrito elegido, igual que hace
     // controllersPedido.php. Sin id_distrito el checkout no puede calcular
     // el costo de delivery (LEFT JOIN distrito_delivery).
@@ -142,7 +142,7 @@ class ControllerDireccion
     private function responderResultado($ok, $mensajeExito, $mensajeError, $idUsuario, $idDireccion = null) {
         if (AjaxHelper::isAjax()) {
             if ($ok) {
-                // QA-55: el modal del checkout lee data.id_direccion para fijar
+                // el modal del checkout lee data.id_direccion para fijar
                 // el hidden checkoutDireccionId sin salir del checkout.
                 $datos = [
                     'direcciones' =>
@@ -179,12 +179,12 @@ class ControllerDireccion
         $this->validarCsrf();
 
         $idUsuario = (int)$_SESSION['usuario_id'];
-        // RONDA 25 (QA-140): el formulario ya no pide departamento ni
+        // el formulario ya no pide departamento ni
         // provincia (la tienda solo reparte en Chiclayo, Lambayeque).
         $distrito = trim($_POST['distrito'] ?? '');
         $calle = trim($_POST['calle'] ?? '');
         $referencia = trim($_POST['referencia'] ?? '');
-        // QA-55: antes se ignoraban y la dirección se guardaba sin número,
+        // antes se ignoraban y la dirección se guardaba sin número,
         // lote ni distrito (se perdían datos del modal del checkout).
         $numero = trim($_POST['numero'] ?? '');
         $loteManzana = trim($_POST['lote_manzana'] ?? '');
@@ -215,7 +215,7 @@ class ControllerDireccion
             $esPrincipal = 1;
         }
 
-        // QA-55: crearDireccionCompleta guarda también numero, lote e
+        // crearDireccionCompleta guarda también numero, lote e
         // id_distrito y devuelve el id creado (o false), igual que el
         // crearDireccion que usaba antes este controlador.
         $idNuevaDireccion = $this->direccionModel
@@ -285,7 +285,7 @@ class ControllerDireccion
             exit();
         }
 
-        // RONDA 25 (QA-140): sin departamento/provincia (ver crear).
+        // sin departamento/provincia (ver crear).
         $distrito =
             trim($_POST['distrito'] ?? '');
 
@@ -295,7 +295,7 @@ class ControllerDireccion
         $referencia =
             trim($_POST['referencia'] ?? '');
 
-        // Ronda 3: la edición usa el mismo formulario que la creación, así
+        // la edición usa el mismo formulario que la creación, así
         // que también lee número, lote e id_distrito (antes se ignoraban y
         // la edición no podía cambiar el distrito ni el costo de delivery).
         $numero =

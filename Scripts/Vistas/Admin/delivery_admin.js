@@ -1,14 +1,13 @@
-// QA-38: lógica extraída de Views/Admin/delivery_admin.php (antes inline).
+// lógica extraída de Views/Admin/delivery_admin.php (antes inline).
 // La configuración del servidor llega por data-* en #delivConfigData, sin
-// scripts inline, para que la navegación SPA no necesite window.eval (QA-19).
-// QA-15: los campos se escapan con escDelivTicket() antes de interpolarlos
+// scripts inline, para que la navegación SPA no necesite window.eval ( ).
+// los campos se escapan con escDelivTicket() antes de interpolarlos
 // en innerHTML; los datos embebidos usan JSON_HEX_* en el data-attribute.
 (function() {
     const cfgEl = document.getElementById('delivConfigData');
     let listaEnvios = [];
     try { listaEnvios = JSON.parse((cfgEl && cfgEl.dataset.envios) || '[]'); } catch (e) { listaEnvios = []; }
     let filtroEstado = (cfgEl && cfgEl.dataset.filtro) || '';
-
 
     let busquedaTexto = '';
     let paginaActual = 1;
@@ -116,7 +115,7 @@
         let recojo = 0;
         let pend = 0;
         let enPrep = 0;
-        // RONDA 42 (QA-186): pedidos listos para envio.
+        // pedidos listos para envio.
         let listos = 0;
         let enRuta = 0;
         let entr = 0;
@@ -181,7 +180,7 @@
         else if (est === 'sin_repartidor') document.getElementById('cardDelivSinRepartidor')?.classList.add('active-card');
         else if (est === 'Pendiente') document.getElementById('cardDelivPend')?.classList.add('active-card');
         else if (est === 'En Preparacion' || est === 'En Preparación') document.getElementById('cardDelivPrep')?.classList.add('active-card');
-        // RONDA 42 (QA-186).
+
         else if (est === 'Listo para Envio') document.getElementById('cardDelivListos')?.classList.add('active-card');
         else if (est === 'En Ruta') document.getElementById('cardDelivRuta')?.classList.add('active-card');
         else if (est === 'recojo') document.getElementById('cardDelivRecojo')?.classList.add('active-card');
@@ -226,7 +225,7 @@
         const e = String(estado || '').toLowerCase().trim();
         if (e === 'pendiente') return 1;
         if (e === 'en preparacion' || e === 'en preparación') return 2;
-        // RONDA 42 (QA-186): el pedido listo va antes de salir a ruta.
+        // el pedido listo va antes de salir a ruta.
         if (e === 'listo para envio' || e === 'listo para envío') return 3;
         if (e === 'en ruta' || e === 'en camino' || e === 'listo para recojo') return 4;
         if (e === 'fallido' || e === 'cancelado') return 5;
@@ -322,7 +321,7 @@
                     ? `${Math.floor(minutos / 60)}h ${minutos % 60}m`
                     : `${minutos}m`;
 
-                // RONDA 42 (QA-187): la fila del pedido listo lleva el mismo
+                // la fila del pedido listo lleva el mismo
                 // diseno rojo que la fila demorada (fondo rosa + barra roja).
                 const listoEnvio = (est === 'Listo para Envio');
                 return `
@@ -462,7 +461,7 @@
 
         const numPadded = String(p.id_pedido || 0).padStart(5, '0');
         const codigoDoc = p.codigo_pedido ? escDelivTicket(p.codigo_pedido) : ('B001-' + String(p.id_pedido || 0).padStart(6, '0'));
-        // RONDA 88: el cliente es quien compra, no quien cobra. En POS la cuenta
+        // el cliente es quien compra, no quien cobra. En POS la cuenta
         // es la del cajero ("Cajero 1") y salia como cliente; el cliente real es
         // el nombre del pedido. En web el cliente es el titular de la cuenta.
         const clienteNombre = String(p.canal || '').toLowerCase() === 'pos'
@@ -520,7 +519,7 @@
         setTxt('lblDelivTicketMetodo', (p.metodo_pago || env.metodo_pago || 'EFECTIVO').toUpperCase());
         setTxt('lblDelivTicketEstado', (env.estado_delivery || p.estado || 'PENDIENTE').toUpperCase());
 
-        // RONDA 86: repartidor asignado y cobro por el delivery. Solo se
+        // repartidor asignado y cobro por el delivery. Solo se
         // muestran si el pedido es delivery: en recojo no hay repartidor
         // ni cobro de delivery. El nombre viene del pedido (detalle_pedido_
         // admin) y si no, del envio de la lista.
@@ -818,7 +817,7 @@
                 formData.append('id_envio', idEnvio);
                 formData.append('id_repartidor', idRepartidor);
                 formData.append('is_ajax', '1');
-                // QA-08: token CSRF (el form lleva Csrf::field()).
+                // token CSRF (el form lleva Csrf::field()).
                 const tokenAsignar = document.querySelector('#formAsignarRepartidor input[name="csrf_token"]');
                 formData.append('csrf_token', tokenAsignar ? tokenAsignar.value : '');
 
@@ -893,7 +892,7 @@
             '¿Confirmar cambio de estado?',
             'El estado del pedido cambiará a: ' + nuevoEstado + '.' + (esCancelacion ? '<br>Motivo: ' + notas : ''),
             function() {
-                // QA-209: actualizacion optimista — la tabla se actualiza AL
+                // actualizacion optimista — la tabla se actualiza AL
                 // INSTANTE, sin esperar al servidor (que tarda por el aviso por
                 // correo). Si el servidor responde error, se revierte al estado
                 // anterior.
@@ -919,7 +918,7 @@
                 formData.append('nuevo_estado', nuevoEstado);
                 formData.append('notas', notas);
                 formData.append('is_ajax', '1');
-                // QA-08: token CSRF (el form lleva Csrf::field()).
+                // token CSRF (el form lleva Csrf::field()).
                 const tokenEstado = document.querySelector('#formActualizarEstado input[name="csrf_token"]');
                 formData.append('csrf_token', tokenEstado ? tokenEstado.value : '');
 
@@ -952,10 +951,10 @@
         );
     };
 
-    // QA-15: el botón "Cambiar estado" ya no incrusta el objeto con
+    // el botón "Cambiar estado" ya no incrusta el objeto con
     // JSON.stringify dentro de onclick (rompible con comillas). Se resuelve
     // el envío desde listaEnvios en el listener delegado.
-    // RONDA 39 (QA-183): el listener buscaba [data-deliv-estado], un
+    // el listener buscaba [data-deliv-estado], un
     // atributo que el botón NO tiene (tiene data-deliv-envio): el clic no
     // hacia nada y el modal nunca se abría. Ahora se busca por
     // data-deliv-pedido (único por pedido; el id_envio es 0 en todos los
@@ -971,7 +970,7 @@
     // Render inicial
     renderizarTabla();
 
-    // QA-203 (actualizacion automatica): cada 30 s se piden los envios frescos
+    // cada 30 s se piden los envios frescos
     // al servidor y se vuelve a dibujar la tabla y los contadores, sin recargar
     // la pagina. Solo actualiza si la pestana esta visible, si no hay ningun
     // modal abierto (para no interrumpir al usuario mientras trabaja) y si la
@@ -980,7 +979,7 @@
     // peticion falla, se conserva lo que se ve y se reintenta en el siguiente
     // ciclo. El intervalo anterior se limpia porque el SPA vuelve a ejecutar
     // este archivo cada vez que se entra a la vista.
-    // RONDA 87: 'todos' es el centinela de la vista ("Todos los Estados"),
+    // 'todos' es el centinela de la vista ("Todos los Estados"),
     // no un estado real; no se envia como filtro al servidor (antes la
     // actualizacion automatica pedia ?estado=todos y la tabla se vaciaba).
     let filtroServidorDeliv = (cfgEl && cfgEl.dataset.filtro) || '';

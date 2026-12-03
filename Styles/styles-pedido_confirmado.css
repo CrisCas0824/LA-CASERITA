@@ -59,11 +59,13 @@ body {
   margin: 10px auto 40px;
 }
 
-/* ════════════════════════════════════
-   RONDA 17 (QA-118): TICKET DIGITAL
+/*
+════════════════════════════════════
+   TICKET DIGITAL
    La confirmación es un ticket: cabecera con el número de pedido,
    línea de corte perforada, datos, productos, totales y pie.
-════════════════════════════════════ */
+════════════════════════════════════
+*/
 .ticket {
   background: var(--card-bg);
   border: 1px solid var(--border);
@@ -322,9 +324,11 @@ body {
 }
 
 /* Resumen Financiero */
-/* RONDA 19 (QA-126): los totales ocupan TODO el ancho del ticket, no van
+/*
+los totales ocupan TODO el ancho del ticket, no van
    en una esquina (antes tenian max-width 320px y quedaban a la derecha).
-   Hace: estirar el bloque de totales a todo el ancho. */
+   Hace: estirar el bloque de totales a todo el ancho.
+*/
 .summary-block {
   margin-top: 18px;
   background-color: var(--bg-page);

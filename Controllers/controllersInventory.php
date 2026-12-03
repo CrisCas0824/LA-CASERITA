@@ -57,7 +57,7 @@ class ControllerInventario {
     public function reponerStock() {
         $this->validarAdmin();
 
-        // QA-08: antes solo se exigia POST; ahora tambien token CSRF.
+        // antes solo se exigia POST; ahora tambien token CSRF.
         Csrf::requirePostAndToken('inventario');
 
         $id_producto = filter_input(INPUT_POST, 'id_producto', FILTER_VALIDATE_INT);

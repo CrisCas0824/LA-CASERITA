@@ -1,5 +1,5 @@
 <?php
-// Ronda 27 (QA-157): pagina de Preferencias de Cookies.
+// pagina de Preferencias de Cookies.
 // Las mismas 3 categorias del modal de cookies (home_usuario.php):
 // tecnicas (siempre activas), preferencias y analiticas. Se guarda en el
 // mismo localStorage ('lacaserita_cookie_consent_v1') y en las mismas
@@ -101,7 +101,7 @@ $rutaInicio = $esAdmin ? 'index.php?action=home_admin' : 'index.php?action=home_
     <script src="Scripts/carrito.js?v=90" defer></script>
     <script>
         // Sidebar móvil jQuery (mismo patrón que detalle_producto.php y terminos_condiciones.php)
-        // RONDA 16 (QA-105): al abrir el menu se bloquea el scroll del fondo
+        // al abrir el menu se bloquea el scroll del fondo
         // (<body> y <html>); antes no se bloqueaba y la pagina se movia.
         $(document).on('click', '#openSidebar', function () {
             $('#mobileSidebar, #sidebarOverlay').addClass('active open');
@@ -114,7 +114,7 @@ $rutaInicio = $esAdmin ? 'index.php?action=home_admin' : 'index.php?action=home_
             $('html').css('overflow', '');
         });
 
-        // RONDA 27 (QA-157): preferencias de cookies en pagina. Misma clave de
+        // preferencias de cookies en pagina. Misma clave de
         // localStorage y mismas cookies que el banner y el modal de home
         // (home_usuario.php), para que la eleccion quede sincronizada.
         (function () {

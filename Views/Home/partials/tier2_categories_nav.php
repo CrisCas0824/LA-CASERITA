@@ -110,7 +110,7 @@ if ($actionActual === 'detalle_producto' && isset($producto)) {
     }
 }
 
-// RONDA 15 (QA-104): si el momento sigue sin resolverse (la lista viene
+// si el momento sigue sin resolverse (la lista viene
 // vacía o su primer producto no trae id_momento), se busca en el mapa del
 // menú por los ids/nombre de la URL, para que el encabezado quede activo.
 if (empty($idMomentoActual) && ($actionActual === 'ver_categoria' || $actionReal === 'detalle_producto')) {
@@ -127,7 +127,7 @@ if (!$esOfertasActual && ($actionActual === 'ver_categoria' || $actionReal === '
     } elseif (isset($producto) && !empty($producto['id_momento'])) {
         $activeMomentoId = (int)$producto['id_momento'];
     } elseif (!empty($product_bd)) {
-        // RONDA 15 (QA-104): no vale solo el primer producto (puede no
+        // no vale solo el primer producto (puede no
         // traer id_momento): se toma el primero de la lista que sí lo trae.
         foreach ($product_bd as $pp) {
             if (!empty($pp['id_momento'])) {

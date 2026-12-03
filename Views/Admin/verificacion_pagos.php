@@ -103,9 +103,6 @@ foreach ($verificaciones as $v) {
 </div>
 
 <main class="main-content container-admin admin-fullwidth" style="padding-top: 25px; padding-bottom: 50px;">
-    
-
-
 
     <!-- TARJETAS DE ESTADÍSTICAS -->
     <div class="verif-stats-grid">
@@ -165,8 +162,8 @@ foreach ($verificaciones as $v) {
     </div>
 </main>
 
-<!-- RONDA 25 (QA-137): lightbox del voucher eliminado con la columna
-     captura_voucher (nada lo llamaba: la tabla muestra codigo + celular). -->
+<!-- lightbox del voucher eliminado con la columna
+captura_voucher (nada lo llamaba: la tabla muestra codigo + celular). -->
 <!-- Modal Rechazo -->
 <div id="modalRechazo" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99999; justify-content: center; align-items: center; padding: 20px;">
     <div style="background: #ffffff; border-radius: 16px; width: 100%; max-width: 460px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.15);">
@@ -190,7 +187,7 @@ foreach ($verificaciones as $v) {
 
 <script>
     let listaVerificaciones = <?= json_encode($verificaciones, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE); ?>;
-    // QA-08: token CSRF para aprobar/rechazar (los endpoints lo exigen).
+    // token CSRF para aprobar/rechazar (los endpoints lo exigen).
     const CSRF_TOKEN_VERIF = "<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8') ?>";
     let filtroEstado = '<?= $filtro; ?>';
     let busquedaTexto = '';
@@ -346,7 +343,6 @@ foreach ($verificaciones as $v) {
             false
         );
     };
-
 
     // ACCIÓN RECHAZAR PAGO (CON MODAL DE CONFIRMACIÓN Y NOTIFICACIÓN ARRIBA)
     window.enviarRechazoAjax = function(e) {

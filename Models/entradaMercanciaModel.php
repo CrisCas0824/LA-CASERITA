@@ -87,7 +87,7 @@ class EntradaMercanciaModel {
             $this->conn->beginTransaction();
 
             // Producto nuevo al vuelo (solo flujo de compra)
-            // RONDA 74: stock minimo del producto nuevo (5 por defecto).
+            // stock minimo del producto nuevo (5 por defecto).
             // Se define aqui (fuera del if) porque el INSERT de inventario
             // de abajo tambien lo usa y corre para productos existentes.
             $stockMinimoNuevo = isset($datosNuevoProd['stock_minimo']) ? (float)$datosNuevoProd['stock_minimo'] : 5;
@@ -102,18 +102,18 @@ class EntradaMercanciaModel {
                 $codBarras = !empty($datosNuevoProd['codigo_barras']) ? trim($datosNuevoProd['codigo_barras']) : null;
                 $precioVenta = $precioSugerido !== null ? $precioSugerido : round($costoUnit * 1.30, 2);
                 $idCat = !empty($datosNuevoProd['id_categoria']) ? (int)$datosNuevoProd['id_categoria'] : 1;
-                // RONDA 25 (QA-145): el grupo ya no se guarda en producto
+                // el grupo ya no se guarda en producto
                 // (sale de categoria.id_grupo por el JOIN); antes el
                 // producto quedaba con id_grupo NULL e invisible en las
                 // pestanas de la tienda.
-                // RONDA 69: imagenes del producto nuevo. Si la compra trae
+                // imagenes del producto nuevo. Si la compra trae
                 // imagenes subidas se guardan (principal + galeria); si no,
                 // queda la imagen por defecto como antes.
                 $imgProd = !empty($datosNuevoProd['imagen']) ? trim($datosNuevoProd['imagen']) : 'Images/productos/default.png';
                 $imgProd2 = !empty($datosNuevoProd['imagen_2']) ? trim($datosNuevoProd['imagen_2']) : null;
                 $imgProd3 = !empty($datosNuevoProd['imagen_3']) ? trim($datosNuevoProd['imagen_3']) : null;
                 $imgProd4 = !empty($datosNuevoProd['imagen_4']) ? trim($datosNuevoProd['imagen_4']) : null;
-                // RONDA 74: la unidad de medida y el stock minimo vienen
+                // la unidad de medida y el stock minimo vienen
                 // del formulario (igual que en el modal Registrar Nuevo
                 // Producto). Antes quedaban fijos en UND y 5.
                 $unidadMedidaNuevo = !empty($datosNuevoProd['unidad_medida']) ? trim($datosNuevoProd['unidad_medida']) : 'UND';
@@ -158,7 +158,7 @@ class EntradaMercanciaModel {
 
             $nombreProd = $prod['titulo'];
 
-            // RONDA 25 (QA-147): el nombre del proveedor sale de la tabla
+            // el nombre del proveedor sale de la tabla
             // proveedor por la FK; sin proveedor registrado es
             // 'Proveedor Ocasional' (el texto libre ya no se guarda).
             $nombreProveedor = 'Proveedor Ocasional';
@@ -277,7 +277,7 @@ class EntradaMercanciaModel {
 
             $this->conn->commit();
 
-            // RONDA 82 (auditoria, QA-202): una compra/reposicion cambia el
+            // una compra/reposicion cambia el
             // stock y a veces el precio del producto, asi que la cache del
             // catalogo queda vieja. Antes no se invalidaba aqui y la tienda
             // podia mostrar el stock anterior hasta que caducara la cache.

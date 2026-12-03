@@ -13,10 +13,10 @@ if (is_file(__DIR__ . '/../../Config/apis.php')) {
 $authGoogleClientId = $authApisConfig['google']['client_id'] ?? '';
 ?>
 
-<!-- Estilos del Modal de Autenticación — Ronda 8 (QA-80): ?v=8 para que el
-     navegador no sirva el CSS viejo en caché (misma versión ?v=8 en todas
-     las páginas de acceso, para que la X del login y la de Recuperar no
-     puedan divergir por caché). -->
+<!-- Estilos del Modal de Autenticación — ?v=8 para que el
+navegador no sirva el CSS viejo en caché (misma versión ?v=8 en todas
+las páginas de acceso, para que la X del login y la de Recuperar no
+puedan divergir por caché). -->
 <link rel="stylesheet" href="Styles/styles-auth-modal.css?v=90">
 <!-- Google Identity Services SDK -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -24,9 +24,9 @@ $authGoogleClientId = $authApisConfig['google']['client_id'] ?? '';
 <!-- Modal de Autenticación Unificado (Estilo Amaranto) -->
 <div class="auth-modal-overlay" id="authModal" onclick="cerrarModalAuth(event)">
     <div class="auth-container-redesign" onclick="event.stopPropagation()">
-        <!-- Botón cerrar modal — Ronda 8 (QA-80): el × va en
-             <span class="x-glyph">; en hover solo gira el glifo, el círculo
-             queda quieto (Styles/global.css, regla compartida). -->
+        <!-- Botón cerrar modal — el × va en
+<span class="x-glyph">; en hover solo gira el glifo, el círculo
+queda quieto (Styles/global.css, regla compartida). -->
         <button type="button" class="btn-close-cart" id="closeAuthModal" onclick="cerrarModalAuth();" title="Cerrar" aria-label="Cerrar" style="position: absolute; top: 16px; right: 16px; z-index: 50;"><span class="x-glyph" aria-hidden="true">&times;</span></button>
 
         <!-- Columna Izquierda: Panel de Marca "La Caserita" (Estilo Teal Caserita) -->
@@ -174,10 +174,10 @@ $authGoogleClientId = $authApisConfig['google']['client_id'] ?? '';
                     </div>
 
                     <div class="auth-input-wrapper" style="margin-bottom: 4px;">
-                        <!-- RONDA 83: el icono de confirmar ahora refleja si coincide
-                             con la contrasena (gris si esta vacio, verde si coincide,
-                             rojo con X si no). Antes era un check verde fijo y parecia
-                             valido aunque no coincidieran. -->
+                        <!-- el icono de confirmar ahora refleja si coincide
+con la contrasena (gris si esta vacio, verde si coincide,
+rojo con X si no). Antes era un check verde fijo y parecia
+valido aunque no coincidieran. -->
                         <span class="auth-input-icon" id="modalConfirmIcon">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                         </span>
@@ -226,8 +226,7 @@ $authGoogleClientId = $authApisConfig['google']['client_id'] ?? '';
     </div>
 </div>
 
-<!-- Ronda 7 (QA-79): ?v=8, igual que el CSS de arriba. Ronda 8 (QA-80):
-     ?v=8 en cada hoja y script (el JS no cambia en esta ronda, pero la
-     versión sube con todo lo demás para que no quede CSS viejo en caché). -->
+<!-- ?v=8, igual que el CSS de arriba. ?v=8 en cada hoja y script (el JS no cambia en esta ronda, pero la
+versión sube con todo lo demás para que no quede CSS viejo en caché). -->
 <script src="Scripts/Vistas/Login/auth_modal.js?v=90"></script>
 

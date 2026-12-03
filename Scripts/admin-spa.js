@@ -64,7 +64,7 @@ const SPA = {
         mi_perfil_admin: 'Mi perfil'
     },
 
-    // RONDA 38 (QA-177): numero de secuencia de navegacion. Si el usuario
+    // numero de secuencia de navegacion. Si el usuario
     // hace clic rapido, varias peticiones AJAX quedan en vuelo; solo la
     // respuesta de la navegacion mas reciente se aplica, las viejas se
     // descartan para que no pisen la vista nueva con contenido viejo.
@@ -136,10 +136,10 @@ const SPA = {
 
         switch (jqXHR.status) {
             case 401:
-                // RONDA 39 (QA-178): sesion expirada por inactividad (30 min,
-                // QA-14): modal con boton de confirmacion en vez del toast con
+                // sesion expirada por inactividad (30 min,
+                // ): modal con boton de confirmacion en vez del toast con
                 // redireccion automatica. Sin X: hay que confirmar para ir al
-                // login (igual que el modal de error del checkout, QA-110).
+                // login (igual que el modal de error del checkout, ).
                 SPA.showSessionExpiredModal();
                 return;
             case 403:
@@ -163,12 +163,12 @@ const SPA = {
         SPA.toast('error', 'Error', msg);
     },
 
-    // RONDA 39 (QA-178): modal "Tu sesion expiro" (inactividad 30 min).
+    // modal "Tu sesion expiro" (inactividad 30 min).
     // Se muestra cuando una llamada AJAX devuelve 401 (la sesion ya no
     // existe en el servidor). Un solo boton: "Confirmar", que lleva al
     // login. Sin X y sin redireccion automatica: el usuario confirma cuando
     // esta listo. Se crea una sola vez aunque lleguen varios 401 seguidos.
-    // RONDA 40: el boton decia "Iniciar sesion"; ahora dice "Confirmar".
+    // el boton decia "Iniciar sesion"; ahora dice "Confirmar".
     showSessionExpiredModal: function() {
         if (document.getElementById('spa-session-modal')) return;
         const overlay = document.createElement('div');
@@ -313,7 +313,7 @@ const SPA = {
             // No marcar el enlace como activo aqui: loadModule lo marca solo
             // cuando el modulo carga bien, y lo restaura si la carga falla.
             // Marcarlo antes dejaba el sidebar en el modulo nuevo con el
-            // titulo y el contenido del modulo anterior (captura Ronda 3).
+            // titulo y el contenido del modulo anterior (captura ).
             SPA.loadModule(url, true);
         });
     },
@@ -351,7 +351,7 @@ const SPA = {
             }
         });
 
-        // QA-197 (resto): la version de los CSS que inyecta el SPA se lee de la
+        // la version de los CSS que inyecta el SPA se lee de la
         // propia etiqueta <script> de admin-spa.js (?v=NN), para que siempre sea
         // la de la ronda actual. Antes era fija (?v=20261021-1) y el navegador
         // servia el CSS viejo en cache al navegar por el SPA: la linea roja de
@@ -376,7 +376,7 @@ const SPA = {
                 const link = document.createElement('link');
                 link.rel = 'stylesheet';
                 link.setAttribute('data-admin-view-style', '1');
-                // QA-41: SRI del CSS de Font Awesome inyectado por el SPA.
+                // SRI del CSS de Font Awesome inyectado por el SPA.
                 if (stylesheet.indexOf('font-awesome/6.4.0/css/all.min.css') !== -1) {
                     link.integrity = 'sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0';
                     link.crossOrigin = 'anonymous';
@@ -391,10 +391,10 @@ const SPA = {
         }));
     },
 
-    // QA-19: scripts de una vista (lista blanca) y detección de JS inline.
+    // scripts de una vista (lista blanca) y detección de JS inline.
     // Un <script> inline no vacío en el fragmento -> carga completa de la
     // página (sin ejecutar nada), hasta que esa vista se extraiga a
-    // Scripts/Vistas/* (QA-38). Nunca window.eval ni $.parseHTML(..., true).
+    // Scripts/Vistas/* ( ). Nunca window.eval ni $.parseHTML(..., true).
     collectInlineScripts: function(html) {
         const found = [];
         const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
@@ -423,7 +423,7 @@ const SPA = {
         if (!src || src.indexOf('..') !== -1) return false;
         if (/^(https?:)?\/\//i.test(src)) return false;
         if (src.indexOf('admin-spa.js') !== -1 || src.indexOf('jquery') !== -1 || src.indexOf('pagination.js') !== -1) return false;
-        // RONDA 72: el src trae ?v=NN (version de la ronda) y la lista
+        // el src trae ?v=NN (version de la ronda) y la lista
         // compara el nombre sin version. Antes 'Scripts/users-admin.js?v=71'
         // no coincidia con 'Scripts/users-admin.js' y el script no se
         // cargaba al navegar por el SPA: el boton Crear Usuario no hacia
@@ -468,9 +468,9 @@ const SPA = {
         const requestedAction = new URL(url, window.location.href).searchParams.get('action');
         // Accion visible antes de navegar: para restaurarla si la carga falla.
         const previousAction = new URL(window.location.href).searchParams.get('action');
-        // RONDA 38 (QA-177): secuencia de esta navegacion.
+        // secuencia de esta navegacion.
         const navSeq = ++SPA._navSeq;
-        // RONDA 38 (QA-177): NO cambiar los estilos aqui. ensureModuleStyles
+        // NO cambiar los estilos aqui. ensureModuleStyles
         // quitaba la hoja de la vista anterior mientras su contenido seguia
         // visible (el fade-out es de 0.12s), asi que la vista vieja quedaba
         // sin estilos y se veia rota/solapada con la nueva. El cambio de
@@ -483,14 +483,14 @@ const SPA = {
             cache: false
         })
             .done(function(htmlFragment) {
-                // RONDA 38 (QA-177): si esta respuesta ya no es la navegacion
+                // si esta respuesta ya no es la navegacion
                 // mas reciente (el usuario hizo clic en otra vista mientras
                 // esta cargaba), se descarta: no pisa la vista nueva.
                 if (navSeq !== SPA._navSeq) return;
-                // QA-19: si el fragmento trae JS inline, carga completa.
+                // si el fragmento trae JS inline, carga completa.
                 // Ejecutarlo con eval sería XSS; no ejecutarlo rompería la
                 // vista. La carga completa conserva el comportamiento exacto
-                // (mismo HTML, misma URL) hasta su extracción (QA-38).
+                // (mismo HTML, misma URL) hasta su extracción ( ).
                 if (SPA.collectInlineScripts(htmlFragment).length > 0) {
                     // Restaurar el contenido visible antes de la recarga
                     // completa: si la navegacion tarda, no queda el area en
@@ -502,7 +502,7 @@ const SPA = {
 
                 // Parse SIN scripts (keepScripts=false) y SIN inyectar
                 // <style>: los estilos de vista solo entran vía
-                // ensureModuleStyles() (QA-19/QA-38).
+                // ensureModuleStyles() ( / ).
                 const $doc = $('<div>').append($.parseHTML(htmlFragment, document, false));
 
                 let $extracted = $doc.find('#admin-container');
@@ -542,7 +542,7 @@ const SPA = {
                 }
                 $container.find('link[rel="stylesheet"]').remove();
 
-                // RONDA 38 (QA-177): el cambio de estilos se hace AHORA, con
+                // el cambio de estilos se hace AHORA, con
                 // el contenido viejo ya fuera del DOM y el nuevo todavia
                 // invisible: nunca se ve contenido sin estilos. Antes se
                 // hacia al inicio de loadModule y la vista anterior quedaba
@@ -562,7 +562,7 @@ const SPA = {
                 }
             })
             .fail(function() {
-                // RONDA 38 (QA-177): si ya hay una navegacion mas reciente en
+                // si ya hay una navegacion mas reciente en
                 // vuelo, no restaurar la vista anterior (la nueva la va a
                 // reemplazar); solo se restaura si esta era la ultima.
                 if (navSeq !== SPA._navSeq) return;

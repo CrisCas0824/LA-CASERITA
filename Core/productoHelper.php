@@ -1,6 +1,7 @@
 <?php
-/**
- * ProductoHelper — lógica compartida de presentación de productos (Ronda 4).
+/*
+*
+ * ProductoHelper — lógica compartida de presentación de productos ( ).
  *
  * La vista de productos del admin (Views/Inventario/inventario.php, acción
  * productos_admin/inventario) y la del cajero (Views/Cajero/productos.php,
@@ -28,7 +29,7 @@
  *
  * No expone precio_costo ni ningún dato sensible: solo formatea lo que la
  * consulta ya devuelve.
- */
+*/
 class ProductoHelper {
 
     /** Nombre a mostrar: nombre, y titulo solo como respaldo. */

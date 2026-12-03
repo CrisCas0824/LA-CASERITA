@@ -1,5 +1,5 @@
 // Scripts/Vistas/Admin/carrusel_admin.js
-// QA-204: extraido del <script> inline de Views/Admin/carrusel_admin.php.
+// extraido del <script> inline de Views/Admin/carrusel_admin.php.
 // El codigo es el mismo; solo los datos (DESTINOS y listaBanners) ahora llegan
 // por data-* del elemento #carruselConfigData (sin JS inline), para que el SPA
 // cargue la vista sin recargar la pagina completa. Se envuelve en un IIFE:
@@ -12,7 +12,7 @@
 // y demas acciones del carrusel, y renderiza la rejilla al cargar.
 (function() {
 // DICCIONARIO DE DESTINOS
-    // QA-204: los datos llegan por data-* del elemento #carruselConfigData
+    // los datos llegan por data-* del elemento #carruselConfigData
     // (sin JS inline, para que el SPA cargue la vista sin recargar).
     const cfgCarrusel = document.getElementById('carruselConfigData');
     const DESTINOS = cfgCarrusel ? JSON.parse(cfgCarrusel.dataset.destinos || '{}') : {};
@@ -205,7 +205,7 @@
     window.modalCargarArchivo = function(input) {
         if (input.files && input.files[0]) {
             const file = input.files[0];
-            // QA-09: validación cliente (el backend valida el MIME real con
+            // validación cliente (el backend valida el MIME real con
             // finfo y el tamaño máx. 3 MB; aquí solo se evita subir lo que
             // seguro se rechazará). accept ya limita a JPG/PNG/WebP.
             const tiposPermitidos = ['image/jpeg', 'image/png', 'image/webp'];
@@ -379,7 +379,7 @@
     window.ejecutarPersistenciaBanners = function(idxConArchivo, archivo = null, fueEliminado = false) {
         const formData = new FormData();
         formData.append('guardar_form_carrusel', '1');
-        // QA-08: token CSRF (el form principal lleva Csrf::field()).
+        // token CSRF (el form principal lleva Csrf::field()).
         const tokenCarrusel = document.querySelector('#formPrincipalCarrusel input[name="csrf_token"]');
         formData.append('csrf_token', tokenCarrusel ? tokenCarrusel.value : '');
 

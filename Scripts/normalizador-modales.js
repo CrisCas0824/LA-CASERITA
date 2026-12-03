@@ -21,10 +21,10 @@
         boton.classList.add('btn-close-universal');
     }
 
-    // QA-83: normalizar() ya NO borra botones "Cancelar".
+    // normalizar() ya NO borra botones "Cancelar".
     // Toma: raiz, el nodo DOM desde el que se buscan los botones de cierre.
     // Devuelve: nada; solo añade la clase btn-close-universal a las X existentes.
-    // Por qué: la regla de la Ronda 9 (QA-82) dice que en un modal con Cancelar
+    // Por qué: la regla de la dice que en un modal con Cancelar
     // la X sobra y el cierre ES el boton Cancelar; el bloque borrado hacía lo
     // contrario (borraba el Cancelar cuando el modal tenía X). Hoy ningún
     // Cancelar del v9 caía en ese caso, así que nada cambia en pantalla: esto

@@ -1,11 +1,8 @@
-# Entorno y secretos
 .env
 .env.wasmer
 .env.*
 !.env.example
-.vscode/
 
-# Respaldos y artefactos de agentes
 /backups/
 /.agents/
 /database/backups/
@@ -19,14 +16,9 @@
 !database/CERRAR_SESION_CAJA_10.sql
 !database/diagnostico_integridad.sql
 
-# Subidas de usuarios y comprobantes (QA-33): contienen datos de pago
-# (vouchers con codigo de operacion, QR de Yape). No se versionan; el QR de
-# Yape (uploads/qr/qr_yape.svg) se despliega a mano en el servidor.
-# Solo se conserva el marcador de estructura.
 /uploads/*
 !/uploads/.gitkeep
 
-# Temporales y correos de prueba
 /scratch/*
 !/scratch/.gitkeep
 *.log
@@ -36,11 +28,9 @@
 *.rar
 *.7z
 
-# Sistema
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
 
-# Cache del servidor (QA-202): archivos generados en cada carga, no se versionan.
 /cache/

@@ -1,7 +1,7 @@
 window.previewImgModal = function(input, imgId, labelId) {
             if (input.files && input.files[0]) {
                 const file = input.files[0];
-                // QA-47: validación cliente (el backend valida el MIME real
+                // validación cliente (el backend valida el MIME real
                 // con finfo y el tamaño máx. 3 MB; aquí solo se evita subir
                 // lo que seguro se rechazará). accept ya limita a JPG/PNG/WebP.
                 const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
@@ -127,7 +127,7 @@ window.previewImgModal = function(input, imgId, labelId) {
                 dd.classList.add('open');
                 dd.classList.remove('open-up');
                 input.setAttribute('aria-expanded', 'true');
-                // RONDA 67: el modal tiene scroll y recorta el desplegable cuando el
+                // el modal tiene scroll y recorta el desplegable cuando el
                 // campo queda abajo; si no cabe abajo, se abre hacia arriba.
                 var rect = input.getBoundingClientRect();
                 var alto = dd.offsetHeight || 220;
@@ -195,10 +195,12 @@ window.previewImgModal = function(input, imgId, labelId) {
             }
         });
 
-        /* RONDA 85: el modal Nuevo Producto abre limpio. Antes no se
+        /*
+el modal Nuevo Producto abre limpio. Antes no se
            reseteaba: si se habia marcado la oferta y se cerraba sin guardar,
            al reabrir quedaba marcada y el porcentaje podia quedar visible
-           con precios viejos. */
+           con precios viejos.
+*/
         window.abrirModalCrearProducto = function() {
             var form = document.getElementById('formNuevoProductoInventario');
             if (form) form.reset();
@@ -216,7 +218,7 @@ window.previewImgModal = function(input, imgId, labelId) {
             window.abrirModal('modalNuevoProducto');
         };
 
-        // QA-08: las mutaciones de producto van por POST con token CSRF
+        // las mutaciones de producto van por POST con token CSRF
         // (antes eran enlaces GET). Sin cabecera AJAX: el servidor pone el
         // flash y redirige; el fetch sigue la redireccion y recargamos.
         window.enviarMutacionInventario = function(action, datos) {
@@ -570,7 +572,6 @@ window.previewImgModal = function(input, imgId, labelId) {
                 } else if (ordenVal === 'mas_vendidos') {
                     filteredRows.sort((a, b) => parseInt(b.dataset.vendidos) - parseInt(a.dataset.vendidos));
                 }
-
 
                 const totalItems = filteredRows.length;
                 const totalPages = Math.ceil(totalItems / pageSizeInv) || 1;

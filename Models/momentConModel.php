@@ -11,7 +11,7 @@ class MomentConModel{
     }
 
     public function getMomento(){
-        // RONDA 46 (QA-202): cache del servidor (casi no cambian).
+        // cache del servidor (casi no cambian).
         $cached = Cache::get('cfg:momentos');
         if ($cached !== null) {
             return $cached;

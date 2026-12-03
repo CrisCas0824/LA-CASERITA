@@ -17,9 +17,9 @@ $adminInicial = strtoupper(substr($adminNombre, 0, 1));
 
 <aside class="admin-sidebar" id="adminSidebar">
     <!-- Header Móvil -->
-    <!-- RONDA 43 (QA-192): dice "La Caserita" en todos los roles (antes:
-         "Panel ERP (Admin)"). RONDA 44 (QA-199): el logo de La Caserita
-         (antes el icono de usuario). -->
+    <!-- dice "La Caserita" en todos los roles (antes:
+"Panel ERP (Admin)"). el logo de La Caserita
+(antes el icono de usuario). -->
     <div class="sidebar-header-mobile hide-on-desktop">
         <div class="sidebar-mobile-heading">
             <img src="Images/logo.png" alt="La Caserita" class="sidebar-mobile-brand-img">
@@ -130,9 +130,9 @@ $adminInicial = strtoupper(substr($adminNombre, 0, 1));
         </ul>
 </nav>
 
-    <!-- RONDA 43 (QA-194): boton para plegar el menu (solo iconos) o
-         desplegarlo (iconos + texto). Solo en escritorio; en movil el menu
-         es un cajon y en el POS se abre/cierra con la hamburguesa. -->
+    <!-- boton para plegar el menu (solo iconos) o
+desplegarlo (iconos + texto). Solo en escritorio; en movil el menu
+es un cajon y en el POS se abre/cierra con la hamburguesa. -->
     <button type="button" class="sidebar-collapse-btn" aria-label="Contraer menú" title="Contraer menú">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="11 17 6 12 11 7"></polyline><polyline points="18 17 13 12 18 7"></polyline></svg>
         <span>Contraer menú</span>

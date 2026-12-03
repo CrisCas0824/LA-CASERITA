@@ -104,7 +104,7 @@ html body.pos-body.role-staff .btn-close-universal:hover {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  /* RONDA 44 (QA-200): no deja que el texto se salga al animar el ancho. */
+  /* no deja que el texto se salga al animar el ancho. */
   overflow-x: hidden;
 }
 
@@ -113,7 +113,7 @@ html body.pos-body.role-staff .btn-close-universal:hover {
   display: none;
   min-height: 72px;
   padding: 16px 20px;
-  /* RONDA 42 (QA-189): header movil verde estilo cliente (antes blanco). */
+  /* header movil verde estilo cliente (antes blanco). */
   background: #15803d;
   border-bottom: none;
   align-items: center;
@@ -125,7 +125,7 @@ html body.pos-body.role-staff .btn-close-universal:hover {
   display: flex;
   align-items: center;
   gap: 12px;
-  /* RONDA 42 (QA-189): texto blanco sobre el verde (antes verde sobre blanco). */
+  /* texto blanco sobre el verde (antes verde sobre blanco). */
   color: #ffffff;
   font-size: 1.25rem;
   font-weight: 800;
@@ -247,13 +247,15 @@ html body.pos-body.role-staff .btn-close-universal:hover {
   font-size: 0.86rem;
   transition: all 0.2s ease;
   margin-bottom: 2px;
-  /* RONDA 42 (QA-190): referencia para la linea naranja del activo. */
+  /* referencia para la linea naranja del activo. */
   position: relative;
 }
 
-/* RONDA 60: el activo (y el hover, que hace lo mismo) lleva fondo GRIS
+/*
+el activo (y el hover, que hace lo mismo) lleva fondo GRIS
    claro #f1f5f9 como una pastilla y la letra en verde; la barrita naranja
-   sigue en su grosor original de 3x20px. Antes (R59): fondo verde #dcfce7. */
+   sigue en su grosor original de 3x20px. Antes (R59): fondo verde #dcfce7.
+*/
 .staff-sidebar .sidebar-link:hover {
   background: #f1f5f9;
   color: #15803d;
@@ -266,9 +268,11 @@ html body.pos-body.role-staff .btn-close-universal:hover {
   font-weight: 700;
   box-shadow: none;
 }
-/* RONDA 42 (QA-190): linea naranja vertical a la izquierda del item
+/*
+linea naranja vertical a la izquierda del item
    activo (mismo estilo que el "Inicio" del menu cliente). Hace: marca
-   en naranja el item activo del menu. */
+   en naranja el item activo del menu.
+*/
 .staff-sidebar .sidebar-link.active::before, .staff-sidebar .sidebar-link:hover::before {
   content: "";
   position: absolute;
@@ -290,10 +294,12 @@ html body.pos-body.role-staff .btn-close-universal:hover {
   flex-shrink: 0;
 }
 
-/* RONDA 43 (QA-191): el camion de Logistica/Asignados es el SVG solido de
+/*
+el camion de Logistica/Asignados es el SVG solido de
    Font Awesome (viewBox 0 0 640 512), igual que el de la accion rapida del
    repartidor. Hace: el icono se rellena con el color del enlace (como los
-   demas iconos del menu) en vez de dibujarse solo con trazo. */
+   demas iconos del menu) en vez de dibujarse solo con trazo.
+*/
 .staff-sidebar .sidebar-link svg.icon-fill {
   fill: currentColor;
   stroke: none;
@@ -523,9 +529,11 @@ html body.pos-body.role-staff .btn-close-universal:hover {
 
 .staff-content > * { min-width: 0; }
 
-/* RONDA 62: el POS ya no fuerza el sidebar a cajon oculto; usa el mismo
+/*
+el POS ya no fuerza el sidebar a cajon oculto; usa el mismo
    sidebar fijo que las demas vistas de cajero (en movil el cajon lo da el
-   @media 850 base). */
+   @media 850 base).
+*/
 
 /* Responsive / Media Queries */
 @media (min-width: 851px) {
@@ -619,16 +627,18 @@ html body.pos-body.role-staff .btn-close-universal:hover {
   .staff-topbar { padding: 0 10px; }
 }
 
-/* RONDA 44 (QA-200): el plegado se anima (antes saltaba de golpe). */
+/* el plegado se anima (antes saltaba de golpe). */
   .staff-sidebar, .staff-main, .staff-topbar {
     transition: width 0.25s ease, margin-left 0.25s ease, left 0.25s ease;
   }
 
-  /* RONDA 43 (QA-194): sidebar plegable en escritorio: el boton contrae el menu
+  /*
+sidebar plegable en escritorio: el boton contrae el menu
    a solo iconos (72px) o lo despliega con texto (270px). El estado se guarda
    en localStorage (lacaserita_sidebar_collapsed) y se aplica en los tres
    paneles. En movil el menu es un cajon y en el POS se abre/cierra con la
-   hamburguesa, asi que ahi el boton no se muestra. */
+   hamburguesa, asi que ahi el boton no se muestra.
+*/
 @media (min-width: 851px) {
   .sidebar-collapse-btn {
     display: flex;
@@ -667,9 +677,11 @@ html body.pos-body.role-staff .btn-close-universal:hover {
     margin-left: 72px;
   }
 
-  /* RONDA 44 (QA-200): la barra superior fija tambien se mueve a 72px
+  /*
+la barra superior fija tambien se mueve a 72px
      (antes quedaba en 270px y el contenido se iba a la izquierda, dejando
-     un hueco y un salto). */
+     un hueco y un salto).
+*/
   body.sidebar-collapsed .staff-topbar {
     left: 72px;
   }
@@ -741,8 +753,10 @@ html body.pos-body.role-staff .btn-close-universal:hover {
   }
 }
 
-/* RONDA 66: tooltip del menu contraido (solo iconos): muestra el nombre del
-   item al pasar el cursor, para no adivinar. Es un div fijo en <body>. */
+/*
+tooltip del menu contraido (solo iconos): muestra el nombre del
+   item al pasar el cursor, para no adivinar. Es un div fijo en <body>.
+*/
 .lc-sidebar-tooltip {
     position: fixed;
     z-index: 100000;

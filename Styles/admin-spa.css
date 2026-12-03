@@ -10,7 +10,6 @@
   
 }
 
-
 .custom-toast {
   min-width: 280px;
   max-width: 400px;
@@ -40,7 +39,6 @@
   transform: translateX(120%);
   opacity: 0;
 }
-
 
 .toast-icon {
   display: flex;
@@ -73,7 +71,6 @@
   color: #f59e0b;
 }
 
-
 .toast-content {
   flex-grow: 1;
   display: flex;
@@ -93,11 +90,12 @@
   line-height: 1.4;
 }
 
-
-/* RONDA 5 Ampliación X: X de cierre del toast del admin (SPA y respaldo de
+/*
+Ampliación X: X de cierre del toast del admin (SPA y respaldo de
    flash-toast.js), mismo diseño que la del login (círculo claro #f0fdf4 con X
    verde #15803d, giro 90° en hover). Antes: × gris #9ca3af sin borde ni fondo.
-   El icono SVG hereda currentColor, así que queda verde. */
+   El icono SVG hereda currentColor, así que queda verde.
+*/
 .toast-close {
     width: 20px;
     height: 20px;
@@ -127,7 +125,6 @@
     background: transparent;
     color: #0f172a;
 }
-
 
 .toast-progress {
   position: absolute;
@@ -161,7 +158,6 @@
     transform: scaleX(0);
   }
 }
-
 
 #spa-loader {
   position: fixed;
@@ -205,7 +201,6 @@
   }
 }
 
-
 .admin-main-transition {
   opacity: 0;
   visibility: hidden;
@@ -217,7 +212,6 @@
   visibility: visible;
   transition: opacity 0.12s ease;
 }
-
 
 .file-preview-container {
   display: none;
@@ -281,9 +275,6 @@
   margin-top: 4px;
 }
 
-
-
-
 @media (max-width: 768px) {
   
   html body .table-responsive {
@@ -293,12 +284,10 @@
     box-shadow: none;
   }
 
-  
   html body .table thead {
     display: none;
   }
 
-  
   html body .table tbody tr {
     display: block;
     background: #ffffff;
@@ -318,7 +307,6 @@
     background: #ffffff;
   }
 
-  
   html body .table tbody td {
     display: flex;
     justify-content: space-between;
@@ -337,7 +325,6 @@
     padding-bottom: 0;
   }
 
-  
   html body .user-avatar-group {
     justify-content: flex-start;
   }
@@ -355,7 +342,6 @@
     text-align: right;
   }
 
-  
   html body .stats-grid,
   html body .va-stats {
     grid-template-columns: repeat(2, 1fr);
@@ -392,7 +378,6 @@
     font-size: 1.25rem;
   }
 
-  
   html body .modal-overlay,
   html body .va-modal-overlay {
     align-items: center;
@@ -421,7 +406,6 @@
     transform: scale(1);
   }
 
-  
   html body .form-group input,
   html body .form-group select,
   html body .form-group textarea,
@@ -455,7 +439,6 @@
     letter-spacing: 0.5px;
   }
 
-  
   html body .btn-action {
     width: 38px;
     height: 38px;

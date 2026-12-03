@@ -188,7 +188,7 @@ $(document).ready(function () {
             });
 
             // Abrir Drawer de Filtros Móvil (IMAGEN 3)
-            // RONDA 26 (QA-154): tambien se bloquea <html> (clase filtros-open),
+            // tambien se bloquea <html> (clase filtros-open),
             // no solo <body>: en movil el fondo de detras se seguia moviendo.
             $('#btnOpenMobileFiltros').on('click', function() {
                 $('#mobileFiltrosOverlay').addClass('active');

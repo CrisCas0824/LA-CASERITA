@@ -40,7 +40,7 @@ class DataBase {
 
                 self::$conexion = new PDO($dsn, $this->user, $this->password, $opciones);
 
-                // RONDA 17 (QA-121): la hora de los pedidos es la del Peru
+                // la hora de los pedidos es la del Peru
                 // (UTC-5, sin horario de verano): la sesion usa -05:00 aunque
                 // la zona horaria de la computadora este mal puesta. Sin esto,
                 // NOW() guardaba la hora de la maquina.

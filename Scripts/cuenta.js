@@ -17,8 +17,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const formPassword = document.getElementById('formCambiarPassword');
     const formDireccion = document.getElementById('formDireccion');
     const direccionId = document.getElementById('direccionId');
-    // Ronda 3 (formulario unico): mismos campos que el checkout.
-    // RONDA 25 (QA-140): sin departamento/provincia (columnas eliminadas;
+    // mismos campos que el checkout.
+    // sin departamento/provincia (columnas eliminadas;
     // la tienda solo reparte en Chiclayo, Lambayeque).
     const direccionNumero = document.getElementById('direccionNumero');
     const direccionLote = document.getElementById('direccionLote');
@@ -346,7 +346,7 @@ document.addEventListener('DOMContentLoaded', function () {
             });
     });
 
-    // Ronda 3: al cambiar el distrito, fija el hidden id_distrito con el
+    // al cambiar el distrito, fija el hidden id_distrito con el
     // data-id de la opcion y muestra su costo de delivery. Sin el hidden
     // el servidor lo resuelve por nombre, pero asi va siempre el id exacto.
     function sincronizarDistritoDireccion() {
@@ -1107,7 +1107,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 'Sin teléfono registrado';
         }
     }
-
 
     function cambiarEstadoBoton(
         button,

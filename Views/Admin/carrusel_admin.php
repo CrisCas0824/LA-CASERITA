@@ -261,9 +261,6 @@ function resolverNombreDestino($url, $destinosList) {
 
 <!-- CONTENEDOR PRINCIPAL CON ESPACIADO IDÉNTICO A IMAGEN 2 (.container-admin) -->
 <main class="main-content container-admin admin-fullwidth" style="padding-top: 25px; padding-bottom: 50px;">
-    
-
-
 
     <!-- TARJETAS CUADRADAS COMPACTAS (IMAGEN 2) -->
     <div class="stats-grid-square">
@@ -310,7 +307,7 @@ function resolverNombreDestino($url, $destinosList) {
     </form>
 </main>
 
-<!-- QA-204: datos del servidor para carrusel_admin.js (sin JS inline). -->
+<!-- datos del servidor para carrusel_admin.js (sin JS inline). -->
     <div id="carruselConfigData" hidden data-destinos='<?= htmlspecialchars(json_encode($destinosList, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, 'UTF-8'); ?>' data-banners='<?= htmlspecialchars(json_encode($slidesCarrusel, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, 'UTF-8'); ?>'></div>
     <script src="Scripts/Vistas/Admin/carrusel_admin.js?v=90"></script>
 

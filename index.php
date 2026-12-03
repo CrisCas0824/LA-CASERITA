@@ -8,13 +8,12 @@ ini_set('log_errors', 1);
 require_once __DIR__ . '/Core/AppLogger.php';
 AppLogger::bootstrap(); 
 
-
 require_once __DIR__ . '/Core/Security.php';
 require_once __DIR__ . '/Core/Csrf.php';
 require_once __DIR__ . '/Core/UploadHelper.php';
 Security::bootstrap();
 
-// QA-36: APP_DEBUG (de .env) gobierna display_errors. En produccion debe
+// APP_DEBUG (de .env) gobierna display_errors. En produccion debe
 // ser 0: display_errors ya quedo en 0 arriba y aqui solo se abre a 1 cuando
 // el entorno lo pide de forma explicita (APP_DEBUG=1). No tocar a mano.
 if (Env::get('APP_DEBUG', '0') === '1') {
@@ -24,7 +23,6 @@ if (Env::get('APP_DEBUG', '0') === '1') {
 require_once __DIR__ . '/Core/SessionManager.php';
 session_set_save_handler(new DatabaseSessionHandler(), true);
 
-
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -32,7 +30,7 @@ if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-// QA-14: inactividad de 30 minutos: destruir la sesion y pedir login de
+// inactividad de 30 minutos: destruir la sesion y pedir login de
 // nuevo. Solo aplica a sesiones con usuario (los endpoints del telefono del
 // POS no tienen sesion web y se autentican por token).
 if (isset($_SESSION['usuario_id'])) {
@@ -52,9 +50,7 @@ if (isset($_SESSION['usuario_id'])) {
 }
 $_SESSION['last_activity'] = time();
 
-
 require_once 'Core/AuthMiddleware.php';
-
 
 require_once 'Controllers/controllersUser.php';
 require_once 'Controllers/controllersCategory.php';
@@ -88,7 +84,6 @@ $adminERP = new ControllerAdminERP();
 $repartidorController = new ControllerRepartidor();
 $perfilStaffController = new ControllerPerfilStaff();
 
-
 $action = isset($_GET['action']) ? trim($_GET['action']) : 'home_usuario';
 $rolSesion = $_SESSION['usuario_rol'] ?? '';
 $panelPorRol = [
@@ -108,10 +103,10 @@ $rutasPublicas = [
     'home_usuario',
     'detalle_producto',
     'ver_categoria',
-    // Ronda 5 (Trabajo 3): pagina estatica de Terminos y Condiciones,
+    // pagina estatica de Terminos y Condiciones,
     // publica como el home (sin login ni BD).
     'terminos_condiciones',
-    // Ronda 27 (QA-157): paginas de Ayuda del pie, publicas como Terminos.
+    // paginas de Ayuda del pie, publicas como Terminos.
     'preguntas_frecuentes',
     'zonas_delivery',
     'preferencias_cookies',
@@ -133,11 +128,10 @@ $rutasPublicas = [
     'pos_estado_sesion',
     'pos_escaneos_pendientes',
     'logout',
-    // QA-02: el webhook de MercadoPago no tiene sesion web; se autentica
+    // el webhook de MercadoPago no tiene sesion web; se autentica
     // por firma HMAC (ver ControllerPedido::mercadopagoWebhook).
     'mercadopago_webhook',
 ];
-
 
 $rutasAdmin = [
     'home_admin',
@@ -189,18 +183,17 @@ $rutasAdmin = [
     'actualizar_estado_delivery',
     'guardar_carrusel',
     'carrusel_admin',
-    // QA-22: rutas de caja por logica normal (la vista caja_admin sigue
+    // rutas de caja por logica normal (la vista caja_admin sigue
     // siendo solo lectura y no renderiza estos botones; las rutas existen
     // para el cierre de sesiones heredadas y el uso por POST directo).
     'apertura_caja',
     'cierre_caja',
     'movimiento_caja',
-    // QA-13: bandeja de verificacion de pagos.
+    // bandeja de verificacion de pagos.
     'verificacion_pagos',
     'aprobar_verificacion_pago',
     'rechazar_verificacion_pago',
 ];
-
 
 $rutasCajero = [
     'panel_cajero',
@@ -243,7 +236,6 @@ $rutasStaff = [
     'verificar_password_actual_staff',
 ];
 
-
 $rutasAutenticado = [
     'home_usuario',
     'agregar_carrito',
@@ -269,9 +261,6 @@ $rutasAutenticado = [
     'checkout',
     'logout',
 ];
-
-
-
 
 if (in_array($_SESSION['usuario_rol'] ?? '', ['admin', 'cajero', 'repartidor'], true)
     && in_array($action, [
@@ -305,9 +294,6 @@ if (in_array($action, $rutasPublicas, true)) {
     header('Location: index.php?action=' . $rutaSeguraSesion);
     exit();
 }
-
-
-
 
 switch($action) {
     
@@ -408,7 +394,6 @@ switch($action) {
         $posController->apiAbrirLectorEnCelular();
         break;
 
-    
     case 'login':
         $controller->login();
         break;
@@ -434,21 +419,21 @@ switch($action) {
         $controller->homeUsuario();
         break;
     case 'terminos_condiciones':
-        // Ronda 5 (Trabajo 3): pagina estatica, sin BD ni login.
+        // pagina estatica, sin BD ni login.
         // Se incluye la vista directamente, sin controlador.
         include 'Views/Home/terminos_condiciones.php';
         break;
     case 'preguntas_frecuentes':
-        // Ronda 27 (QA-157): pagina estatica, sin BD ni login.
+        // pagina estatica, sin BD ni login.
         include 'Views/Home/preguntas_frecuentes.php';
         break;
     case 'zonas_delivery':
-        // Ronda 27 (QA-157): pagina con los distritos de distrito_delivery
+        // pagina con los distritos de distrito_delivery
         // (la consulta vive en la vista, con respaldo fijo si falla la BD).
         include 'Views/Home/zonas_delivery.php';
         break;
     case 'preferencias_cookies':
-        // Ronda 27 (QA-157): pagina estatica, sin BD ni login.
+        // pagina estatica, sin BD ni login.
         include 'Views/Home/preferencias_cookies.php';
         break;
     case 'home_admin':
@@ -461,7 +446,6 @@ switch($action) {
         $controller->logout();
         break;
 
-    
     case 'usuarios_admin':
         $userAdminController->listarUsuarios();
         break;
@@ -496,7 +480,6 @@ switch($action) {
         $userAdminController->eliminarUsuario();
         break;
 
-    
     case 'categorias_admin':
         $catController->vistaAdminCategorias();
         break;
@@ -510,12 +493,10 @@ switch($action) {
         $catController->toggleStatus();
         break;
 
-    
     case 'toggle_grupo':
         $grupController->toggleStatus();
         break;
 
-    
     case 'crear_producto':
         $producto->crearProducto();
         break;
@@ -532,7 +513,6 @@ switch($action) {
         $producto->toggleStatus();
         break;
 
-    
     case 'productos_admin':
     case 'inventario':
         $inventario->inventario();
@@ -541,7 +521,6 @@ switch($action) {
         $inventario->reponerStock();
         break;
 
-    
     case 'agregar_carrito':
         $controllerCarrito->agregar();
         break;
@@ -558,7 +537,6 @@ switch($action) {
         $controllerCarrito->vaciar();
         break;
 
-    
     case 'mi_cuenta':
         $cuentaController->mostrarCuenta();
         break;
@@ -575,7 +553,6 @@ switch($action) {
         $cuentaController->verificarPasswordActual();
         break;
 
-    
     case 'crear_direccion':
         $direccionController->crearDireccion();
         break;
@@ -589,7 +566,6 @@ switch($action) {
         $direccionController->desactivarDireccion();
         break;
 
-    
     case 'listar_pedidos_usuario':
         $pedidoController->listarPedidosUsuario();
         break;
@@ -621,12 +597,10 @@ switch($action) {
         $pedidoController->pedidoConfirmado();
         break;
 
-    
     case 'checkout':
         $checkoutController->mostrarCheckout();
         break;
 
-    
     case 'ventas_admin':
         $pedidoController->listarVentasAdmin();
         break;

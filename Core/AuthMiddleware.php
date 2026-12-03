@@ -48,7 +48,7 @@ class AuthMiddleware {
         }
     }
 
-    // RONDA 82 (auditoria): requiereSesion() eliminado: nadie lo llamaba.
+    // requiereSesion() eliminado: nadie lo llamaba.
     private static function esAjax(): bool {
         if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) 
             && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') {

@@ -1,4 +1,4 @@
-// QA-16: escape con la misma técnica escH de Scripts/Admin/ventas_admin.js:249
+// escape con la misma técnica escH de Scripts/Admin/ventas_admin.js:249
 // y escaparHtml de Scripts/carrito.js:628. Los datos de producto (titulo,
 // imagen) vienen de la BD y nunca deben interpolarse en innerHTML sin escapar.
 function escH(str) {
@@ -404,7 +404,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     unreadCount++;
                 }
             });
-            // RONDA 18 (QA-125): el contador se actualiza tambien en el
+            // el contador se actualiza tambien en el
             // submenu (el codigo del drawer ya lo descontaba por clase, pero
             // este conteo solo tocaba el boton "cliente").
             document.querySelectorAll('#notifBadge, .user-dropdown-badge').forEach(function (badge) {
@@ -428,7 +428,7 @@ document.addEventListener('click', (e) => {
         if (sidebar) sidebar.classList.add('active', 'open');
         if (overlay) overlay.classList.add('active', 'open');
         document.body.style.overflow = 'hidden';
-        // RONDA 16 (QA-105): bloquear tambien <html>: solo <body> no bastaba
+        // bloquear tambien <html>: solo <body> no bastaba
         // y la pagina de fondo se movia con el menu abierto.
         document.documentElement.classList.add('sidebar-open');
         return;

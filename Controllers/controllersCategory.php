@@ -13,7 +13,6 @@ class ControllerCategory {
         $this->model = new CategoryModel();
     }
 
-
     public function vistaAdminCategorias() {
         if (session_status() === PHP_SESSION_NONE) { session_start(); }
         if (!isset($_SESSION['usuario_id']) || $_SESSION['usuario_rol'] !== 'admin') {
@@ -304,7 +303,7 @@ class ControllerCategory {
     }
 
     public function createCategoria() {
-        // QA-08: solo POST + token CSRF; QA-45: redirect_to con whitelist.
+        // solo POST + token CSRF; redirect_to con whitelist.
         Csrf::requirePostAndToken('categorias_admin');
         $redirectTo = Csrf::redirectSeguro($_POST['redirect_to'] ?? 'categorias_admin', ['categorias_admin'], 'categorias_admin');
 
@@ -319,7 +318,7 @@ class ControllerCategory {
         $id_grupo   = filter_input(INPUT_POST, 'id_grupo', FILTER_VALIDATE_INT) ?: null;
         $imagen = null;
 
-        // QA-47: MIME real con finfo + getimagesize, extension derivada del
+        // MIME real con finfo + getimagesize, extension derivada del
         // MIME, nombre aleatorio y maximo 2 MB (limite original).
         if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] === UPLOAD_ERR_OK) {
             $subida = UploadHelper::saveImageUpload($_FILES['imagen'], './uploads/categorias/', 'uploads/categorias/', 'cat', 2097152);
@@ -330,12 +329,12 @@ class ControllerCategory {
 
         if ($imagen === null) {
             $imagenUrl = trim(filter_input(INPUT_POST, 'imagen_url', FILTER_SANITIZE_URL));
-            // QA-47: URL externa solo si pasa la allowlist (sin javascript:/data:).
+            // URL externa solo si pasa la allowlist (sin javascript:/data:).
             $imagen = UploadHelper::validateImageUrl($imagenUrl);
         }
 
         if ($nombre !== '') {
-            // RONDA 25 (QA-144): el momento sale del grupo elegido.
+            // el momento sale del grupo elegido.
             $result = $this->model->createCategory($nombre, $descripcion, $imagen, $id_grupo);
             if ($result) {
                 if (AjaxHelper::isAjax()) AjaxHelper::jsonResponse(true, "Subcategoría \"$nombre\" registrada correctamente.");
@@ -353,10 +352,9 @@ class ControllerCategory {
         exit();
     }
 
-
     public function toggleStatus(){
         if (session_status() == PHP_SESSION_NONE) session_start();
-        // QA-08: antes se podia cambiar el estado por GET sin token CSRF.
+        // antes se podia cambiar el estado por GET sin token CSRF.
         Csrf::requirePostAndToken('categorias_admin');
         $redirectTo = Csrf::redirectSeguro($_POST['redirect_to'] ?? 'categorias_admin', ['categorias_admin'], 'categorias_admin');
 
@@ -389,7 +387,7 @@ class ControllerCategory {
     }
 
     public function actualizarCategoria() {
-        // QA-08: solo POST + token CSRF; QA-45: redirect_to con whitelist.
+        // solo POST + token CSRF; redirect_to con whitelist.
         Csrf::requirePostAndToken('categorias_admin');
         $redirectTo = Csrf::redirectSeguro($_POST['redirect_to'] ?? 'categorias_admin', ['categorias_admin'], 'categorias_admin');
 
@@ -406,7 +404,7 @@ class ControllerCategory {
         $id_grupo   = filter_input(INPUT_POST, 'id_grupo', FILTER_VALIDATE_INT) ?: null;
         $imagen = null;
 
-        // QA-47: MIME real con finfo + getimagesize, extension derivada del
+        // MIME real con finfo + getimagesize, extension derivada del
         // MIME, nombre aleatorio y maximo 2 MB (limite original).
         if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] === UPLOAD_ERR_OK) {
             $subida = UploadHelper::saveImageUpload($_FILES['imagen'], './uploads/categorias/', 'uploads/categorias/', 'cat', 2097152);
@@ -417,7 +415,7 @@ class ControllerCategory {
 
         if ($imagen === null) {
             $imagenUrl = trim(filter_input(INPUT_POST, 'imagen_url', FILTER_SANITIZE_URL));
-            // QA-47: URL externa solo si pasa la allowlist (sin javascript:/data:).
+            // URL externa solo si pasa la allowlist (sin javascript:/data:).
             $imagen = UploadHelper::validateImageUrl($imagenUrl);
         }
 

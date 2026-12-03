@@ -1,13 +1,14 @@
 <?php
-/**
- * Helper centralizado de protección CSRF (QA-08 / QA-46).
+/*
+*
+ * Helper centralizado de protección CSRF ( / ).
  *
  * Un único token por sesión, validado siempre con hash_equals() y rotado
  * tras login, logout y cambio de contraseña (ver Csrf::rotate()).
  * Las vistas lo emiten con Csrf::field(); los controladores lo exigen con
  * Csrf::requirePostAndToken(). No depende de Origin/Referer: esa defensa
  * vive en Core/Security.php y es solo una capa adicional.
- */
+*/
 final class Csrf
 {
     public static function token(): string
@@ -38,7 +39,7 @@ final class Csrf
         return hash_equals((string)$tokenSesion, $token);
     }
 
-    /** Rota el token (QA-46). Llamar tras login, logout y cambio de contraseña. */
+    /* * Rota el token ( ). Llamar tras login, logout y cambio de contraseña. */
     public static function rotate(): void
     {
         if (session_status() === PHP_SESSION_NONE) {
@@ -62,7 +63,7 @@ final class Csrf
         }
     }
 
-    // RONDA 82 (auditoria): requireToken() eliminado: nadie lo llamaba
+    // requireToken() eliminado: nadie lo llamaba
     // (requirePostAndToken cubre los POST y validate() los demas casos).
     private static function fail(int $codigo, string $mensaje, ?string $redirectAction = null): void
     {
@@ -86,11 +87,12 @@ final class Csrf
         exit();
     }
 
-    /**
-     * Whitelist de destinos de redirección internos (QA-45).
+    /*
+*
+     * Whitelist de destinos de redirección internos ( ).
      * Devuelve $destino si está permitido, o $porDefecto en caso contrario.
      * Solo se admiten nombres de acción, nunca URLs.
-     */
+*/
     public static function redirectSeguro(?string $destino, array $permitidos, string $porDefecto): string
     {
         $destino = trim((string)$destino);

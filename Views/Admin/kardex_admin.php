@@ -22,7 +22,7 @@ $idProdFiltro = isset($_GET['id_producto']) ? (int)$_GET['id_producto'] : 0;
     <link rel="stylesheet" href="Styles/admin-spa.css?v=90">
     <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
     <script src="Scripts/admin-spa.js?v=90" defer></script>
-    <!-- QA-70 (Ronda 5): toast compartido para los avisos de error sin diálogo nativo. -->
+    <!-- toast compartido para los avisos de error sin diálogo nativo. -->
     <script src="Scripts/flash-toast.js?v=90"></script>
     <script src="Scripts/pagination.js?v=90"></script>
 <link rel="stylesheet" href="Styles/Vistas/Admin/kardex_admin.css?v=90">
@@ -51,8 +51,6 @@ $idProdFiltro = isset($_GET['id_producto']) ? (int)$_GET['id_producto'] : 0;
 
             <div id="admin-container">
 <?php endif; ?>
-
-
 
 <main class="kardex-view-wrapper">
     <!-- Banner de Notificación Flash -->

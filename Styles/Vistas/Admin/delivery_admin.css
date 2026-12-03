@@ -53,9 +53,11 @@
             font-size: 0.78rem;
             color: #64748b;
         }
-        /* RONDA 5 Ampliación X: X de cierre del toast superior, mismo diseño que
+        /*
+Ampliación X: X de cierre del toast superior, mismo diseño que
            la del login (círculo claro #f0fdf4 con X verde #15803d, giro 90° en
-           hover). Antes: × gris #94a3b8 sin borde ni fondo. */
+           hover). Antes: × gris #94a3b8 sin borde ni fondo.
+*/
         .top-toast-close {
             width: 20px;
             height: 20px;
@@ -204,8 +206,10 @@
             letter-spacing: 0.04em;
             white-space: normal;
             overflow-wrap: anywhere;
-            /* RONDA 39 (QA-180): interlineado para que el encabezado a dos
-               lineas (p. ej. DESTINATARIO / CELULAR) se lea limpio. */
+            /*
+interlineado para que el encabezado a dos
+               lineas (p. ej. DESTINATARIO / CELULAR) se lea limpio.
+*/
             line-height: 1.35;
         }
         .deliv-table td {
@@ -224,26 +228,32 @@
         .deliv-table th:nth-child(6), .deliv-table td:nth-child(6) { width: 8%; }
         .deliv-table th:nth-child(7), .deliv-table td:nth-child(7) { width: 12%; }
         .deliv-table th:nth-child(8), .deliv-table td:nth-child(8) { width: 7%; text-align: right; }
-        /* RONDA 39 (QA-180): el contenedor tenia overflow visible y la tabla
+        /*
+el contenedor tenia overflow visible y la tabla
            se desbordaba: los encabezados se chocaban entre si. Ahora la tabla
            desplaza en horizontal y tiene un ancho minimo para que las
-           columnas no se aplasten. */
+           columnas no se aplasten.
+*/
         .deliv-table-scroll {
             overflow-x: auto;
         }
         .deliv-table tbody tr:hover {
             background: #fcfcfc;
         }
-        /* RONDA 43 (QA-197): sin la barra roja vertical de la izquierda
-           (antes: box-shadow inset 3px #ef4444). El fondo rosa se mantiene. */
+        /*
+sin la barra roja vertical de la izquierda
+           (antes: box-shadow inset 3px #ef4444). El fondo rosa se mantiene.
+*/
         .deliv-table tbody tr.deliv-row-alert {
             background: #fff7f7;
         }
         .deliv-table tbody tr.deliv-row-alert:hover { background: #fff1f2; }
-        /* RONDA 42 (QA-187) + RONDA 43 (QA-197): la fila del pedido LISTO
+        /*
++ la fila del pedido LISTO
            para envio lleva el fondo rosa del diseno rojo, SIN la barra roja
            vertical de la izquierda. Hace: resalta las filas de pedidos listos
-           para el repartidor. */
+           para el repartidor.
+*/
         .deliv-table tbody tr.deliv-row-ready {
             background: #fff7f7;
         }
@@ -412,7 +422,7 @@
             box-shadow: none;
         }
         .deliv-table .status-pill {
-            /* RONDA 39 (QA-180): el estado no se parte a mitad de palabra. */
+            /* el estado no se parte a mitad de palabra. */
             white-space: nowrap;
             text-align: left;
         }
@@ -437,10 +447,12 @@
         .status-pill.listo_recojo::before,
         .status-pill.listo-para-recojo::before,
         .status-pill.listo_para_recojo::before { background: #06b6d4; }
-        /* RONDA 42 (QA-187): el punto del estado listo es rojo, como el
-           poco stock en Productos. */
+        /*
+el punto del estado listo es rojo, como el
+           poco stock en Productos.
+*/
         .status-pill.listo-para-envio::before,
-        /* QA-207: el punto de 'Listo para Envio' era rojo (#b91c1c) y el rojo se asocia con Fallido/Cancelado. Ahora cian (#0891b2), igual que 'listo' en el cajero. */
+        /* el punto de 'Listo para Envio' era rojo (#b91c1c) y el rojo se asocia con Fallido/Cancelado. Ahora cian (#0891b2), igual que 'listo' en el cajero. */
         .status-pill.listo_para_envio::before { background: #0891b2; }
         .status-pill.entregado::before { background: #16a34a; }
         .status-pill.cancelado::before,

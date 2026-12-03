@@ -116,8 +116,6 @@
         <div id="admin-container">
 <?php endif; ?>
 
-
-
     <main class="main-content container-admin ventas-admin-content">
 
         <!-- Tarjetas pequeñas sin icono (interactivas) -->
@@ -387,7 +385,7 @@
                         <div id="rowAdminTicketDireccion" style="display: none; word-break: break-word;"><strong>Dirección:</strong> <span id="lblAdminTicketDireccion">--</span></div>
                         <div><strong>Forma Pago:</strong> <span id="lblAdminTicketMetodo">EFECTIVO</span></div>
                         <div><strong>Estado:</strong> <span id="lblAdminTicketEstado">PENDIENTE</span></div>
-                        <!-- RONDA 86: repartidor asignado (solo delivery). -->
+                        <!-- repartidor asignado (solo delivery). -->
                         <div id="rowAdminTicketRepartidor" style="display: none;"><strong>Repartidor:</strong> <span id="lblAdminTicketRepartidor">--</span></div>
                     </div>
 

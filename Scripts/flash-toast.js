@@ -1,4 +1,4 @@
-// QA-19/QA-38: toast flash compartido para las vistas de admin.
+// / toast flash compartido para las vistas de admin.
 // Sustituye los bloques <script> inline que embebían el mensaje flash con
 // json_encode en usuarios_admin, proveedores_admin, categorias_admin e
 // inventario. La vista solo deja un div #flashToastData con data-tipo y
@@ -69,7 +69,7 @@
         setTimeout(cerrarToast, 4000);
     }
 
-    // QA-70 (Ronda 5): exponer el toast propio como window.mostrarAvisoToast
+    // exponer el toast propio como window.mostrarAvisoToast
     // cuando la vista no define el suyo, para que cualquier módulo admin
     // pueda avisar errores sin diálogo nativo cuando SPA.toast no está
     // disponible. Las vistas que ya definen su propio mostrarAvisoToast

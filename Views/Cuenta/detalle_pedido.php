@@ -21,7 +21,7 @@
             'confirmado'     => 'Confirmado',
             'en preparacion' => 'En preparación',
             'en_preparacion' => 'En preparación',
-            // RONDA 42 (QA-186): el pedido ya esta preparado, listo para el repartidor.
+            // el pedido ya esta preparado, listo para el repartidor.
             'listo para envio' => 'Listo para envío',
             'en camino'      => 'En camino a tu dirección',
             'en_camino'      => 'En camino a tu dirección',
@@ -70,7 +70,7 @@
     $observacion  = $pedido['observacion'] ?? '';
     $fecha        = $pedido['fecha'] ?? '';
 
-    // RONDA 25 (QA-140): provincia/departamento fijos (Chiclayo, Lambayeque).
+    // provincia/departamento fijos (Chiclayo, Lambayeque).
     $depto    = 'Lambayeque';
     $prov     = 'Chiclayo';
     $dist     = $pedido['distrito'] ?? '';
@@ -79,7 +79,7 @@
     $tieneDir = $dist || $calle;
     $pasoActivo = pasoActualEstado($estado);
 
-    // RONDA 86: la hora en que se hizo cada cambio de estado (seguimiento).
+    // la hora en que se hizo cada cambio de estado (seguimiento).
     // El cliente ve TODO el historial. $historial lo pasa el controlador
     // (detallePedidoUsuario). Se arma un mapa estado -> fecha para poner la
     // hora debajo de cada paso de la linea de tiempo.
@@ -169,7 +169,7 @@
                     <h2><?= escaparD(textoEstadoD($estado)); ?></h2>
                     <p class="order-datetime">Emitido el <?= escaparD(fechaDetalleD($fecha)); ?></p>
                     <?php if (strtolower(trim((string)$estado)) === 'pendiente'): ?>
-                    <!-- RONDA 35 (QA-174): decir POR QUE esta pendiente, igual que el ticket: la compra ya esta registrada y la tienda aun no la prepara. -->
+                    <!-- decir POR QUE esta pendiente, igual que el ticket: la compra ya esta registrada y la tienda aun no la prepara. -->
                     <p class="order-datetime">Tu compra ya está registrada. La tienda aún no prepara tu pedido.</p>
                     <?php endif; ?>
                 </div>
@@ -223,7 +223,7 @@
                     </div>
                     <div class="detalle-summary-item">
                         <small>Modalidad</small>
-                        <!-- RONDA 23 (QA-132): sin icono emoji en la modalidad (el usuario no quiere esos iconos). -->
+                        <!-- sin icono emoji en la modalidad (el usuario no quiere esos iconos). -->
                         <strong><?= $tipoEntrega === 'delivery' ? 'Delivery a Domicilio' : 'Recojo en Tienda'; ?></strong>
                     </div>
                     <div class="detalle-summary-item">
@@ -231,7 +231,7 @@
                         <strong><?= !empty($horarioEntrega) ? escaparD($horarioEntrega) : 'Inmediato (30-45 min)'; ?></strong>
                     </div>
                     <?php if ($tipoEntrega === 'delivery'): ?>
-                    <!-- RONDA 86: repartidor asignado y cobro por el delivery. -->
+                    <!-- repartidor asignado y cobro por el delivery. -->
                     <div class="detalle-summary-item">
                         <small>Repartidor</small>
                         <strong><?= $repartidorCliente !== '' ? escaparD($repartidorCliente) : 'Sin asignar'; ?></strong>
@@ -246,7 +246,7 @@
                 </div>
 
                 <?php if (!empty($historialCliente)): ?>
-                <!-- RONDA 86: historial completo de cambios de estado (el cliente ve todo). -->
+                <!-- historial completo de cambios de estado (el cliente ve todo). -->
                 <div class="detalle-historial">
                     <h3>Historial de estados</h3>
                     <ol class="detalle-historial-lista">

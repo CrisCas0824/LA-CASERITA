@@ -68,7 +68,7 @@
         if (!isCurrentlyOpen) {
             btn.classList.add('active');
             menu.classList.add('open');
-            // RONDA 73: la celda de acciones es sticky con z-index 2, y
+            // la celda de acciones es sticky con z-index 2, y
             // las celdas de las filas de abajo (tambien z-index 2) se
             // pintaban POR ENCIMA del menu abierto: los 3 puntos de abajo
             // se sobreponian al menu. Al abrir, la celda sube a z-index 20
@@ -91,7 +91,7 @@
         document.querySelectorAll('.table-kebab-btn.active').forEach(btn => {
             btn.classList.remove('active');
         });
-        // RONDA 73: bajar la celda que tenia el menu abierto.
+        // bajar la celda que tenia el menu abierto.
         document.querySelectorAll('td.kebab-open').forEach(cell => {
             cell.classList.remove('kebab-open');
         });

@@ -16,10 +16,12 @@ body.cart-open {
     overflow: hidden;
 }
 
-/* Ronda 11 (QA-84): Hace: bloquea el scroll de la página de fondo cuando el
+/*
+Hace: bloquea el scroll de la página de fondo cuando el
    carrito está abierto, también en el elemento <html> (no solo en <body>),
    para que el fondo no se mueva al hacer scroll con el cajón abierto. El
-   cajón sigue desplazando su propia lista (.cart-items tiene overflow-y:auto). */
+   cajón sigue desplazando su propia lista (.cart-items tiene overflow-y:auto).
+*/
 html.cart-open,
 html.cart-open body {
     overflow: hidden;
@@ -125,7 +127,6 @@ html body .cart-confirm-accept {
     to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-
 .cart-overlay {
     position: fixed;
     inset: 0;
@@ -169,7 +170,6 @@ html body .cart-confirm-accept {
     visibility: visible;
     pointer-events: auto;
 }
-
 
 .cart-header {
     min-height: clamp(70px, 10vh, 88px);
@@ -223,7 +223,6 @@ html body .cart-confirm-accept {
     transform: rotate(90deg);
 }
 
-
 .cart-content {
     flex: 1;
     min-height: 0;
@@ -237,7 +236,6 @@ html body .cart-confirm-accept {
     flex-direction: column;
     gap: clamp(0.65rem, 1.8vw, 0.9rem);
 }
-
 
 .cart-empty {
     min-height: 100%;
@@ -301,7 +299,6 @@ html body .cart-confirm-accept {
     color: #ffffff;
     transform: translateY(-1px);
 }
-
 
 .cart-item {
     position: relative;
@@ -376,7 +373,6 @@ html body .cart-confirm-accept {
     font-weight: 900;
 }
 
-
 .cart-quantity {
     display: inline-flex;
     align-items: center;
@@ -418,7 +414,6 @@ html body .cart-confirm-accept {
     font-weight: 800;
     text-align: center;
 }
-
 
 .cart-remove-btn {
     width: clamp(30px, 6vw, 36px);

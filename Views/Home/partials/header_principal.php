@@ -18,7 +18,7 @@ $nombreCompleto = $_SESSION['usuario_nombre'] ?? 'Usuario';
 $partesNombre = explode(' ', trim($nombreCompleto));
 $nombre = $estaAutenticado ? htmlspecialchars($partesNombre[0]) : 'Invitado';
 
-// QA-38: el controlador fija $cantPedidosActivos/$pedidosUsuario antes de
+// el controlador fija $cantPedidosActivos/$pedidosUsuario antes de
 // incluir este parcial (home_usuario, categoria_productos y detalle_producto
 // ya lo hacen). Aquí solo se ponen valores por defecto seguros; la vista
 // nunca instancia modelos.
@@ -54,10 +54,10 @@ if (!isset($productosParaBuscadorGlobal)) {
     <script>
         window.productosBD = <?= json_encode($productosParaBuscadorGlobal ?? [], JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE); ?>;
     </script>
-    <!-- QA-81: app.js es vanilla y solo trabaja sobre DOMContentLoaded
-         (buscador, drawer, delegación de clics); con defer ya no bloquea
-         el parseo del encabezado. Los consumidores de carrito.js usan
-         guardas typeof y solo actúan al hacer clic, tras la carga. -->
+    <!-- app.js es vanilla y solo trabaja sobre DOMContentLoaded
+(buscador, drawer, delegación de clics); con defer ya no bloquea
+el parseo del encabezado. Los consumidores de carrito.js usan
+guardas typeof y solo actúan al hacer clic, tras la carga. -->
     <script src="Scripts/app.js?v=90" defer></script>
 
     <header class="main-header" id="mainHeader">
@@ -148,7 +148,7 @@ if (!isset($productosParaBuscadorGlobal)) {
                             <a href="javascript:void(0);" onclick="toggleNotificaciones(event)" class="user-dropdown-item" role="menuitem">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
                                 <span>Notificaciones</span>
-                                <!-- RONDA 18 (QA-125): el numero de notificaciones tambien se ve aqui, en el submenu (antes solo salia en el boton "cliente"). -->
+                                <!-- el numero de notificaciones tambien se ve aqui, en el submenu (antes solo salia en el boton "cliente"). -->
                                 <span class="user-dropdown-badge" id="notifBadgeDropdown" style="display: <?= $cantPedidosActivos > 0 ? 'inline-flex' : 'none'; ?>;"><?= $cantPedidosActivos; ?></span>
                             </a>
                             <?php endif; ?>
@@ -181,7 +181,7 @@ if (!isset($productosParaBuscadorGlobal)) {
                         <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
                     </svg>
                     <span class="btn-cart-label">Carrito</span>
-                    <!-- RONDA 17 (QA-120): con el carrito vacio el numero no se muestra. -->
+                    <!-- con el carrito vacio el numero no se muestra. -->
                     <span class="cart-count-badge-img1<?= ((int)$cantTotalCarritoHeader > 0) ? '' : ' is-empty'; ?>" id="cartCountHeader"><?= $cantTotalCarritoHeader; ?></span>
                 </button><?php endif; ?>
             </div>

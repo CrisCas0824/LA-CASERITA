@@ -4,7 +4,7 @@
 
 var ultimoUsuarioDetalles = null;
 
-// QA-18: escape para interpolar datos de usuario en innerHTML.
+// escape para interpolar datos de usuario en innerHTML.
 function escHUsuario(str) {
     var d = document.createElement('div');
     d.textContent = String(str == null ? '' : str);
@@ -13,11 +13,13 @@ function escHUsuario(str) {
 
 var formDesactivacionActual = null;
 
-/* RONDA 84: al abrir el modal, las contrasenas vuelven a ocultas y el ojo
+/*
+al abrir el modal, las contrasenas vuelven a ocultas y el ojo
    a su icono inicial (abierto, gris). Antes, si el usuario habia mostrado
    la contrasena y cerraba el modal, al reabrirlo el campo seguia en texto
    y el ojo en "cerrado", y parecia que el ojo estaba mal. form.reset()
-   no resetea ni el type ni el icono, asi que se hace a mano. */
+   no resetea ni el type ni el icono, asi que se hace a mano.
+*/
 window.resetUserPassToggles = function() {
     var eyeOpen = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
     ['formPassword', 'formConfirmPassword'].forEach(function(id) {
@@ -205,7 +207,7 @@ window.editarUsuario = function(usuario) {
     if (estadoGroup) estadoGroup.style.display = 'block';
     if (formActivo) formActivo.value = usuario.activo;
 
-    // RONDA 74: al editar, la contraseña no se muestra (esta cifrada y
+    // al editar, la contraseña no se muestra (esta cifrada y
     // no se puede ver) y no se cambia salvo que el admin marque la casilla
     // "Cambiar contraseña". La casilla muestra los campos con la misma
     // validacion que al crear; sin marcarla, la contraseña no cambia.
@@ -220,7 +222,7 @@ window.editarUsuario = function(usuario) {
     document.body.style.overflow = 'hidden';
 };
 
-// RONDA 74: muestra u oculta los campos de contraseña al editar, segun
+// muestra u oculta los campos de contraseña al editar, segun
 // la casilla "Cambiar contraseña". Al mostrarlos, la contraseña es
 // obligatoria y se valida igual que al crear.
 window.toggleCambiarPassUsuario = function(mostrar) {
@@ -370,7 +372,7 @@ window.cerrarModalDetalles = function() {
     }
 };
 
-// QA-18: acciones del modal de detalles por data-* (sin onclick con JSON).
+// acciones del modal de detalles por data-* (sin onclick con JSON).
 document.addEventListener('click', function(e) {
     const btn = e.target && e.target.closest ? e.target.closest('[data-du-accion]') : null;
     if (!btn) return;
@@ -414,7 +416,7 @@ document.addEventListener('input', function(e) {
     }
 });
 
-// QA-18: acciones de fila por data-* (sin onclick con JSON embebido).
+// acciones de fila por data-* (sin onclick con JSON embebido).
 // El botón Editar lleva solo los 7 campos seguros en data-usuario.
 document.addEventListener('click', function(e) {
     const btn = e.target && e.target.closest ? e.target.closest('[data-accion-usuario]') : null;
@@ -454,7 +456,7 @@ document.addEventListener('submit', function(e) {
     if (e.target && e.target.id === 'formUsuario') {
         e.preventDefault();
         const form = e.target;
-        // RONDA 71: al crear un usuario la contraseña debe cumplir los 4
+        // al crear un usuario la contraseña debe cumplir los 4
         // requisitos y coincidir con la confirmacion. Si no, no se envia
         // y se muestra que falta (la lista se abre para que se vea).
         const passwordSection = document.getElementById('passwordSection');
@@ -467,7 +469,7 @@ document.addEventListener('submit', function(e) {
                     var card = document.getElementById('userPassChecklist');
                     if (card) card.style.display = 'block';
                     passInput.focus();
-                    // RONDA 82 (auditoria): era el unico alert() nativo del proyecto.
+                    // era el unico alert() nativo del proyecto.
                     // Ahora usa el toast de la app (mostrarAvisoToast, que a su vez
                     // cae a SPA.toast o a su propio toast DOM; nunca un dialogo
                     // nativo del navegador). La lista de requisitos ya se abre y
@@ -579,12 +581,16 @@ document.addEventListener('submit', function(e) {
     }
 });
 
-/* RONDA 69: el ojo muestra u oculta la contraseña que se escribe en el
-   modal Crear Usuario. Recibe el id del campo y el boton que se pulso. */
-/* RONDA 72: el ojo es igual al del registro desde el login: cuando la
+/*
+el ojo muestra u oculta la contraseña que se escribe en el
+   modal Crear Usuario. Recibe el id del campo y el boton que se pulso.
+*/
+/*
+el ojo es igual al del registro desde el login: cuando la
    contraseña se muestra, el icono cambia a ojo cerrado (tachado) y se
    pone verde; cuando se oculta, vuelve al ojo abierto gris. Antes solo
-   cambiaba el color y el icono no cambiaba. */
+   cambiaba el color y el icono no cambiaba.
+*/
 window.toggleUserPass = function(inputId, btn) {
     var input = document.getElementById(inputId);
     if (!input || !btn) return;
@@ -601,11 +607,13 @@ window.toggleUserPass = function(inputId, btn) {
     }
 };
 
-/* RONDA 71: validacion de la contraseña en el modal Crear Usuario. Igual
+/*
+validacion de la contraseña en el modal Crear Usuario. Igual
    que el registro desde el login: minimo 8 caracteres, al menos 1
    mayuscula, al menos 1 numero y al menos 1 caracter especial. Cada
    requisito se marca en verde en la lista mientras se escribe, y el
-   recuadro se oculta cuando ya estan todos. */
+   recuadro se oculta cuando ya estan todos.
+*/
 window.validarPasswordUsuario = function(val) {
     var card = document.getElementById('userPassChecklist');
     var passInput = document.getElementById('formPassword');
@@ -646,15 +654,21 @@ window.ocultarRequisitosPassUsuario = function() {
     }, 150);
 };
 
-/* RONDA 71: comprueba que la confirmacion sea igual a la contraseña y
-   muestra el aviso debajo del campo. Devuelve true si coinciden. */
-/* RONDA 83: el borde del campo confirmar ahora tambien dice si coincide
+/*
+comprueba que la confirmacion sea igual a la contraseña y
+   muestra el aviso debajo del campo. Devuelve true si coinciden.
+*/
+/*
+el borde del campo confirmar ahora tambien dice si coincide
    con la contrasena (verde si coincide, rojo si no). Antes solo habia el
    texto debajo y no se veia de un vistazo. La validacion ya existia y
-   sigue igual: se comprueba al escribir en ambos campos y al guardar. */
-/* RONDA 85: el icono de estado de Confirmar (gris si esta vacio, verde
+   sigue igual: se comprueba al escribir en ambos campos y al guardar.
+*/
+/*
+el icono de estado de Confirmar (gris si esta vacio, verde
    con check si coincide, rojo con X si no), igual que el del registro.
-   Antes Confirmar tenia el candado fijo y solo el borde cambiaba. */
+   Antes Confirmar tenia el candado fijo y solo el borde cambiaba.
+*/
 window.validarConfirmUsuario = function() {
     var pass = document.getElementById('formPassword');
     var conf = document.getElementById('formConfirmPassword');
@@ -686,8 +700,10 @@ window.validarConfirmUsuario = function() {
     return false;
 };
 
-/* RONDA 71: dice si la contraseña cumple los 4 requisitos. Se usa al
-   guardar para no enviar una contraseña debil. */
+/*
+dice si la contraseña cumple los 4 requisitos. Se usa al
+   guardar para no enviar una contraseña debil.
+*/
 window.passwordUsuarioValida = function() {
     var input = document.getElementById('formPassword');
     var val = input ? input.value : '';

@@ -92,7 +92,7 @@ class ModeloPuntoVenta {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // RONDA 82 (auditoria): obtenerOCrearSesionCaja() eliminado: nadie lo
+    // obtenerOCrearSesionCaja() eliminado: nadie lo
     // llamaba (la sesion de caja se abre con abrirCaja en CajaModel).
     public function obtenerSesionPorToken($token) {
         $query = "SELECT s.*, u.nombre, u.apellido, u.correo 
@@ -106,8 +106,8 @@ class ModeloPuntoVenta {
     }
 
     public function obtenerHistorialVentasCajero($idUsuario, $limite = 100) {
-        // RONDA 25 (QA-142): el metodo se resuelve por id_metodo.
-        // QA-212 (R51): en el POS el efectivo se muestra como 'Efectivo', no
+        // el metodo se resuelve por id_metodo.
+        // en el POS el efectivo se muestra como 'Efectivo', no
         // como 'Pago en efectivo al recibir' (ese nombre es del checkout online).
         $sql = "SELECT p.id_pedido, p.codigo_pedido, p.cliente_dni, p.cliente_nombre, p.subtotal, p.total, p.monto_recibido, p.vuelto, CASE WHEN p.id_metodo = 1 THEN 'Efectivo' ELSE COALESCE(mp.nombre, '') END AS metodo_pago, p.fecha,
                        u.nombre AS cajero_nombre, u.apellido AS cajero_apellido,
@@ -469,7 +469,7 @@ class ModeloPuntoVenta {
         $metodosUsados = array_keys($totalesPorMetodo);
         $metodoPago = (count($metodosUsados) === 1) ? $metodosUsados[0] : 'mixto';
 
-        // QA-03 (POS): el CAJERO verifica el pago en mostrador. Yape exige
+        // el CAJERO verifica el pago en mostrador. Yape exige
         // codigo de operacion verificado por el cajero; tarjeta exige
         // verificacion explicita en el terminal. Sin verificacion, la venta
         // no se registra como pagada. Efectivo no requiere verificacion.
@@ -493,7 +493,7 @@ class ModeloPuntoVenta {
                 return ['status' => 'error', 'message' => 'La sesión de caja ya no está abierta.'];
             }
 
-            // QA-81: el prepare() se hace UNA sola vez antes del bucle
+            // el prepare() se hace UNA sola vez antes del bucle
             // (antes se preparaba en cada iteracion). La consulta, los
             // binds y el bloqueo FOR UPDATE por fila son identicos.
             $stLock = $this->conn->prepare("SELECT p.titulo, p.stock, p.precio_costo, COALESCE(i.stock_actual, p.stock, 0) AS stock_inv
@@ -533,7 +533,7 @@ class ModeloPuntoVenta {
             $idCajero = (int)$sesion['id_usuario'];
             $idSesion = (int)$sesion['id_sesion'];
 
-            // RONDA 25 (QA-142): el metodo queda como id_metodo (FK); el
+            // el metodo queda como id_metodo (FK); el
             // texto se elimino. 'mixto' no tiene un solo metodo: NULL.
             $idMetodoPos = null;
             if ($metodoPago !== 'mixto') {
@@ -542,7 +542,7 @@ class ModeloPuntoVenta {
                 $idMetodoPos = $stmtMet->fetchColumn();
                 if ($idMetodoPos === false) $idMetodoPos = null;
             }
-            // RONDA 25 (QA-143): solo queda fecha (la canonica); fecha_pedido se elimino.
+            // solo queda fecha (la canonica); fecha_pedido se elimino.
             $queryPedido = "INSERT INTO pedido (codigo_pedido, id_usuario, cliente_dni, cliente_nombre, id_cajero, id_sesion_caja, canal, tipo_entrega, subtotal, total, monto_recibido, vuelto, estado, fecha, direccion_envio, id_metodo, observacion)
                             VALUES (:cod, :id_usuario, :cliente_dni, :cliente_nombre, :id_cajero, :id_sesion, 'POS', 'tienda', :subtotal, :total, :recibido, :vuelto, 'Entregado', NOW(), 'Venta Presencial - Mostrador POS', :id_metodo, :observacion)";
             $stmtPedido = $this->conn->prepare($queryPedido);
@@ -561,7 +561,7 @@ class ModeloPuntoVenta {
             } else {
                 $stmtPedido->bindValue(':id_metodo', (int)$idMetodoPos, PDO::PARAM_INT);
             }
-            // QA-03: registrar quien verifico el pago y con que comprobante.
+            // registrar quien verifico el pago y con que comprobante.
             $partesVerif = [];
             if (!empty($totalesPorMetodo['yape'])) {
                 $partesVerif[] = 'Yape verificado por cajero #' . $idCajero . ' (cód. ' . substr($yapeCodigo, 0, 64) . ')';
@@ -637,9 +637,9 @@ class ModeloPuntoVenta {
                 $stmtKardex->execute();
             }
 
-            // RONDA 25 (QA-148): el desglose de pagos guarda id_metodo
+            // el desglose de pagos guarda id_metodo
             // (FK a metodo_pago), no el texto; la clave ('efectivo' /
-            // 'yape' / 'tarjeta') se resuelve igual que en QA-142.
+            // 'yape' / 'tarjeta') se resuelve igual que en .
             if (!isset($stmtMet)) {
                 $stmtMet = $this->conn->prepare("SELECT id_metodo FROM metodo_pago WHERE LOWER(nombre) LIKE :pat AND activo = 1 LIMIT 1");
             }
@@ -682,7 +682,7 @@ class ModeloPuntoVenta {
             $stmtCaja->execute();
 
             $this->conn->commit();
-            // RONDA 46 (QA-202): la venta POS cambia el dashboard y el stock.
+            // la venta POS cambia el dashboard y el stock.
             Cache::invalidarPedido();
 
             unset($item);
@@ -714,7 +714,7 @@ class ModeloPuntoVenta {
             if ($this->conn->inTransaction()) {
                 $this->conn->rollBack();
             }
-            // QA-32: el detalle de BD no llega al usuario; queda en el log.
+            // el detalle de BD no llega al usuario; queda en el log.
             error_log('finalizarVenta error BD: ' . $e->getMessage());
             return ['status' => 'error', 'message' => 'Error al procesar la venta. Inténtalo de nuevo.'];
         } catch (Throwable $e) {

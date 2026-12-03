@@ -1,12 +1,12 @@
-// QA-38: lógica extraída de Views/Cajero/caja_punto_venta.php (antes inline).
+// lógica extraída de Views/Cajero/caja_punto_venta.php (antes inline).
 // La configuración del servidor llega por data-* en #posConfigData, sin
-// scripts inline, para que la navegación SPA no necesite window.eval (QA-19).
+// scripts inline, para que la navegación SPA no necesite window.eval ( ).
         var __posCfg = document.getElementById('posConfigData');
         var TOKEN_SESION = (__posCfg && __posCfg.dataset.tokenSesion) || '';
         var CAJA_ID = (__posCfg && __posCfg.dataset.cajaId) || 'CAJA-01';
         var estadoActualConexion = (__posCfg && __posCfg.dataset.estadoConexion) || 'esperando';
 
-        // QA-42: el token del escáner nunca va en la URL: solo en cuerpo
+        // el token del escáner nunca va en la URL: solo en cuerpo
         // POST + cabecera X-Scanner-Token. El backend (apiEstadoSesion y
         // apiObtenerEscaneosPendientes) ya acepta el token por POST.
         function fetchPosEstadoSesion() {
@@ -24,7 +24,6 @@
         var metodoPagoSeleccionado = 'efectivo';
         var totalGeneralVenta = 0;
 
-        
         var clienteDniActual = '00000000';
         var clienteNombreActual = 'Público General';
         var ultimoTicketData = null;
@@ -163,7 +162,7 @@
             scannerFullUrl = window.location.origin + window.location.pathname + `?action=pos_escaner_movil&token=${encodeURIComponent(TOKEN_SESION)}`;
             const linkEscaner = document.getElementById('btnLinkEscanerMovil');
             if (linkEscaner) linkEscaner.href = scannerFullUrl;
-            // QA-42: el token no se muestra en la UI, ni su prefijo (el div
+            // el token no se muestra en la UI, ni su prefijo (el div
             // .scanner-token se eliminó de la vista).
 
             const renderizarQR = () => {
@@ -232,7 +231,6 @@
                 ultimoTicketData = null;
             }
 
-            
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'F2') {
                     e.preventDefault();
@@ -1237,7 +1235,7 @@
                 const codigos = [sku ? `SKU: ${sku}` : '', codigoBarras ? `Barras: ${codigoBarras}` : '']
                     .filter(Boolean).join(' · ') || `ID: ${prod.id_producto}`;
                 const stock = prod.stock !== undefined ? parseInt(prod.stock) : 0;
-                // RONDA 39 (QA-181): el minimo viene en los datos (p.*); con
+                // el minimo viene en los datos (p.*); con
                 // poco stock el distintivo es rojo, igual que en el admin.
                 const stockMinimo = prod.stock_minimo !== undefined && prod.stock_minimo !== null ? parseInt(prod.stock_minimo) : 5;
                 const imagenProducto = String(prod.imagen || '').trim();

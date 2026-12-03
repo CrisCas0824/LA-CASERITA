@@ -50,9 +50,11 @@ body {
     background: var(--co-bg);
 }
 
-/* RONDA 16 (QA-105): con un modal abierto el fondo NO se mueve: se bloquea
+/*
+con un modal abierto el fondo NO se mueve: se bloquea
    el scroll en <html> y en <body> (solo <body> no bastaba, igual que le
-   pasaba al carrito en la Ronda 11). */
+   pasaba al carrito en la ).
+*/
 html.co-modal-open,
 html.co-modal-open body {
     overflow: hidden;
@@ -398,15 +400,19 @@ img {
 
 .co-option:hover {
     transform: translateY(-2px);
-    /* RONDA 17 (QA-113): sin borde verde al pasar el raton: solo quedan
-       las lineas (el borde gris de la opcion) y la sombra. */
+    /*
+sin borde verde al pasar el raton: solo quedan
+       las lineas (el borde gris de la opcion) y la sombra.
+*/
     box-shadow: var(--co-shadow-sm);
 }
 
 .co-option.active {
-    /* RONDA 17 (QA-113): la opcion elegida ya NO lleva borde verde ni fondo
+    /*
+la opcion elegida ya NO lleva borde verde ni fondo
        verde alrededor: solo quedan las lineas (el borde gris normal). La
-       seleccion se marca con el punto verde del radio. */
+       seleccion se marca con el punto verde del radio.
+*/
     border-color: var(--co-border);
     background: #fff;
 }
@@ -940,10 +946,12 @@ img {
     gap: 8px;
     width: 100%;
     min-height: 52px;
-    /* RONDA 16 (QA-107): sin margin-top: el boton "Hacer pedido" del paso 3
+    /*
+sin margin-top: el boton "Hacer pedido" del paso 3
        quedaba separado 16px extra del boton "Volver al pago" (10px de gap
        + 16px de margen), mientras que en los pasos 1 y 2 solo hay 10px de
-       gap. El contenedor ya da el margen y el gap. */
+       gap. El contenedor ya da el margen y el gap.
+*/
     border: none;
     border-radius: var(--co-radius);
     background: var(--co-green);
@@ -970,12 +978,14 @@ img {
     display: none;
 }
 
-/* RONDA 21 (QA-129): el boton "Hacer pedido" quedaba en blanco al procesar:
+/*
+el boton "Hacer pedido" quedaba en blanco al procesar:
    el JS quitaba el atributo hidden del span "Procesando..." pero esta regla
    display:none lo seguia ocultando (el CSS manda sobre el atributo hidden),
    mientras el texto normal ya estaba oculto: el boton quedaba verde y vacio.
    Hace: mostrar el texto "Procesando..." cuando el span ya no esta oculto
-   (el boton sigue bloqueado con disabled, como antes). */
+   (el boton sigue bloqueado con disabled, como antes).
+*/
 .co-submit-loading:not([hidden]) {
     display: inline-flex;
     align-items: center;
@@ -1531,9 +1541,11 @@ html body .co-muted {
     color: var(--co-muted);
 }
 
-/* RONDA 17 (QA-114): la X es IDENTICA a la del login: sin font-size propio
+/*
+la X es IDENTICA a la del login: sin font-size propio
    (manda el clamp 1.4-1.8rem de la regla unificada) y con Arial 400. Antes
-   tenia 1.1rem y se veia fina y pequena. */
+   tenia 1.1rem y se veia fina y pequena.
+*/
 .co-modal-close {
     width: clamp(36px, 8vw, 44px);
     height: clamp(36px, 8vw, 44px);
@@ -1555,13 +1567,17 @@ html body .co-modal-close:hover {
     background: #f0fdf4;
     color: #15803d;
     border-color: #15803d;
-    /* RONDA 16 (QA-108): el circulo NO gira (QA-80, igual que la X del
-       login): solo gira el glifo (x-glyph). */
+    /*
+el circulo NO gira ( , igual que la X del
+       login): solo gira el glifo (x-glyph).
+*/
     transform: none;
 }
 
-/* RONDA 16 (QA-108): el glifo (x) de la X gira 90 grados al pasar el raton;
-   el circulo queda quieto. Hace: animar solo la x del boton de cierre. */
+/*
+el glifo (x) de la X gira 90 grados al pasar el raton;
+   el circulo queda quieto. Hace: animar solo la x del boton de cierre.
+*/
 html body .co-modal-close .x-glyph {
     display: inline-block;
     transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
@@ -1571,15 +1587,19 @@ html body .co-modal-close:hover .x-glyph {
     transform: rotate(90deg);
 }
 
-/* RONDA 17 (QA-115): el modal de error es rojo (es un error): la etiqueta
+/*
+el modal de error es rojo (es un error): la etiqueta
    "ERROR" en rojo y el boton "Entendido" en rojo. Hace: pintar de rojo los
-   acentos del modal de error. */
+   acentos del modal de error.
+*/
 html body .co-modal-error .co-eyebrow {
     color: #C62828;
 }
 
-/* RONDA 18 (QA-122): el icono de error va CENTRADO, no en una esquina.
-   Hace: centrar el icono de error del modal. */
+/*
+el icono de error va CENTRADO, no en una esquina.
+   Hace: centrar el icono de error del modal.
+*/
 html body .co-modal-error-icon {
     display: flex;
     justify-content: center;
@@ -1609,11 +1629,13 @@ html body .co-btn-danger:hover:not(:disabled) {
     border-top: 1px solid var(--co-border);
 }
 
-/* RONDA 20 (QA-128): los modales del checkout siguen el diseno del modal
+/*
+los modales del checkout siguen el diseno del modal
    de eliminar del carrito ("¿Eliminar producto?"): icono centrado arriba,
    titulo y texto centrados, Cancelar + accion. Hace: centrar la cabecera
    del modal y quitarle la linea divisoria (el pie ya es Cancelar + accion
-   desde la Ronda 18). */
+   desde la ).
+*/
 .co-modal-centered .co-modal-head {
     display: block;
     text-align: center;
@@ -1671,11 +1693,12 @@ html body .co-btn-danger:hover:not(:disabled) {
     box-sizing: border-box;
 }
 
-
-/* RONDA 18 (QA-124): los pies de los modales del checkout llevan dos
+/*
+los pies de los modales del checkout llevan dos
    botones iguales (Cancelar + accion): cada uno ocupa la mitad. La X ya
-   no es el cierre: el cierre es el boton Cancelar (QA-82). Hace: repartir
-   el pie del modal entre sus dos botones. */
+   no es el cierre: el cierre es el boton Cancelar ( ). Hace: repartir
+   el pie del modal entre sus dos botones.
+*/
 html body .co-modal-foot .co-btn-secondary,
 html body .co-modal-foot .co-btn-primary,
 html body .co-modal-foot .co-btn-submit {
@@ -1688,10 +1711,12 @@ html body .co-modal-foot .co-btn-submit {
     text-align: center;
 }
 
-/* QA-57 (actualizado en Ronda 18): el boton "Seguir revisando" se elimino
+/*
+el boton "Seguir revisando" se elimino
    en su dia y quedo un solo boton; ahora el pie vuelve a tener dos
    (Cancelar + accion), asi que esta regla ya no aplica. Se conserva por
-   si un modal queda con un solo boton: ocupa todo el ancho. */
+   si un modal queda con un solo boton: ocupa todo el ancho.
+*/
 #modalConfirmarPedido .co-modal-foot .co-btn-submit:only-child {
     flex: 1 1 100%;
 }
@@ -1937,9 +1962,11 @@ html body .co-modal-foot .co-btn-submit {
     word-break: break-word;
 }
 
-/* RONDA 5 Ampliación X: X de cierre del toast del checkout, mismo diseño que
+/*
+Ampliación X: X de cierre del toast del checkout, mismo diseño que
    la del login (círculo claro #f0fdf4 con X verde #15803d, giro 90° en hover).
-   Antes: × gris #94a3b8 sin borde ni fondo. */
+   Antes: × gris #94a3b8 sin borde ni fondo.
+*/
 .co-toast-close {
     width: 20px;
     height: 20px;

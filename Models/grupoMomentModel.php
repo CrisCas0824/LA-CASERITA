@@ -11,7 +11,7 @@ class GrupMomentModel{
     }
 
     public function getGrupo(){
-        // RONDA 46 (QA-202): cache del servidor (casi no cambian).
+        // cache del servidor (casi no cambian).
         $cached = Cache::get('cfg:grupos');
         if ($cached !== null) {
             return $cached;
@@ -32,7 +32,6 @@ class GrupMomentModel{
         return $resultado;
     }
 
-
     public function toggleStatus($id, $estado = null) {
         if ($estado !== null) {
             $query = "UPDATE grupo_momento SET activo = :estado WHERE id_grupo = :id";
@@ -45,7 +44,7 @@ class GrupMomentModel{
         $stmt->bindParam(':id', $id, PDO::PARAM_INT);
         $ok = $stmt->execute();
         if ($ok) {
-            // RONDA 46 (QA-202): activar/desactivar cambia la jerarquia.
+            // activar/desactivar cambia la jerarquia.
             Cache::invalidarJerarquia();
         }
         return $ok;

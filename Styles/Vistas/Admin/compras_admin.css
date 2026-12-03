@@ -523,10 +523,12 @@
         border-color: #15803d;
     }
 
-/* RONDA 80: buscador de subcategorias del modal de compra. Son las mismas
+/*
+buscador de subcategorias del modal de compra. Son las mismas
    reglas que en Productos (inventario_panel.css): el campo, el desplegable
    con las opciones (nombre + ruta) y la variante que se abre hacia arriba
-   cuando el campo queda abajo del modal. */
+   cuando el campo queda abajo del modal.
+*/
 html body .subcat-combo {
     position: relative;
     width: 100%;

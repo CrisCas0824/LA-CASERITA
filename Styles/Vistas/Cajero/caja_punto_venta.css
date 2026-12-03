@@ -256,7 +256,6 @@ html body #payResultadoWrap.is-exceso strong {
     html body .pos-pay-cash-grid { grid-template-columns: 1fr; }
 }
 
-
 /* ===== MEJORAS DE TABLA POS: FOTO Y CANTIDAD ESTILO CARRITO ===== */
 .pos-table td {
   vertical-align: middle;
@@ -372,7 +371,6 @@ html body .pos-qty-control > span {
   line-height: 1;
 }
 
-
 /* Proporción de paneles: Tabla amplia y Resumen angosto */
 html body .pos-container {
   grid-template-columns: minmax(0, 1fr) clamp(440px, 30vw, 520px);
@@ -447,8 +445,10 @@ html body .pos-table-wrapper {
 
 .pos-stock-badge { display:inline-flex; padding:2px 8px; border-radius:12px; font-size:.75rem; font-weight:800; }
 .pos-stock-badge.in-stock { background:#dcfce7; color:#15803d; }
-/* RONDA 39 (QA-181): el poco stock en el POS es rojo, igual que en el
-   inventario del admin (antes era ambar). */
+/*
+el poco stock en el POS es rojo, igual que en el
+   inventario del admin (antes era ambar).
+*/
 .pos-stock-badge.low-stock { background:#fee2e2; color:#b91c1c; }
 .pos-stock-badge.out-stock { background:#fee2e2; color:#b91c1c; }
 .pos-price-cell { white-space:nowrap; }
@@ -456,7 +456,6 @@ html body .pos-table-wrapper {
 .pos-price-old { display:block; font-size:.72rem; font-weight:600; color:#94a3b8; text-decoration:line-through; }
 .pos-discount-badge { display:inline-flex; padding:1px 7px; border-radius:999px; background:#dcfce7; color:#15803d; font-size:.68rem; font-weight:800; }
 .pos-search-item.is-disabled { opacity:.6; cursor:not-allowed; background:#f8fafc; }
-
 
 .pos-confirm-overlay {
   position: fixed;
@@ -501,15 +500,16 @@ html body #posClientModal .btn-close-universal:hover,
 html body #posConfirmModal .btn-close-universal:hover,
 html body #modalLockQR .btn-close-universal:hover,
 html body #modalYapePlinPOS .btn-close-universal:hover,
-/* RONDA 82 (auditoria): el circulo ya NO gira; solo gira el glifo
-   dentro del <span class="x-glyph"> (regla R75 en global.css). */
+/*
+el circulo ya NO gira; solo gira el glifo
+   dentro del <span class="x-glyph"> (regla R75 en global.css).
+*/
 html body #modalTicketVenta .btn-close-universal:hover {
   background: #dcfce7;
   border-color: #15803d;
   color: #166534;
   transform: none;
 }
-
 
 .pos-confirm-heading { display: flex; align-items: center; gap: 12px; padding-right: 44px; }
 .pos-confirm-heading small { color: #15803d; font-weight: 800; letter-spacing: .05em; }

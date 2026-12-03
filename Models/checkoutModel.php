@@ -79,7 +79,6 @@ class CheckoutModel
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-
     public function getMetodosPagoActivos(): array
     {
         $sql = "SELECT
@@ -117,7 +116,7 @@ class CheckoutModel
 
     public function getDistritosDelivery(): array
     {
-        // RONDA 46 (QA-202): cache del servidor (5 distritos, casi no cambian).
+        // cache del servidor (5 distritos, casi no cambian).
         $cached = Cache::get('cfg:distritos');
         if ($cached !== null) {
             return $cached;
@@ -178,14 +177,15 @@ class CheckoutModel
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    /**
-     * QA-81: TOMA un array de ids de producto y DEVUELVE un mapa
+    /*
+*
+     * TOMA un array de ids de producto y DEVUELVE un mapa
      * [id_producto => fila] con EXACTAMENTE las mismas columnas y el
      * mismo filtro (p.activo = 1) que getProductoCheckout(). Sirve
      * para resolver N+1: una sola consulta IN (...) en vez de una
      * getProductoCheckout() por item del carrito en
      * construirResumenCarrito(). Con lista vacia no consulta la BD.
-     */
+*/
     public function getProductosCheckoutPorIds(array $ids): array
     {
         $ids = array_values(array_unique(array_map('intval', $ids)));
@@ -229,7 +229,7 @@ class CheckoutModel
 
     public function construirResumenCarrito(array $carrito): array
     {
-        // QA-81: N+1 eliminado: antes se hacia 1 getProductoCheckout()
+        // N+1 eliminado: antes se hacia 1 getProductoCheckout()
         // por item del carrito (N consultas). Ahora se precargan todos
         // los productos validos en UNA sola consulta IN (...) y el
         // bucle solo busca en el mapa en memoria. El orden de salida,

@@ -1,5 +1,5 @@
 <?php
-// Ronda 27 (QA-157): pagina de Zonas de Delivery.
+// pagina de Zonas de Delivery.
 // Los distritos y costos se leen de distrito_delivery (solo los activos),
 // asi la pagina siempre muestra los precios reales del checkout. Si la BD
 // no responde, se muestra la lista fija de los 5 distritos actuales.
@@ -21,7 +21,7 @@ try {
     $distritos = [];
 }
 if (empty($distritos)) {
-    // Respaldo: los 5 distritos activos (Ronda 25, QA-139).
+    // Respaldo: los 5 distritos activos ( , ).
     $distritos = [
         ['nombre' => 'Chiclayo Centro', 'costo_delivery' => '5.00'],
         ['nombre' => 'La Victoria', 'costo_delivery' => '7.00'],
@@ -111,7 +111,7 @@ if (empty($distritos)) {
     <script src="Scripts/carrito.js?v=90" defer></script>
     <script>
         // Sidebar móvil jQuery (mismo patrón que detalle_producto.php y terminos_condiciones.php)
-        // RONDA 16 (QA-105): al abrir el menu se bloquea el scroll del fondo
+        // al abrir el menu se bloquea el scroll del fondo
         // (<body> y <html>); antes no se bloqueaba y la pagina se movia.
         $(document).on('click', '#openSidebar', function () {
             $('#mobileSidebar, #sidebarOverlay').addClass('active open');

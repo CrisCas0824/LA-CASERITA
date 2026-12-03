@@ -53,9 +53,11 @@
             font-size: 0.78rem;
             color: #64748b;
         }
-        /* RONDA 5 Ampliación X: X de cierre del toast superior, mismo diseño que
+        /*
+Ampliación X: X de cierre del toast superior, mismo diseño que
            la del login (círculo claro #f0fdf4 con X verde #15803d, giro 90° en
-           hover). Antes: × gris #94a3b8 sin borde ni fondo. */
+           hover). Antes: × gris #94a3b8 sin borde ni fondo.
+*/
         .top-toast-close {
             width: 20px;
             height: 20px;

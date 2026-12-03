@@ -97,7 +97,7 @@ window.confirmarCambioEstadoCategoria = function(tipo, id, estado, nombre) {
     boton.textContent = accion;
     boton.style.background = activar ? '#15803d' : '#dc2626';
     const action = esGrupo ? 'toggle_grupo' : 'toggle_categoria';
-    // QA-08: antes era un enlace GET; ahora POST con token CSRF. Sin
+    // antes era un enlace GET; ahora POST con token CSRF. Sin
     // cabecera AJAX: el servidor pone el flash y redirige; recargamos.
     boton.onclick = function(e) {
         e.preventDefault();
@@ -191,7 +191,7 @@ document.addEventListener('click', function(e) {
 window.previewCatFileImage = function(input) {
     if (input.files && input.files[0]) {
         const file = input.files[0];
-        // QA-47: validación cliente (el backend valida el MIME real con
+        // validación cliente (el backend valida el MIME real con
         // finfo y el tamaño máx. 3 MB). accept ya limita a JPG/PNG/WebP.
         const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
         const ext = (file.name.split('.').pop() || '').toLowerCase();

@@ -7,7 +7,7 @@ class PedidoModel{
     private $conn;
 
     public function __construct($conn = null){
-        // QA-11: si se inyecta una PDO se usa (asi restaurarStock participa
+        // si se inyecta una PDO se usa (asi restaurarStock participa
         // en la transaccion del llamador); si no, comportamiento anterior.
         if ($conn instanceof PDO) {
             $this->conn = $conn;
@@ -18,7 +18,7 @@ class PedidoModel{
     }
 
     public function getPedidosByUsuario($idUsuario){
-        // RONDA 25 (QA-140): sin departamento/provincia en la direccion.
+        // sin departamento/provincia en la direccion.
         $sql = "SELECT p.id_pedido, p.total, p.estado, p.tipo_entrega, p.observacion, p.fecha, p.leido_cliente, mp.nombre AS metodo_pago,
                     COALESCE(dd.nombre, '') AS distrito, d.calle, d.referencia
                 FROM pedido p LEFT JOIN metodo_pago mp ON mp.id_metodo = p.id_metodo
@@ -32,7 +32,6 @@ class PedidoModel{
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
-
 
     public function obtenerCantidadPedidosNoLeidos($idUsuario){
         $sql = "SELECT COUNT(*) FROM pedido 
@@ -52,9 +51,8 @@ class PedidoModel{
         return $stmt->execute();
     }
 
-
     public function getPedidoByIdAndUsuario($idPedido, $idUsuario){
-        // RONDA 86: el envio y el repartidor asignado (para el detalle del
+        // el envio y el repartidor asignado (para el detalle del
         // cliente: "Repartidor" y "Delivery"). costo_envio ya viene en p.*.
         $sql = "SELECT p.*, mp.nombre AS metodo_pago, COALESCE(dd.nombre, '') AS distrito, d.calle, d.referencia,
                     ed.id_envio, ed.id_repartidor, ed.estado_delivery, ed.costo_delivery AS envio_costo_delivery,
@@ -108,8 +106,8 @@ class PedidoModel{
             if ($tipoEntrega === 'delivery') {
                 $costoEnvio = 5.00;
                 if ($idDireccion) {
-                    // RONDA 28 (QA-158): el JOIN usaba d.distrito (columna de
-                    // texto eliminada en la Ronda 25, QA-141) y TODOS los
+                    // el JOIN usaba d.distrito (columna de
+                    // texto eliminada en la , ) y TODOS los
                     // pedidos delivery fallaban con 1054 Unknown column.
                     // El costo se resuelve SOLO por id_distrito.
                     $stmtCost = $this->conn->prepare("SELECT COALESCE(dd.costo_delivery, 5.00) AS costo
@@ -136,7 +134,7 @@ class PedidoModel{
                 throw new Exception('El método de pago seleccionado no está disponible.');
             }
 
-            // QA-81: el prepare() se hace UNA sola vez antes del bucle
+            // el prepare() se hace UNA sola vez antes del bucle
             // (antes se preparaba en cada iteracion: N prepares del
             // servidor para la misma SQL). La consulta, los binds y el
             // bloqueo FOR UPDATE por fila son identicos en cada vuelta.
@@ -200,14 +198,14 @@ class PedidoModel{
 
             $nombreMetodo = strtolower(trim($metodoPago['nombre']));
             $esEfectivo = (strpos($nombreMetodo, 'efectivo') !== false || strpos($nombreMetodo, 'recibir') !== false);
-            // RONDA 16 (QA-109): Yape siempre queda "Por Verificar" (la
+            // Yape siempre queda "Por Verificar" (la
             // aprobacion manual es por el codigo de la app), aunque su fila
             // no tenga requiere_comprobante=1: nunca va a pasarela.
             $esYape = (strpos($nombreMetodo, 'yape') !== false);
             $requiereVerificacion = !empty($metodoPago['requiere_comprobante']) || $esYape;
             $esPasarela = !$esEfectivo && !$requiereVerificacion && !empty($metodoPago['activo']);
 
-            // RONDA 22 (QA-130): TODOS los pedidos nacen "Pendiente": el
+            // TODOS los pedidos nacen "Pendiente": el
             // cajero o el administrador tiene que ACEPTARLOS antes de que
             // pasen a "En Preparacion" (antes el efectivo iba directo a
             // preparacion y el Yape quedaba "Por Verificar"). El estado del
@@ -216,9 +214,9 @@ class PedidoModel{
             // si se paga en efectivo al recibir. La aprobacion directa
             // (auto-aprobado sin verificacion) esta eliminada: ningun pedido
             // nace pagado sin cobro real. El stock se descuenta AL CREAR el
-            // pedido (RONDA 30, QA-165) y al cancelar se restaura
+            // pedido ( , ) y al cancelar se restaura
             // (updateEstadoPedido). El comentario anterior decia lo
-            // contrario y estaba obsoleto (corregido en RONDA 82).
+            // contrario y estaba obsoleto (corregido en ).
             $estadoPedido = 'Pendiente';
             if ($requiereVerificacion) {
                 $estadoPago = 'pendiente_verificacion';
@@ -249,12 +247,12 @@ class PedidoModel{
             $referenciaEnvio = $observacion;
 
             if ($tipoEntrega === 'delivery' && $idDireccion) {
-                // RONDA 25 (QA-141): el nombre del distrito viene del JOIN.
+                // el nombre del distrito viene del JOIN.
                 $stmtD = $this->conn->prepare("SELECT d.*, COALESCE(dd.nombre, '') AS distrito FROM direccion d LEFT JOIN distrito_delivery dd ON dd.id_distrito = d.id_distrito WHERE d.id_direccion = :id LIMIT 1");
                 $stmtD->execute([':id' => $idDireccion]);
                 $dir = $stmtD->fetch(PDO::FETCH_ASSOC);
                 if ($dir) {
-                    // RONDA 28 (QA-159): "Lote Lote 13": el campo ya trae
+                    // "Lote Lote 13": el campo ya trae
                     // "Lote 13" y se le anteponia otro "Lote ". Solo se
                     // antepone si el valor no empieza por Lote/Manzana.
                     $loteTxt = '';
@@ -264,7 +262,7 @@ class PedidoModel{
                     $partes = array_filter([$dir['calle'], !empty($dir['numero']) ? '#' . $dir['numero'] : '', $loteTxt, $dir['distrito'], 'Chiclayo']);
                     $direccionTexto = implode(', ', $partes);
                     $referenciaEnvio = !empty($dir['referencia']) ? $dir['referencia'] : $observacion;
-                    // RONDA 25 (QA-140): sin telefono_contacto (columna
+                    // sin telefono_contacto (columna
                     // eliminada: ningun formulario lo escribe, siempre era
                     // NULL; el celular sale del telefono del usuario).
                 }
@@ -385,9 +383,9 @@ class PedidoModel{
                 ]);
             }
 
-            // RONDA 30 (QA-165): el stock se descuenta AL CREAR el pedido
+            // el stock se descuenta AL CREAR el pedido
             // (regla del usuario: un pedido registrado ya es una venta).
-            // Es el mismo descuento atomico de la aceptacion (QA-131), pero
+            // Es el mismo descuento atomico de la aceptacion ( ), pero
             // en el registro: si falta stock aqui, la transaccion se revierte
             // y el pedido no se crea. La aceptacion y la aprobacion Yape ya
             // NO descuentan (evitar doble descuento).
@@ -396,10 +394,10 @@ class PedidoModel{
                 throw new Exception($resDesc['mensaje'] ?? 'No se pudo descontar el stock.');
             }
 
-            // QA-03: pago con comprobante (Yape): siempre queda Pendiente
+            // pago con comprobante (Yape): siempre queda Pendiente
             // hasta la aprobacion manual; fecha_verificacion NULL.
             if (!empty($datosVoucher['celular']) || !empty($datosVoucher['codigo'])) {
-                // RONDA 25 (QA-137): sin captura_voucher (columna
+                // sin captura_voucher (columna
                 // eliminada: ningun metodo activo sube comprobante).
                 $sqlPV = "INSERT INTO pago_verificacion (
                             id_pedido, id_metodo, codigo_operacion, celular_remitente, titular_origen, monto_reportado, estado_verificacion, fecha_envio, fecha_verificacion
@@ -418,10 +416,10 @@ class PedidoModel{
                 ]);
             }
 
-            // RONDA 82 (auditoria): el comentario anterior (QA-10) estaba
+            // el comentario anterior ( ) estaba
             // obsoleto: decia que el stock NO se descuenta al crear el
             // pedido y que solo se descontaba al confirmarse el cobro.
-            // Desde la RONDA 30 (QA-165) el stock se descuenta AL CREAR el
+            // Desde la el stock se descuenta AL CREAR el
             // pedido (linea de arriba: descontarStockAceptacion) y al
             // cancelar se restaura (updateEstadoPedido).
 
@@ -492,13 +490,13 @@ class PedidoModel{
 
             $idVenta = (int) $this->conn->lastInsertId();
 
-            // RONDA 86: registrar el estado inicial 'Pendiente' en el
+            // registrar el estado inicial 'Pendiente' en el
             // historial (seguimiento). Es la primera entrada de la linea
             // de tiempo del pedido.
             PedidoHistorial::registrar($this->conn, (int)$idPedido, null, 'Pendiente');
 
             $this->conn->commit();
-            // RONDA 46 (QA-202): el pedido nuevo cambia el dashboard y el stock.
+            // el pedido nuevo cambia el dashboard y el stock.
             Cache::invalidarPedido();
 
             return [
@@ -518,7 +516,7 @@ class PedidoModel{
             if ($this->conn->inTransaction()) {
                 $this->conn->rollBack();
             }
-            // QA-32: el detalle de BD (nombres de tabla, SQL) no llega al
+            // el detalle de BD (nombres de tabla, SQL) no llega al
             // usuario; queda solo en el log del servidor.
             error_log('crearPedido error BD usuario ' . $idUsuario . ': ' . $e->getMessage());
 
@@ -636,7 +634,7 @@ class PedidoModel{
 
     public function getPedidoByIdAdmin($idPedido)
     {
-        // RONDA 86: el envio y el repartidor asignado (para el detalle /
+        // el envio y el repartidor asignado (para el detalle /
         // boleta: "Repartidor" y "Delivery"). costo_envio ya viene en p.*.
         $sql = "SELECT p.*, mp.nombre AS metodo_pago,
                     COALESCE(dd.nombre, '') AS distrito, d.calle, d.referencia,
@@ -659,21 +657,23 @@ class PedidoModel{
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    /**
-     * RONDA 86: devuelve el historial de cambios de estado de un pedido,
+    /*
+*
+     * devuelve el historial de cambios de estado de un pedido,
      * ya filtrado segun quien lo mira (ver Core/PedidoHistorial.php).
      * Toma: el id del pedido y el rol de quien lo mira.
      * Devuelve: un arreglo de filas (estado_anterior, estado_nuevo,
      * fecha_cambio, id_usuario, rol_usuario, motivo), de la mas vieja
      * a la mas nueva. Repartidor: solo En Ruta, Entregado y Cancelado.
-     */
+*/
     public function getHistorialEstados($idPedido, $rolViewer): array
     {
         return PedidoHistorial::listar($this->conn, (int)$idPedido, (string)$rolViewer);
     }
 
-    /**
-     * RONDA 22 (QA-130/QA-131): cambia el estado de un pedido.
+    /*
+*
+     * cambia el estado de un pedido.
      * Devuelve ['ok' => bool, 'mensaje' => string].
      * - Aceptar (Pendiente -> En Preparacion) descuenta el stock de forma
      *   atomica (decremento con guarda stock >= cantidad en producto e
@@ -682,7 +682,7 @@ class PedidoModel{
      *   contra web, o web contra caja/POS) no venden mas de lo que hay:
      *   solo una consigue el stock y la otra recibe "Stock insuficiente".
      * - Al cancelar desde un estado con stock ya descontado, lo devuelve.
-     */
+*/
     public function updateEstadoPedido($idPedido, $nuevoEstado): array
     {
         $map = [
@@ -693,7 +693,7 @@ class PedidoModel{
             'camino'            => 'En Camino',
             'listo para recojo' => 'Listo para Recojo',
             'listo recojo'      => 'Listo para Recojo',
-            // QA-205: 'Listo para Envio' (delivery, R42) — antes no estaba y el
+            // 'Listo para Envio' (delivery, R42) — antes no estaba y el
             // cajero no podia marcar un pedido como listo para envio.
             'listo para envio'  => 'Listo para Envio',
             'listo envio'       => 'Listo para Envio',
@@ -719,7 +719,7 @@ class PedidoModel{
         try {
             $this->conn->beginTransaction();
 
-            // QA-11: leer el estado actual antes de cambiarlo (bloqueado):
+            // leer el estado actual antes de cambiarlo (bloqueado):
             // al pasar a Cancelado desde un estado con stock ya descontado
             // hay que devolver el stock.
             $stmtActual = $this->conn->prepare("SELECT estado, codigo_pedido, id_usuario FROM pedido WHERE id_pedido = :id_pedido FOR UPDATE");
@@ -732,8 +732,8 @@ class PedidoModel{
             }
             $estadoAnterior = $actual['estado'];
 
-            // RONDA 30 (QA-165): la aceptacion ya NO descuenta el stock: se
-            // desconto al crear el pedido (QA-165). Solo cambia el estado.
+            // la aceptacion ya NO descuenta el stock: se
+            // desconto al crear el pedido ( ). Solo cambia el estado.
 
             $sql = "UPDATE pedido
                     SET leido_cliente = CASE
@@ -752,23 +752,23 @@ class PedidoModel{
                 return ['ok' => false, 'mensaje' => 'No se pudo actualizar el estado.'];
             }
 
-            // RONDA 86: registrar el cambio de estado en el historial
+            // registrar el cambio de estado en el historial
             // (seguimiento). Queda dentro de la misma transaccion, asi se
             // guarda o se revierte junto con el cambio. Si el estado no
             // cambio, registrar() no guarda nada.
             PedidoHistorial::registrar($this->conn, (int)$idPedido, $estadoAnterior, $estadoFinal);
 
-            // RONDA 30 (QA-165): al cancelar se restaura el stock tambien
+            // al cancelar se restaura el stock tambien
             // desde Pendiente, porque el stock se desconto al crear el pedido
             // (antes Pendiente no descontaba y no se restauraba).
-            // QA-205: 'Listo para Envio' tambien tenia el stock descontado (QA-165), asi que al cancelar desde ahi se restaura.
+            // 'Listo para Envio' tambien tenia el stock descontado ( ), asi que al cancelar desde ahi se restaura.
             if ($estadoFinal === 'Cancelado' && in_array($estadoAnterior, ['Pendiente', 'En Preparacion', 'Listo para Envio', 'En Camino', 'Listo para Recojo', 'Entregado'], true)) {
                 if (!$this->restaurarStock((int)$idPedido, 'Pedido cancelado desde ' . $estadoAnterior)) {
                     error_log('updateEstadoPedido: no se pudo restaurar el stock del pedido ' . $idPedido . ' cancelado desde ' . $estadoAnterior . '.');
                 }
             }
 
-            // RONDA 82 (auditoria): pedido y envio se sincronizan AQUI, en la
+            // pedido y envio se sincronizan AQUI, en la
             // misma transaccion. Antes la sincronizacion vivia solo en los
             // controladores (controllersPedido y controlador_punto_venta) y
             // cualquier llamada directa a este metodo dejaba pedido y envio
@@ -779,7 +779,7 @@ class PedidoModel{
             (new DeliveryModel($this->conn))->sincronizarEstadoPorPedido((int)$idPedido, $estadoFinal);
 
             $this->conn->commit();
-            // RONDA 46 (QA-202): el cambio de estado cambia el dashboard y (al cancelar) el stock.
+            // el cambio de estado cambia el dashboard y (al cancelar) el stock.
             Cache::invalidarPedido();
             return ['ok' => true, 'mensaje' => 'Estado actualizado correctamente.'];
         } catch (Throwable $e) {
@@ -794,21 +794,22 @@ class PedidoModel{
         }
     }
 
-    /**
-     * RONDA 22 (QA-131): descuenta el stock al aceptar un pedido
+    /*
+*
+     * descuenta el stock al aceptar un pedido
      * (Pendiente -> En Preparacion). Corre DENTRO de la transaccion del
      * llamador (el pedido ya esta bloqueado FOR UPDATE). Decremento
      * atomico con guarda (stock >= cantidad) en producto e inventario,
      * con Kardex SALIDA por item. Si falta stock en un producto, lanza
      * excepcion y el llamador revierte todo (el pedido sigue Pendiente).
      * Devuelve ['ok' => true] si desconto todo.
-     */
+*/
     private function descontarStockAceptacion(int $idPedido, array $pedido, string $motivo = ''): array
     {
         require_once __DIR__ . '/kardexModel.php';
         $kardex = new KardexModel($this->conn);
-        // RONDA 30 (QA-165): el motivo distingue el descuento al crear el
-        // pedido ("Pedido creado #...") del de la aceptacion (antes, Ronda 22).
+        // el motivo distingue el descuento al crear el
+        // pedido ("Pedido creado #...") del de la aceptacion (antes, ).
         if ($motivo === '') {
             $motivo = 'Pedido aceptado #' . ($pedido['codigo_pedido'] ?? $idPedido);
         }
@@ -823,7 +824,7 @@ class PedidoModel{
         $stmtDet->execute([':id' => $idPedido]);
         $detalles = $stmtDet->fetchAll(PDO::FETCH_ASSOC);
 
-        // RONDA 29 (QA-162): el parametro :cantidad estaba dos veces en
+        // el parametro :cantidad estaba dos veces en
         // cada sentencia (restar y guarda) y con prepares nativos PDO
         // rechaza el parametro repetido (HY093). Por eso aceptar un pedido
         // fallaba con "No se pudo actualizar el estado" y el stock nunca
@@ -914,17 +915,17 @@ class PedidoModel{
                 return false;
             }
 
-            // QA-10: si ya fue aprobado, retornar true sin duplicar nada
+            // si ya fue aprobado, retornar true sin duplicar nada
             // (webhook/retorno duplicado). La guarda es solo
             // pasarela_status: el estado puede haber avanzado a En
             // Preparacion o En Camino (la aceptacion descuenta el stock,
-            // no esta funcion: RONDA 22, QA-130/QA-131).
+            // no esta funcion: , / ).
             if (($pedido['pasarela_status'] ?? null) === 'approved') {
                 $this->conn->commit();
                 return true;
             }
 
-            // QA-10: 'pending'/'in_process' NO es un cobro: solo se registra
+            // 'pending'/'in_process' NO es un cobro: solo se registra
             // el estado de la pasarela. No se cambia el estado del pedido,
             // no se marca pagado en venta y NO se descuenta stock.
             if ($status === 'pending' || $status === 'in_process') {
@@ -953,10 +954,10 @@ class PedidoModel{
                 return false;
             }
 
-            // RONDA 22 (QA-130): MercadoPago confirmo el cobro, pero el
+            // MercadoPago confirmo el cobro, pero el
             // pedido NO pasa a preparacion: queda "Pendiente" hasta que el
             // cajero o el administrador lo acepte (ahi se descuenta el
-            // stock, QA-131). Antes se ponia "En Preparacion" y se
+            // stock, ). Antes se ponia "En Preparacion" y se
             // descontaba el stock aqui mismo.
             // 1. Actualizar estado del pedido (queda Pendiente) y de la pasarela
             $sqlUpd = "UPDATE pedido SET 
@@ -1002,7 +1003,7 @@ class PedidoModel{
                 $this->conn->rollBack();
                 return false;
             }
-            // RONDA 30 (QA-165): el stock se desconto al crear el pedido,
+            // el stock se desconto al crear el pedido,
             // asi que al cancelar se restaura desde cualquier estado (tambien
             // Pendiente, aunque el pago nunca se haya aprobado). Antes solo se
             // restauraba si el cobro se aprobo y el pedido fue aceptado.
@@ -1018,7 +1019,7 @@ class PedidoModel{
             }
 
             $this->conn->commit();
-            // RONDA 46 (QA-202): la cancelacion cambia el dashboard y el stock.
+            // la cancelacion cambia el dashboard y el stock.
             Cache::invalidarPedido();
             return true;
         } catch (Throwable $e) {
@@ -1030,10 +1031,11 @@ class PedidoModel{
         }
     }
 
-    /**
-     * QA-02: busca un pedido por el id de pago de MercadoPago, para no
+    /*
+*
+     * busca un pedido por el id de pago de MercadoPago, para no
      * reutilizar un mismo payment_id en dos pedidos.
-     */
+*/
     public function getPedidoByPaymentId(string $paymentId)
     {
         $sql = "SELECT p.*, mp.nombre AS metodo_pago, u.nombre, u.apellido, u.correo, u.telefono
@@ -1046,13 +1048,14 @@ class PedidoModel{
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    /**
-     * QA-11: devuelve al stock las cantidades de un pedido cuyo stock ya
+    /*
+*
+     * devuelve al stock las cantidades de un pedido cuyo stock ya
      * estaba descontado (aprobacion de pasarela o de voucher). Registra
      * Kardex ENTRADA con la misma conexion. Si ya hay una transaccion
      * abierta (la del llamador), participa en ella en vez de crear una
      * propia; si no, crea la suya.
-     */
+*/
     public function restaurarStock(int $idPedido, string $motivo = 'Devolución de stock'): bool
     {
         $externa = $this->conn->inTransaction();

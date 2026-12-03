@@ -250,8 +250,9 @@ if (!function_exists('evaluarEstadoNavegacion')) {
     }
 }
 
-/**
- * RONDA 15 (QA-104): resuelve el momento (encabezado) al que pertenece una
+/*
+*
+ * resuelve el momento (encabezado) al que pertenece una
  * pagina de categoria por la jerarquia de la propia URL, usando el mapa
  * del menu, sin depender de los productos listados.
  * TOMA: $idCat (id de hoja, p. ej. 32 Shampoo), $idGrupo (p. ej. 13
@@ -261,7 +262,7 @@ if (!function_exists('evaluarEstadoNavegacion')) {
  * nada coincide. Sirve para que el encabezado quede activo tambien
  * cuando se entra a una subcategoria o a un producto y el primer
  * producto de la lista no trae id_momento (sin id_grupo).
- */
+*/
 if (!function_exists('resolverMomentoPorUrl')) {
     function resolverMomentoPorUrl($idCat, $idGrupo, $nombre, $menu) {
         $nombre = mb_strtolower(trim($nombre ?? ''));

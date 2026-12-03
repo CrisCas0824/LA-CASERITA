@@ -3,7 +3,7 @@ if (session_status() == PHP_SESSION_NONE) {
     session_start();
 }
 
-// Ronda 4 (QA-65): lógica de nombre/SKU compartida con admin y cajero.
+// lógica de nombre/SKU compartida con admin y cajero.
 require_once 'Core/productoHelper.php';
 
 $estaAutenticado = isset($_SESSION['usuario_id']);
@@ -57,7 +57,6 @@ if (!empty($pedidosUsuario)) {
     }
 }
 
-
 $carruselConfigFile = __DIR__ . '/../../Config/carrusel.json';
 $slidesCarrusel = file_exists($carruselConfigFile) ? json_decode(file_get_contents($carruselConfigFile), true) : null;
 if (!$slidesCarrusel || !is_array($slidesCarrusel)) {
@@ -71,7 +70,7 @@ if (!$slidesCarrusel || !is_array($slidesCarrusel)) {
 
 if (!function_exists('formatearUnidadMedidaImg4')) {
     function formatearUnidadMedidaImg4($p) {
-        // Ronda 4 (QA-65): la heurística usa el nombre real, no el título heredado.
+        // la heurística usa el nombre real, no el título heredado.
         $t = strtolower(ProductoHelper::nombre($p));
         if (!empty($p['unidad_medida']) && strtoupper($p['unidad_medida']) === 'KG') return '1 kg';
         if (strpos($t, '5kg') !== false) return 'Saco 5 kg';
@@ -98,7 +97,7 @@ if (!function_exists('formatearUnidadMedidaImg4')) {
 
 if (!function_exists('formatearSkuImg4')) {
     function formatearSkuImg4($p) {
-        // Ronda 4 (QA-65): SKU honesto, misma regla que admin/cajero.
+        // SKU honesto, misma regla que admin/cajero.
         return ProductoHelper::skuTexto($p);
     }
 }
@@ -120,9 +119,9 @@ foreach ($product_bd as $prod) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tienda La Caserita</title>
-    <!-- Ronda 7 (QA-79): ?v=9 en iconos y hojas. Esta página aloja el modal
-         de login (auth_modal.php); con ?v=4 el navegador podía servir el
-         global.css anterior a la Ronda 5 y la X del login salía distinta. -->
+    <!-- ?v=9 en iconos y hojas. Esta página aloja el modal
+de login (auth_modal.php); con ?v=4 el navegador podía servir el
+global.css anterior a la y la X del login salía distinta. -->
     <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
     <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
     <link rel="shortcut icon" href="Images/logo_backup.png?v=90">
@@ -178,11 +177,11 @@ foreach ($product_bd as $prod) {
                     ?>
                         <div class="hero-slide <?= $idx === 0 ? 'active' : ''; ?>" data-slide-index="<?= $idx; ?>">
                             <a href="<?= htmlspecialchars($enlace); ?>" class="hero-slide-link" title="Ver más">
-                                <!-- QA-81: diapositiva 1 eager con prioridad alta (LCP);
-                                     resto eager con prioridad baja (el carrusel rota cada
-                                     5 s y las diapositivas usan display:none: con carga
-                                     perezosa la imagen empezaría a cargar al activarse
-                                     y se vería el hueco). decoding async en todas. -->
+                                <!-- diapositiva 1 eager con prioridad alta (LCP);
+resto eager con prioridad baja (el carrusel rota cada
+5 s y las diapositivas usan display:none: con carga
+perezosa la imagen empezaría a cargar al activarse
+y se vería el hueco). decoding async en todas. -->
                                 <img src="<?= htmlspecialchars($imgSlide); ?>" alt="Banner <?= $idx + 1; ?>" class="hero-slide-full-img" <?= $idx === 0 ? 'fetchpriority="high"' : 'fetchpriority="low"'; ?> decoding="async" onerror="this.onerror=null;this.src='Images/123.webp';">
                                 <span class="hero-ver-mas-btn">
                                     Ver más
@@ -226,7 +225,7 @@ foreach ($product_bd as $prod) {
                         <button type="button" class="nav-arrow nav-arrow-populares" onclick="moverCarrusel('sugerenciasGrid', -1)" aria-label="Anterior">&lt;</button>
                         <div class="populares-productos-row" id="sugerenciasGrid">
                             <?php
-                                // RONDA 13 (QA-93): en "Ofertas del Día" solo van productos CON descuento real
+                                // en "Ofertas del Día" solo van productos CON descuento real
                                 // (precio_anterior > precio), como en la página de Ofertas (controllersCategory.php).
                                 // Antes entraba cualquier sugerencia (es_sugerencia=1) y algunas, como el Limón,
                                 // no tenían descuento: no se veía que fueran ofertas. Si ninguna sugerencia tiene
@@ -716,9 +715,9 @@ foreach ($product_bd as $prod) {
 
             <!-- SECCIÓN 6: UBICACIÓN / ENCUÉNTRANOS -->
             <section class="ubicacion-section" id="seccionUbicacion">
-                <!-- RONDA 83 (concordancia): los datos de contacto salen de
-                     Configuracion (Views/Home/partials/config_contacto.php),
-                     no de texto fijo. -->
+                <!-- los datos de contacto salen de
+Configuracion (Views/Home/partials/config_contacto.php),
+no de texto fijo. -->
                 <?php include __DIR__ . '/partials/config_contacto.php'; ?>
                 <h2>Encuéntranos:</h2>
                 <div class="ubicacion-card">
@@ -793,11 +792,10 @@ foreach ($product_bd as $prod) {
         </div>
     </main>
 
-    
     <!-- MODAL DE ALERTAS -->
     <div class="modal-overlay" id="alertModal">
         <div class="modal-content" style="text-align:center;max-width:380px;position:relative;">
-            <!-- Ronda 9 (QA-82): sin X: el modal ya tiene el botón "Entendido" para cerrarlo. -->
+            <!-- sin X: el modal ya tiene el botón "Entendido" para cerrarlo. -->
             <div id="alertIcon" style="font-size:50px;margin-bottom:15px;">⚠️</div>
             <h3 id="alertTitle" style="margin-bottom:10px;">Mensaje</h3>
             <p id="alertMessage" style="color:#666;margin-bottom:25px;"></p>
@@ -895,10 +893,9 @@ foreach ($product_bd as $prod) {
         $(document).ready(function () {
             const scrollAmount = 250;
 
-            
             $(document).on('click', '#openSidebar', function () {
                 $('#mobileSidebar, #sidebarOverlay').addClass('active open');
-                // RONDA 16 (QA-105): bloquear tambien <html>: solo <body> no
+                // bloquear tambien <html>: solo <body> no
                 // bastaba y la pagina de fondo se movia con el menu abierto.
                 $('body').css('overflow', 'hidden');
                 $('html').css('overflow', 'hidden');
@@ -913,7 +910,7 @@ foreach ($product_bd as $prod) {
                 $('html').css('overflow', '');
             };
 
-            // QA-08: el boton de eliminar de la tarjeta (admin) llamaba a
+            // el boton de eliminar de la tarjeta (admin) llamaba a
             // confirmarEliminar(), que no existia en ningun archivo (boton
             // roto), con un enlace GET a eliminar_producto. Ahora la
             // eliminacion va por POST con token CSRF y se recarga la pagina.
@@ -947,7 +944,6 @@ foreach ($product_bd as $prod) {
                 parent.classList.toggle('open');
             };
 
-            
             $('.filtro-pill').click(function () {
                 $('.filtro-pill').removeClass('active');
                 $(this).addClass('active');
@@ -958,7 +954,6 @@ foreach ($product_bd as $prod) {
                 }
             });
 
-            
             $('.btn-scroll-right').click(function () {
                 const $grid = $(this).siblings('.metro-grid');
                 if ($grid.length) {
@@ -973,7 +968,6 @@ foreach ($product_bd as $prod) {
                 }
             });
 
-            
             const $catGrid = $('#categoriaGrid');
             $(document).on('click', '.categoria-card', function () {
                 const targetScroll = $catGrid.scrollLeft() + ($(this).offset().left - $catGrid.offset().left)
@@ -982,14 +976,12 @@ foreach ($product_bd as $prod) {
             });
         });
 
-        
         function abrirModal(id) { document.getElementById(id).classList.add('active'); }
         function cerrarModal(id) { document.getElementById(id).classList.remove('active'); }
         function cerrarBusqueda() {
             document.getElementById('searchResultsSection').style.display = 'none';
             document.getElementById('mainContent').style.display = '';
         }
-
 
         let heroIndex = 0;
 
@@ -1108,7 +1100,7 @@ foreach ($product_bd as $prod) {
         }
 
         function obtenerSkuImg4(p) {
-            // Ronda 4 (QA-65): el JSON trae `codigo`; si no tiene, 'Sin SKU' (nunca inventar).
+            // el JSON trae `codigo`; si no tiene, 'Sin SKU' (nunca inventar).
             if (p.codigo && String(p.codigo).trim() !== '') return String(p.codigo).trim();
             if (p.sku && String(p.sku).trim() !== '') return String(p.sku).trim();
             return 'Sin SKU';
@@ -1208,9 +1200,9 @@ foreach ($product_bd as $prod) {
                         <div class="producto-img">
                             ${badgeHtml}
                             ${stockBadgeHtml}
-                            <!-- QA-81: resultados de búsqueda renderizados bajo demanda;
-                                 la carga perezosa solo retrasa las tarjetas fuera de la
-                                 pantalla; las visibles cargan igual. -->
+                            <!-- resultados de búsqueda renderizados bajo demanda;
+la carga perezosa solo retrasa las tarjetas fuera de la
+pantalla; las visibles cargan igual. -->
                             <img src="${producto.imagen || 'Images/logo_backup.png'}" alt="${(producto.nombre || producto.titulo || '')}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='Images/logo_backup.png';">
                         </div>
 
@@ -1317,11 +1309,13 @@ foreach ($product_bd as $prod) {
             if (overlay) overlay.classList.remove('active');
         }
 
-        /* RONDA 5 (QA-70): abrir/cerrar/cambiar de modo del modal de acceso vive
+        /*
+abrir/cerrar/cambiar de modo del modal de acceso vive
            solo en Scripts/Vistas/Login/auth_modal.js (abrirModalAuth /
            cerrarModalAuth / cambiarModoAuth sobre #authModal). Aquí había una
            copia muerta que apuntaba a #modalAuthCliente, un modal que ya no
-           existe, y pisaba la función buena. Eliminada. */
+           existe, y pisaba la función buena. Eliminada.
+*/
 
         // Manejador Google Sign-In Credential Response
         function handleGoogleCredentialResponse(response) {
@@ -1395,8 +1389,8 @@ foreach ($product_bd as $prod) {
                     </div>`;
             }
 
-            // RONDA 12 (QA-91): esta llave cierra el else if (tipo === 'delivery').
-            // Faltaba desde la Ronda 5 (al quitar la rama 'terminos'): sin ella
+            // esta llave cierra el else if (tipo === 'delivery').
+            // Faltaba desde la sin ella
             // la función mostrarModalAyuda no se cerraba y TODO este <script> no
             // se ejecutaba: moverCarrusel (flechas de Ofertas), las flechas del
             // hero, el buscador y el banner de cookies estaban muertos.
@@ -1408,7 +1402,7 @@ foreach ($product_bd as $prod) {
                     <div class="modal-content" style="max-width:550px; background:#fff; border-radius:18px; padding:26px; box-shadow:0 20px 50px rgba(0,0,0,0.2);">
                         <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:14px; margin-bottom:18px;">
                             <h3 style="margin:0; font-size:1.25rem; font-weight:700; color:#0f172a;">${titulo}</h3>
-                            <!-- Ronda 9 (QA-82): sin X: el modal ya tiene el botón "Entendido" para cerrarlo. -->
+                            <!-- sin X: el modal ya tiene el botón "Entendido" para cerrarlo. -->
                         </div>
                         <div class="modal-body">${contenido}</div>
                         <div style="margin-top:20px; text-align:right;">
@@ -1543,8 +1537,6 @@ foreach ($product_bd as $prod) {
             <?php endif; ?>
         });
     </script>
-
-
 
     <!-- MODAL DE ACCESO: se incluye UNA sola vez vía Views/Home/partials/header_principal.php:188
          (include_once de Views/Login/auth_modal.php). No duplicarlo aquí: el

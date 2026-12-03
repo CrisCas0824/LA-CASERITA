@@ -13,7 +13,5 @@ return [
     'currency_id' => Env::get('MP_CURRENCY_ID', 'PEN'),
     'country_code' => Env::get('MP_COUNTRY_CODE', 'PE'),
     'collector_id' => Env::get('MP_COLLECTOR_ID', ''),
-    // QA-02: secreto de firma de webhooks (panel MercadoPago > Webhooks).
-    // Sin el, el endpoint mercadopago_webhook rechaza todas las llamadas.
     'webhook_secret' => Env::get('MP_WEBHOOK_SECRET', ''),
 ];

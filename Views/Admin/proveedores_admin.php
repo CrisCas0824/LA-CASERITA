@@ -18,7 +18,7 @@ $stats        = $stats ?? ($estadisticas ?? [
     'activos'           => 0,
     'inactivos'         => 0,
     'total_compras'     => count($historial),
-    // Ronda 4 (QA-64): el controlador devuelve 'monto_total_compras'
+    // el controlador devuelve 'monto_total_compras'
     // (obtenerEstadisticasProveedores); 'monto_comprado' se conserva como
     // respaldo por si llega un $estadisticas antiguo.
     'monto_total_compras' => 0.00,
@@ -68,14 +68,12 @@ $stats        = $stats ?? ($estadisticas ?? [
             <div id="admin-container">
 <?php endif; ?>
 
-
-
 <main class="proveedores-view-wrapper">
     <?php if ($flash_success || $flash_error): 
         $esError = !empty($flash_error);
         $msgFlash = $flash_error ?: $flash_success;
     ?>
-        <!-- QA-19/QA-38: datos flash para Scripts/flash-toast.js (sin JS inline). -->
+        <!-- / datos flash para Scripts/flash-toast.js (sin JS inline). -->
         <div id="flashToastData" hidden data-tipo="<?= $esError ? 'error' : 'success'; ?>" data-mensaje="<?= htmlspecialchars($msgFlash, ENT_QUOTES, 'UTF-8'); ?>"></div>
         <script src="Scripts/flash-toast.js?v=90"></script>
     <?php endif; ?>
@@ -440,8 +438,8 @@ $stats        = $stats ?? ($estadisticas ?? [
 </div>
 
 <!-- MODAL: CONFIRMACIÓN DE ESTADO (Idéntico a Imagen 2) -->
-<!-- RONDA 74: sin X y con boton Cerrar (regla QA-82: los modales con
-     boton de cerrar no llevan X). Mismo estilo que el de usuarios. -->
+<!-- sin X y con boton Cerrar (regla los modales con
+boton de cerrar no llevan X). Mismo estilo que el de usuarios. -->
 <div class="prov-modal-overlay" id="modalConfirmacion" onclick="if(event.target===this)cerrarModal('modalConfirmacion')">
     <div class="prov-modal-card" style="max-width: 440px; text-align: center; padding: 26px; border-radius: 20px; position: relative;">
         <div id="confIconoWrapper" style="width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #fee2e2;">
@@ -458,7 +456,7 @@ $stats        = $stats ?? ($estadisticas ?? [
     </div>
 </div>
 
-<!-- QA-204: datos del servidor para proveedores_admin.js (sin JS inline). -->
+<!-- datos del servidor para proveedores_admin.js (sin JS inline). -->
     <div id="provConfigData" hidden data-proveedores='<?= htmlspecialchars(json_encode($proveedores, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE) ?: '[]', ENT_QUOTES, 'UTF-8'); ?>' data-productos='<?= htmlspecialchars(json_encode($productos, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE) ?: '[]', ENT_QUOTES, 'UTF-8'); ?>' data-historial='<?= htmlspecialchars(json_encode($historial, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE) ?: '[]', ENT_QUOTES, 'UTF-8'); ?>'></div>
     <script src="Scripts/Vistas/Admin/proveedores_admin.js?v=90"></script>
 <!-- Librerías de escáner cámara y celular siempre incluidas en el contenedor SPA -->

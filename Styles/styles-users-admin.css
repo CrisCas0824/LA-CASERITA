@@ -275,9 +275,11 @@ html body {
   justify-content: flex-end;
 }
 
-/* RONDA 67: .actions-col es una celda de tabla (td/th) en Usuarios y en
+/*
+actions-col es una celda de tabla (td/th) en Usuarios y en
    Productos; display:flex la sacaba del flujo de la tabla y la columna de
-   acciones (el menu de 3 puntos) no se veia. La celda queda como celda. */
+   acciones (el menu de 3 puntos) no se veia. La celda queda como celda.
+*/
 td.actions-col,
 th.actions-col {
   display: table-cell;
@@ -424,7 +426,6 @@ th.actions-col {
   box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28);
 }
 
-
 .modal-overlay {
   position: fixed;
   top: 0;
@@ -486,10 +487,12 @@ th.actions-col {
   letter-spacing: -0.01em;
 }
 
-/* RONDA 69: la X del modal Crear Usuario no seguia la regla X (era de 38px
+/*
+la X del modal Crear Usuario no seguia la regla X (era de 38px
    y crecia al pasar el cursor). Ahora es igual a las demas: circulo
    clamp(36px, 8vw, 44px), borde verde, fondo #f0fdf4, X verde, y al pasar
-   el cursor solo gira 90 grados sin crecer. */
+   el cursor solo gira 90 grados sin crecer.
+*/
 .modal-close {
   width: clamp(36px, 8vw, 44px);
   height: clamp(36px, 8vw, 44px);
@@ -511,9 +514,11 @@ th.actions-col {
   transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* RONDA 82 (auditoria): el circulo ya NO gira ni en hover ni al hacer clic;
+/*
+el circulo ya NO gira ni en hover ni al hacer clic;
    solo gira el glifo dentro del <span class="x-glyph"> (regla R75 en
-   global.css), igual que la X del login. */
+   global.css), igual que la X del login.
+*/
 .modal-close:hover {
   background: #f0fdf4;
   color: #15803D;
@@ -526,8 +531,10 @@ th.actions-col {
   transform: none;
 }
 
-/* RONDA 69: el ojo para ver u ocultar la contraseña en el modal Crear
-   Usuario. Antes los campos de contraseña no tenian ojo. */
+/*
+el ojo para ver u ocultar la contraseña en el modal Crear
+   Usuario. Antes los campos de contraseña no tenian ojo.
+*/
 .user-pass-wrap {
   position: relative;
 }
@@ -535,9 +542,11 @@ th.actions-col {
   padding-right: 44px;
   padding-left: 40px;
 }
-/* RONDA 84: el candado a la izquierda de la contrasena, igual que en el
+/*
+el candado a la izquierda de la contrasena, igual que en el
    registro desde el login. Antes los campos de Crear Usuario no lo
-   tenian y el ojo de Confirmar quedaba solo a la derecha. */
+   tenian y el ojo de Confirmar quedaba solo a la derecha.
+*/
 .user-pass-lock {
   position: absolute;
   left: 12px;
@@ -549,9 +558,11 @@ th.actions-col {
   align-items: center;
   justify-content: center;
 }
-/* RONDA 85: el icono de estado de Confirmar (check/X), igual que el del
+/*
+el icono de estado de Confirmar (check/X), igual que el del
    registro. Misma posicion que el candado, pero su color cambia con la
-   validacion (gris, verde o rojo). */
+   validacion (gris, verde o rojo).
+*/
 .user-pass-status {
   position: absolute;
   left: 12px;
@@ -563,9 +574,11 @@ th.actions-col {
   align-items: center;
   justify-content: center;
 }
-/* RONDA 72: el ojo es igual al del registro desde el login (mismo color
+/*
+el ojo es igual al del registro desde el login (mismo color
    gris, misma posicion y mismo tamaño). Antes era de otro color y no
-   cambiaba el icono al mostrar la contraseña. */
+   cambiaba el icono al mostrar la contraseña.
+*/
 .user-pass-toggle {
   position: absolute;
   right: 12px;
@@ -584,10 +597,12 @@ th.actions-col {
   color: #15803d;
 }
 
-/* RONDA 71: lista de requisitos de la contraseña en el modal Crear Usuario.
+/*
+lista de requisitos de la contraseña en el modal Crear Usuario.
    Igual que la del registro desde el login: cada requisito se pone verde
    con su check cuando se cumple, y el recuadro se oculta cuando ya estan
-   todos. Hace: muestra que le falta a la contraseña mientras se escribe. */
+   todos. Hace: muestra que le falta a la contraseña mientras se escribe.
+*/
 .user-pass-checklist-card {
   margin-top: 8px;
   padding: 12px 14px;
@@ -644,8 +659,10 @@ th.actions-col {
 .user-confirm-msg.error {
   color: #dc2626;
 }
-/* RONDA 83: el borde del campo confirmar dice si coincide con la
-   contrasena: verde si coincide, rojo si no. */
+/*
+el borde del campo confirmar dice si coincide con la
+   contrasena: verde si coincide, rojo si no.
+*/
 #formConfirmPassword.confirm-ok {
   border-color: #15803d;
 }
@@ -749,7 +766,6 @@ th.actions-col {
   font-weight: 500;
 }
 
-
 .alert {
   padding: 15px;
   border-radius: 8px;
@@ -769,15 +785,6 @@ th.actions-col {
   color: #C62828;
 }
 
-
-
-
-
-
-
-
-
-
 .admin-layout {
   display: flex;
   min-height: 100vh;
@@ -796,7 +803,7 @@ th.actions-col {
   box-shadow: 4px 0 15px rgba(0, 0, 0, 0.03);
   display: flex;
   flex-direction: column;
-  /* RONDA 44 (QA-200): no deja que el texto se salga al animar el ancho. */
+  /* no deja que el texto se salga al animar el ancho. */
   overflow-x: hidden;
 }
 
@@ -876,7 +883,7 @@ th.actions-col {
   font-size: 0.86rem;
   transition: all 0.2s ease;
   margin-bottom: 2px;
-  /* RONDA 42 (QA-190): referencia para la linea naranja del activo. */
+  /* referencia para la linea naranja del activo. */
   position: relative;
 }
 
@@ -884,9 +891,11 @@ th.actions-col {
   padding-left: 14px;
 }
 
-/* RONDA 60: el activo (y el hover, que hace lo mismo) lleva fondo GRIS
+/*
+el activo (y el hover, que hace lo mismo) lleva fondo GRIS
    claro #f1f5f9 como una pastilla y la letra en verde; la barrita naranja
-   sigue en su grosor original de 3x20px. Antes (R59): fondo verde #dcfce7. */
+   sigue en su grosor original de 3x20px. Antes (R59): fondo verde #dcfce7.
+*/
 .admin-sidebar .sidebar-link:hover {
   background: #f1f5f9;
   color: #166534;
@@ -899,9 +908,11 @@ th.actions-col {
   font-weight: 700;
   box-shadow: none;
 }
-/* RONDA 42 (QA-190): linea naranja vertical a la izquierda del item
+/*
+linea naranja vertical a la izquierda del item
    activo (mismo estilo que el "Inicio" del menu cliente). Hace: marca
-   en naranja el item activo del menu. */
+   en naranja el item activo del menu.
+*/
 .admin-sidebar .sidebar-link.active::before, .admin-sidebar .sidebar-link:hover::before {
   content: "";
   position: absolute;
@@ -1194,7 +1205,6 @@ html body .topbar-store-btn:hover {
   stroke-width: 2.2;
 }
 
-
 .admin-sidebar-overlay {
   position: fixed;
   inset: 0;
@@ -1211,9 +1221,6 @@ html body .topbar-store-btn:hover {
   visibility: visible;
 }
 
-
-
-
 @media (max-width: 1024px) {
   .admin-sidebar {
     width: 220px;
@@ -1224,10 +1231,6 @@ html body .topbar-store-btn:hover {
     max-width: calc(100vw - 220px);
   }
 }
-
-
-
-
 
 @media (max-width: 768px) {
   .admin-layout {
@@ -1285,9 +1288,11 @@ html body .topbar-store-btn:hover {
     border-color: #a5f3fc;
   }
 
-  /* RONDA 5 Ampliación X: X del sidebar admin en móvil, mismo diseño que la del
+  /*
+Ampliación X: X del sidebar admin en móvil, mismo diseño que la del
      login. Antes: X blanca sobre fondo semitransparente y hover rojizo.
-     Tamaño 36px (dentro del rango 36-44px del diseño). */
+     Tamaño 36px (dentro del rango 36-44px del diseño).
+*/
   html body .sidebar-close-btn {
     width: 36px;
     height: 36px;
@@ -1350,11 +1355,13 @@ html body .topbar-store-btn:hover {
     border-radius: 10px;
   }
 
-  /* RONDA 43 (QA-193): el pie del sidebar es BLANCO en movil (ver la regla
+  /*
+el pie del sidebar es BLANCO en movil (ver la regla
      del footer en este mismo bloque), asi que el nombre y el rol van en
      oscuro como en escritorio. Antes: nombre blanco #ffffff (invisible
      sobre blanco) y rol celeste #a5f3fc (casi invisible); por eso en la
-     captura solo se veia "admin" en celeste palido. */
+     captura solo se veia "admin" en celeste palido.
+*/
   html body .sidebar-user-name {
     font-size: 14px;
     color: #0f172a;
@@ -1422,7 +1429,6 @@ html body .topbar-store-btn:hover {
     white-space: nowrap;
   }
 
-  
   .sidebar-nav {
     padding: 0;
     overflow-x: auto;
@@ -1505,11 +1511,13 @@ html body .topbar-store-btn:hover {
     flex: 0 0 22px;
   }
 
-  /* RONDA 5 Ampliación X: X del sidebar admin oscuro, mismo diseño que la del
+  /*
+Ampliación X: X del sidebar admin oscuro, mismo diseño que la del
      login (círculo claro #f0fdf4 con X verde #15803d, giro 90° en hover).
      Antes: X gris #cbd5e1 sobre fondo semitransparente blanco. El círculo claro
      se ve sobre el sidebar oscuro igual que sobre la cabecera verde de Compras.
-     Tamaño 38px (dentro del rango 36-44px del diseño). */
+     Tamaño 38px (dentro del rango 36-44px del diseño).
+*/
   .sidebar-close-btn {
     width: 38px;
     height: 38px;
@@ -1608,7 +1616,6 @@ html body .topbar-store-btn:hover {
     border-top: 1px solid #e2e8f0;
   }
 
-  
   html body .admin-main {
     margin-left: 0;
     padding-top: 0;
@@ -1619,12 +1626,10 @@ html body .topbar-store-btn:hover {
     padding: 10px 16px;
   }
 
-  
   .container-admin {
     padding: 0 12px;
   }
 
-  
   .admin-header {
     flex-direction: column;
     align-items: flex-start;
@@ -1649,7 +1654,6 @@ html body .topbar-store-btn:hover {
     font-size: 0.82rem;
   }
 
-  
   .stats-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
@@ -1674,7 +1678,6 @@ html body .topbar-store-btn:hover {
     font-size: 20px;
   }
 
-  
   .panel-header {
     flex-direction: column;
     gap: 12px;
@@ -1693,14 +1696,10 @@ html body .topbar-store-btn:hover {
     font-size: 16px; 
   }
 
-  
-
-  
   .form-grid {
     grid-template-columns: 1fr;
   }
 
-  
   .modal-overlay {
     align-items: center;
     justify-content: center;
@@ -1717,7 +1716,6 @@ html body .topbar-store-btn:hover {
     overflow: hidden;
   }
 
-  
   .btn-modal-back {
     width: 36px;
     height: 36px;
@@ -1751,23 +1749,16 @@ html body .topbar-store-btn:hover {
     margin: -8px auto 14px;
   }
 
-  
   .input-modern {
     padding: 12px 14px;
     font-size: 16px; 
     min-height: 44px;
   }
 
-  
   .btn {
     min-height: 44px;
   }
 }
-
-
-
-
-
 
 .admin-header-titles h1 {
   font-size: 1.6rem;
@@ -1803,7 +1794,6 @@ html body .btn-primary:active {
   box-shadow: 0 6px 20px rgba(20, 184, 166, 0.45);
   background: #15803D;
 }
-
 
 .stats-grid {
   display: grid;
@@ -1878,7 +1868,6 @@ html body .stat-card.active-tab::before {
   margin: 0;
 }
 
-
 .panel {
   background: #ffffff;
   border-radius: 20px;
@@ -1922,7 +1911,6 @@ html body .stat-card.active-tab::before {
   box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.15);
 }
 
-
 .status-tag {
   padding: 4px 10px;
   border-radius: 20px;
@@ -1957,7 +1945,6 @@ html body .stat-card.active-tab::before {
   color: #be123c;
   border: 1px solid #fecdd3;
 }
-
 
 .btn-action {
   width: 36px;
@@ -2009,9 +1996,6 @@ html body .stat-card.active-tab::before {
   color: #ffffff;
 }
 
-
-
-
 @media (max-width: 768px) {
   
   html body #usersTable thead th:nth-child(2),
@@ -2027,7 +2011,6 @@ html body .stat-card.active-tab::before {
     display: none;
   }
 
-  
   html body #usersTable thead th:nth-child(1) {
     display: table-cell;
     width: 70%;
@@ -2108,7 +2091,6 @@ html body .stat-card.active-tab::before {
     display: none;
   }
 }
-
 
 .user-detail-card-header {
   display: flex;
@@ -2196,7 +2178,6 @@ html body .btn-full {
   border-radius: 12px;
 }
 
-
 html body .btn-edit-modal {
   background: #f0f9ff;
   color: #0284c7;
@@ -2266,10 +2247,6 @@ html body .btn-success-modal:active {
   color: #ffffff;
   border-color: #16a34a;
 }
-
-
-
-
 
 .inv-thumb {
   width: 44px;
@@ -2356,7 +2333,6 @@ html body .btn-success-modal:active {
   background: #15803D;
 }
 
-
 .historial-item-card {
   display: flex;
   align-items: center;
@@ -2436,9 +2412,6 @@ html body .btn-success-modal:active {
   gap: 4px;
 }
 
-
-
-
 @media (max-width: 768px) {
   html body #inventarioTable {
     display: table;
@@ -2466,10 +2439,12 @@ html body .btn-success-modal:active {
     margin: 0;
   }
 
-  /* RONDA 82 (auditoria): regla muerta eliminada. Ponía el hover verde
+  /*
+regla muerta eliminada. Ponía el hover verde
      (#f0fdf4) en móvil, pero las reglas td de la R79 lo tapan (el fondo va
      en las celdas, no en la fila) y además contradice "hover gris, no
-     verde" (R79). El hover en móvil sigue siendo gris #f8fafc. */
+     verde" (R79). El hover en móvil sigue siendo gris #f8fafc.
+*/
 
   html body #inventarioTable tbody td::before {
     display: none;
@@ -2594,9 +2569,6 @@ html body .btn-success-modal:active {
   }
 }
 
-
-
-
 @media (max-width: 768px) {
   html body #vaTabla {
     display: table;
@@ -2707,9 +2679,6 @@ html body .btn-success-modal:active {
     color: #64748b;
   }
 }
-
-
-
 
 @media (max-width: 480px) {
   .admin-main {
@@ -3494,10 +3463,6 @@ html body .btn-success-modal:active {
   color: #b91c1c;
 }
 
-
-
-
-
 /* Botón Limpiar Filtros estándar */
 .btn-limpiar-filtros {
   min-height: 40px;
@@ -3577,10 +3542,12 @@ html body .sidebar-close-btn {
   text-decoration: none;
   transition: background .2s ease, color .2s ease, border-color .2s ease, transform .2s ease;
 }
-/* RONDA 82 (auditoria): el circulo ya NO gira en hover. Antes toda la X
+/*
+el circulo ya NO gira en hover. Antes toda la X
    (circulo + glifo) giraba 90 grados; ahora solo gira el glifo dentro del
    <span class="x-glyph"> (regla R75 en global.css), igual que la X del
-   login. Hace: la X se comporta igual en todos los modales. */
+   login. Hace: la X se comporta igual en todos los modales.
+*/
 html body .modal-close:hover,
 html body .btn-close-universal:hover,
 html body .comp-modal-close:hover,
@@ -3595,22 +3562,25 @@ html body .sidebar-close-btn:hover {
   transform: none;
 }
 
-/* Ampliación X (2026-11-06): variantes rojas de X eliminadas (QA-57). Todas las X de cierre
-   son verdes en reposo y en hover; la regla unificada de arriba las cubre, sin excepciones. */
+/*
+Ampliación X (2026-11-06): variantes rojas de X eliminadas ( ). Todas las X de cierre
+   son verdes en reposo y en hover; la regla unificada de arriba las cubre, sin excepciones.
+*/
 
-
-/* RONDA 43 (QA-193): el sidebar movil del admin usa el mismo tema claro del
+/*
+el sidebar movil del admin usa el mismo tema claro del
    escritorio (fondo blanco, titulos verdes, texto oscuro, activo verde con
    linea naranja) y la cabecera verde estilo cliente. Antes: tema oscuro
    (fondo #0f172a, cabecera #090d16, texto blanco y activo teal #5eead4) por
    reglas viejas del movil. Hace: el menu movil se ve igual que el de
-   escritorio y que el del personal. */
+   escritorio y que el del personal.
+*/
 @media (max-width: 768px) {
   html body .admin-sidebar { background: #ffffff; }
   html body .admin-sidebar .sidebar-nav { background: #ffffff; padding: 12px 0 20px; }
   html body .admin-sidebar .sidebar-header-mobile { background: #15803d; border-bottom: none; min-height: 72px; }
   html body .admin-sidebar .sidebar-mobile-heading { color: #ffffff; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.5px; }
-  /* RONDA 44 (QA-199): logo en el encabezado movil. */
+  /* logo en el encabezado movil. */
   html body .admin-sidebar .sidebar-mobile-brand-img { width: 36px; height: 36px; object-fit: contain; flex-shrink: 0; }
   html body .admin-sidebar .sidebar-nav-title { color: #15803d; }
   html body .admin-sidebar .sidebar-mobile-menu-title { color: #15803d; }
@@ -3624,15 +3594,17 @@ html body .sidebar-close-btn:hover {
   html body .admin-sidebar .sidebar-user-role { color: #64748b; }
 }
 
-/* RONDA 44 (QA-200): el plegado se anima (antes saltaba de golpe). */
+/* el plegado se anima (antes saltaba de golpe). */
   .admin-sidebar, .admin-main {
     transition: width 0.25s ease, margin-left 0.25s ease, max-width 0.25s ease;
   }
 
-  /* RONDA 43 (QA-194): sidebar plegable en escritorio (igual que el personal):
+  /*
+sidebar plegable en escritorio (igual que el personal):
    el boton contrae el menu a solo iconos (72px) o lo despliega con texto
    (270px). El estado se guarda en localStorage (lacaserita_sidebar_collapsed)
-   y se aplica en los tres paneles. */
+   y se aplica en los tres paneles.
+*/
 @media (min-width: 769px) {
   .sidebar-collapse-btn {
     display: flex;
@@ -3667,8 +3639,10 @@ html body .sidebar-close-btn:hover {
     width: 72px;
   }
 
-  /* RONDA 44 (QA-200): tambien se ajusta el ancho maximo, si no el
-     contenido quedaba estrecho y con un hueco a la derecha. */
+  /*
+tambien se ajusta el ancho maximo, si no el
+     contenido quedaba estrecho y con un hueco a la derecha.
+*/
   body.sidebar-collapsed .admin-main {
     margin-left: 72px;
     max-width: calc(100vw - 72px);
@@ -3737,8 +3711,10 @@ html body .sidebar-close-btn:hover {
   }
 }
 
-/* RONDA 66: tooltip del menu contraido (solo iconos): muestra el nombre del
-   item al pasar el cursor, para no adivinar. Es un div fijo en <body>. */
+/*
+tooltip del menu contraido (solo iconos): muestra el nombre del
+   item al pasar el cursor, para no adivinar. Es un div fijo en <body>.
+*/
 .lc-sidebar-tooltip {
     position: fixed;
     z-index: 100000;
