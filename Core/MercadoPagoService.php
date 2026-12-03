@@ -250,4 +250,78 @@ class MercadoPagoService
 
         return null;
     }
+
+    /**
+     * Cobra directamente usando el card_token generado en el formulario del checkout (Checkout API /v1/payments).
+     */
+    public function crearPagoConToken(
+        string $token,
+        float $monto,
+        string $codigoPedido,
+        string $correoCliente,
+        string $marcaTarjeta = '',
+        string $descripcion = 'Compra en Tienda La Caserita',
+        int $installments = 1
+    ): array {
+        $check = $this->validarConfiguracion();
+        if (!$check['ok']) {
+            throw new Exception($check['mensaje']);
+        }
+
+        $marcaNorm = strtolower(trim($marcaTarjeta));
+        $mapMarca = [
+            'mastercard'       => 'master',
+            'master'           => 'master',
+            'visa'             => 'visa',
+            'amex'             => 'amex',
+            'american express' => 'amex',
+            'diners'           => 'diners',
+            'diners club'      => 'diners',
+        ];
+        $paymentMethodId = $mapMarca[$marcaNorm] ?? '';
+
+        $payload = [
+            'transaction_amount' => round($monto, 2),
+            'token'              => $token,
+            'description'        => $descripcion,
+            'installments'       => max(1, $installments),
+            'external_reference' => $codigoPedido,
+            'payer'              => [
+                'email' => filter_var($correoCliente, FILTER_VALIDATE_EMAIL) ? $correoCliente : 'cliente@lacaserita.com',
+            ],
+        ];
+        if ($paymentMethodId !== '') {
+            $payload['payment_method_id'] = $paymentMethodId;
+        }
+
+        $idempotencyKey = $codigoPedido . '-' . substr(hash('sha256', $token), 0, 12);
+
+        $ch = curl_init('https://api.mercadopago.com/v1/payments');
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'Authorization: Bearer ' . $this->accessToken,
+            'Content-Type: application/json',
+            'X-Idempotency-Key: ' . $idempotencyKey,
+        ]);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 25);
+
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $curlError = curl_error($ch);
+        curl_close($ch);
+
+        if ($curlError) {
+            throw new Exception('Error cURL al procesar el pago con Mercado Pago: ' . $curlError);
+        }
+
+        $data = json_decode((string)$response, true);
+        if (!is_array($data) || ($httpCode !== 200 && $httpCode !== 201)) {
+            $msgApi = $data['message'] ?? ($data['cause'][0]['description'] ?? 'No se pudo procesar el pago con la tarjeta.');
+            throw new Exception('Mercado Pago (' . $httpCode . '): ' . $msgApi);
+        }
+
+        return $data;
+    }
 }

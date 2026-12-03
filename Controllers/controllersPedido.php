@@ -519,6 +519,61 @@ class ControllerPedido{
 
         // Si es pago digital con Pasarela (Mercado Pago: Tarjetas)
         if (!empty($resultado['es_pasarela'])) {
+            $mpCardToken = trim((string)($_POST['mp_card_token'] ?? ''));
+            $ccMarca = trim((string)($_POST['cc_marca'] ?? ''));
+
+            if ($mpCardToken !== '') {
+                try {
+                    require_once __DIR__ . '/../Core/MercadoPagoService.php';
+                    $mpService = new MercadoPagoService();
+                    $correoCli = $_SESSION['usuario_correo'] ?? 'cliente@lacaserita.com';
+
+                    $pagoApi = $mpService->crearPagoConToken(
+                        $mpCardToken,
+                        (float)$resultado['total'],
+                        (string)$resultado['codigo_pedido'],
+                        (string)$correoCli,
+                        $ccMarca,
+                        'Pedido ' . $resultado['codigo_pedido'] . ' - La Caserita'
+                    );
+
+                    $this->confirmarPagoDesdeApi($pagoApi, $mpService);
+                    $statusApi = (string)($pagoApi['status'] ?? '');
+
+                    if ($statusApi === 'approved' || $statusApi === 'in_process' || $statusApi === 'pending') {
+                        $_SESSION['carritos'][$idUsuario] = [];
+                        if ($statusApi === 'approved') {
+                            try {
+                                require_once __DIR__ . '/../Models/notificacionEmailModel.php';
+                                $notifEmail = new NotificacionEmailModel();
+                                $notifEmail->enviarConfirmacionCompra((int)$resultado['id_pedido']);
+                            } catch (Throwable $eMail) {
+                                error_log("Error enviando correo de confirmación de pedido: " . $eMail->getMessage());
+                            }
+                        }
+
+                        $redirect = 'index.php?action=pedido_confirmado&id=' . (int)$resultado['id_pedido'];
+                        if (AjaxHelper::isAjax()) {
+                            AjaxHelper::jsonResponse(true, 'Pago procesado correctamente.', [
+                                'es_pasarela' => false,
+                                'redirect'    => $redirect,
+                                'pedido'      => $resultado
+                            ]);
+                        }
+                        header('Location: ' . $redirect);
+                        exit();
+                    }
+
+                    $detalleRechazo = trim((string)($pagoApi['status_detail'] ?? 'rechazado'));
+                    $this->responderErrorPedido('El pago con tarjeta no fue aprobado (' . $detalleRechazo . '). Verifica los datos o intenta con otra tarjeta.', 400);
+
+                } catch (Throwable $e) {
+                    error_log("Error en pago directo con tarjeta Mercado Pago: " . $e->getMessage());
+                    $this->pedidoModel->cancelarPedidoPasarela((int)$resultado['id_pedido'], 'rejected');
+                    $this->responderErrorPedido('No se pudo procesar el pago con tu tarjeta. Verifica los datos e inténtalo de nuevo.', 400);
+                }
+            }
+
             try {
                 require_once __DIR__ . '/../Core/MercadoPagoService.php';
                 require_once __DIR__ . '/../Models/checkoutModel.php';
