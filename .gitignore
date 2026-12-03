@@ -3,21 +3,7 @@
 .env.*
 !.env.example
 
-/backups/
-/.agents/
-/database/backups/
-/database/database.sql
-/database/local_*.sql
-*.sql
-!database/schema.sql
-!database/migracion_*.sql
-!database/lacaserita_db_CORREGIDA.sql
-!database/MIGRACION_CORREGIDA.sql
-!database/CERRAR_SESION_CAJA_10.sql
-!database/diagnostico_integridad.sql
 
-/uploads/*
-!/uploads/.gitkeep
 
 /scratch/*
 !/scratch/.gitkeep
