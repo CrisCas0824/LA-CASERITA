@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/Env.php';
+require_once __DIR__ . '/../Core/Env.php';
 Env::load();
 
 class DataBase {
@@ -18,8 +18,23 @@ class DataBase {
         $this->host = getenv('DB_HOST') ?: 'localhost';
         $this->port = getenv('DB_PORT') ?: '3306'; 
         $this->dbname = getenv('DB_NAME') ?: 'lacaserita_db';
-        $this->user = getenv('DB_USER') ?: 'root';
-        $this->password = getenv('DB_PASS') !== false ? getenv('DB_PASS') : '';
+        $this->user = Env::get('DB_USERNAME')
+            ?: (getenv('DB_USERNAME')
+            ?: (Env::get('DB_USER')
+            ?: (getenv('DB_USER') ?: 'root')));
+
+        // Prioriza DB_PASSWORD (Wasmer) y cae a DB_PASS (local/.env) o ''
+        $pass = Env::get('DB_PASSWORD');
+        if ($pass === null || $pass === false) {
+            $pass = getenv('DB_PASSWORD');
+        }
+        if ($pass === false || $pass === null) {
+            $pass = Env::get('DB_PASS');
+        }
+        if ($pass === false || $pass === null) {
+            $pass = getenv('DB_PASS');
+        }
+        $this->password = ($pass !== false && $pass !== null) ? $pass : '';
     }
 
     public function getConnection() {
