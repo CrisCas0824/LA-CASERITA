@@ -31,9 +31,15 @@
         if (left + menuW > vw - 8) left = vw - menuW - 8;
         if (left < 8) left = 8;
 
-        // Abrir hacia abajo; si no cabe, abrir hacia arriba
+        // Abrir hacia abajo; si no cabe, abrir hacia arriba (encima de la
+        // tabla). El limite es el borde inferior de la tabla o el de la
+        // ventana, el que este mas cerca: asi el menu no sale por debajo
+        // de la tabla hacia la paginacion.
+        const tableEl = btn.closest('table');
+        const tableBottom = tableEl ? tableEl.getBoundingClientRect().bottom : vh;
+        const limitBottom = Math.min(vh - 8, tableBottom);
         let top = btnRect.bottom + gap;
-        if (top + menuH > vh - 8 && (btnRect.top - menuH - gap) >= 8) {
+        if (top + menuH > limitBottom && (btnRect.top - menuH - gap) >= 8) {
             top = btnRect.top - menuH - gap;
         }
         if (top < 8) top = 8;
@@ -62,6 +68,13 @@
         if (!isCurrentlyOpen) {
             btn.classList.add('active');
             menu.classList.add('open');
+            // RONDA 73: la celda de acciones es sticky con z-index 2, y
+            // las celdas de las filas de abajo (tambien z-index 2) se
+            // pintaban POR ENCIMA del menu abierto: los 3 puntos de abajo
+            // se sobreponian al menu. Al abrir, la celda sube a z-index 20
+            // para que el menu quede por encima de todas las demas filas.
+            const cell = btn.closest('td');
+            if (cell) cell.classList.add('kebab-open');
             positionKebabMenu(menu, btn);
         }
     }
@@ -77,6 +90,10 @@
         });
         document.querySelectorAll('.table-kebab-btn.active').forEach(btn => {
             btn.classList.remove('active');
+        });
+        // RONDA 73: bajar la celda que tenia el menu abierto.
+        document.querySelectorAll('td.kebab-open').forEach(cell => {
+            cell.classList.remove('kebab-open');
         });
     }
 

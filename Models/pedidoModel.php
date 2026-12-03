@@ -1,19 +1,29 @@
 <?php
 require_once 'Core/dataBase.php';
+require_once __DIR__ . '/../Core/Cache.php';
+require_once __DIR__ . '/../Core/PedidoHistorial.php';
 
 class PedidoModel{
     private $conn;
 
-    public function __construct(){
+    public function __construct($conn = null){
+        // QA-11: si se inyecta una PDO se usa (asi restaurarStock participa
+        // en la transaccion del llamador); si no, comportamiento anterior.
+        if ($conn instanceof PDO) {
+            $this->conn = $conn;
+            return;
+        }
         $database = new Database();
         $this->conn = $database->getConnection();
     }
 
     public function getPedidosByUsuario($idUsuario){
+        // RONDA 25 (QA-140): sin departamento/provincia en la direccion.
         $sql = "SELECT p.id_pedido, p.total, p.estado, p.tipo_entrega, p.observacion, p.fecha, p.leido_cliente, mp.nombre AS metodo_pago,
-                    d.departamento, d.provincia, d.distrito, d.calle, d.referencia
+                    COALESCE(dd.nombre, '') AS distrito, d.calle, d.referencia
                 FROM pedido p LEFT JOIN metodo_pago mp ON mp.id_metodo = p.id_metodo
                 LEFT JOIN direccion d ON d.id_direccion = p.id_direccion
+                LEFT JOIN distrito_delivery dd ON dd.id_distrito = d.id_distrito
                 WHERE p.id_usuario = :id_usuario ORDER BY p.fecha DESC";
 
         $stmt = $this->conn->prepare($sql);
@@ -23,17 +33,6 @@ class PedidoModel{
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function obtenerPedidosActivosPorUsuario($idUsuario){
-        $sql = "SELECT id_pedido, total, estado, tipo_entrega, fecha, leido_cliente 
-                FROM pedido 
-                WHERE id_usuario = :id_usuario 
-                  AND LOWER(estado) NOT IN ('entregado', 'cancelado', 'rechazado')
-                ORDER BY fecha DESC";
-        $stmt = $this->conn->prepare($sql);
-        $stmt->bindValue(':id_usuario', (int)$idUsuario, PDO::PARAM_INT);
-        $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
 
     public function obtenerCantidadPedidosNoLeidos($idUsuario){
         $sql = "SELECT COUNT(*) FROM pedido 
@@ -53,17 +52,19 @@ class PedidoModel{
         return $stmt->execute();
     }
 
-    public function marcarTodosPedidosLeidos($idUsuario){
-        $sql = "UPDATE pedido SET leido_cliente = 1 WHERE id_usuario = :id_usuario AND leido_cliente = 0";
-        $stmt = $this->conn->prepare($sql);
-        $stmt->bindValue(':id_usuario', (int)$idUsuario, PDO::PARAM_INT);
-        return $stmt->execute();
-    }
 
     public function getPedidoByIdAndUsuario($idPedido, $idUsuario){
-        $sql = "SELECT p.*, mp.nombre AS metodo_pago, d.departamento, d.provincia, d.distrito, d.calle, d.referencia
+        // RONDA 86: el envio y el repartidor asignado (para el detalle del
+        // cliente: "Repartidor" y "Delivery"). costo_envio ya viene en p.*.
+        $sql = "SELECT p.*, mp.nombre AS metodo_pago, COALESCE(dd.nombre, '') AS distrito, d.calle, d.referencia,
+                    ed.id_envio, ed.id_repartidor, ed.estado_delivery, ed.costo_delivery AS envio_costo_delivery,
+                    ed.fecha_asignacion, ed.fecha_entrega,
+                    ur.nombre AS repartidor_nombre, ur.apellido AS repartidor_apellido
                 FROM pedido p LEFT JOIN metodo_pago mp ON mp.id_metodo = p.id_metodo
                 LEFT JOIN direccion d ON d.id_direccion = p.id_direccion
+                LEFT JOIN distrito_delivery dd ON dd.id_distrito = d.id_distrito
+                LEFT JOIN envio_delivery ed ON ed.id_pedido = p.id_pedido
+                LEFT JOIN usuario ur ON ur.id_usuario = ed.id_repartidor
                 WHERE p.id_pedido = :id_pedido AND p.id_usuario = :id_usuario LIMIT 1";
 
         $stmt = $this->conn->prepare($sql);
@@ -75,7 +76,7 @@ class PedidoModel{
     }
 
     public function getDetallePedido($idPedido, $idUsuario){
-        $sql = "SELECT dp.id_detalle, dp.id_pedido, dp.id_producto, dp.cantidad, dp.precio_unitario, dp.subtotal, pr.titulo, pr.imagen, pr.unidad_medida
+        $sql = "SELECT dp.id_detalle, dp.id_pedido, dp.id_producto, dp.cantidad, dp.precio_unitario, dp.subtotal, dp.codigo_afectacion_igv, dp.porcentaje_igv, pr.titulo, pr.imagen, pr.unidad_medida
                 FROM detalle_pedido dp
                 INNER JOIN pedido p ON p.id_pedido = dp.id_pedido
                 INNER JOIN producto pr ON pr.id_producto = dp.id_producto
@@ -107,9 +108,13 @@ class PedidoModel{
             if ($tipoEntrega === 'delivery') {
                 $costoEnvio = 5.00;
                 if ($idDireccion) {
-                    $stmtCost = $this->conn->prepare("SELECT COALESCE(dd.costo_delivery, 5.00) AS costo 
-                        FROM direccion d 
-                        LEFT JOIN distrito_delivery dd ON (dd.id_distrito = d.id_distrito OR dd.nombre COLLATE utf8mb4_unicode_ci = d.distrito COLLATE utf8mb4_unicode_ci) 
+                    // RONDA 28 (QA-158): el JOIN usaba d.distrito (columna de
+                    // texto eliminada en la Ronda 25, QA-141) y TODOS los
+                    // pedidos delivery fallaban con 1054 Unknown column.
+                    // El costo se resuelve SOLO por id_distrito.
+                    $stmtCost = $this->conn->prepare("SELECT COALESCE(dd.costo_delivery, 5.00) AS costo
+                        FROM direccion d
+                        LEFT JOIN distrito_delivery dd ON dd.id_distrito = d.id_distrito
                         WHERE d.id_direccion = :id LIMIT 1");
                     $stmtCost->execute([':id' => $idDireccion]);
                     $rowCost = $stmtCost->fetch(PDO::FETCH_ASSOC);
@@ -131,6 +136,16 @@ class PedidoModel{
                 throw new Exception('El método de pago seleccionado no está disponible.');
             }
 
+            // QA-81: el prepare() se hace UNA sola vez antes del bucle
+            // (antes se preparaba en cada iteracion: N prepares del
+            // servidor para la misma SQL). La consulta, los binds y el
+            // bloqueo FOR UPDATE por fila son identicos en cada vuelta.
+            $sqlProducto = "SELECT p.id_producto, p.titulo, p.precio, COALESCE(p.precio_costo, 0.00) AS precio_costo, p.unidad_medida, p.activo,
+                                    p.stock AS stock_producto, i.id_inventario, COALESCE(i.stock_actual, p.stock) AS stock_actual
+                                FROM producto p LEFT JOIN inventario i ON i.id_producto = p.id_producto
+                                WHERE p.id_producto = :id_producto AND p.activo = 1 LIMIT 1 FOR UPDATE";
+            $stmtProducto = $this->conn->prepare($sqlProducto);
+
             foreach ($carrito as $item) {
                 $idProducto = isset($item['id_producto']) ? (int) $item['id_producto'] : 0;
                 $cantidad = isset($item['cantidad']) ? (float) $item['cantidad'] : 0;
@@ -139,12 +154,6 @@ class PedidoModel{
                     throw new Exception('El carrito contiene información inválida.');
                 }
 
-                $sqlProducto = "SELECT p.id_producto, p.titulo, p.precio, COALESCE(p.precio_costo, 0.00) AS precio_costo, p.unidad_medida, p.activo,
-                                    p.stock AS stock_producto, i.id_inventario, COALESCE(i.stock_actual, p.stock) AS stock_actual
-                                FROM producto p LEFT JOIN inventario i ON i.id_producto = p.id_producto
-                                WHERE p.id_producto = :id_producto AND p.activo = 1 LIMIT 1 FOR UPDATE";
-
-                $stmtProducto = $this->conn->prepare($sqlProducto);
                 $stmtProducto->bindValue(':id_producto', $idProducto, PDO::PARAM_INT);
                 $stmtProducto->execute();
                 $producto = $stmtProducto->fetch(PDO::FETCH_ASSOC);
@@ -191,33 +200,39 @@ class PedidoModel{
 
             $nombreMetodo = strtolower(trim($metodoPago['nombre']));
             $esEfectivo = (strpos($nombreMetodo, 'efectivo') !== false || strpos($nombreMetodo, 'recibir') !== false);
-            $esAprobacionDirecta = !empty($datosVoucher['aprobacion_directa']);
-            $esPasarela = !$esEfectivo && !$esAprobacionDirecta && !empty($metodoPago['activo']);
-            $requiereVerificacion = !empty($metodoPago['requiere_comprobante']);
+            // RONDA 16 (QA-109): Yape siempre queda "Por Verificar" (la
+            // aprobacion manual es por el codigo de la app), aunque su fila
+            // no tenga requiere_comprobante=1: nunca va a pasarela.
+            $esYape = (strpos($nombreMetodo, 'yape') !== false);
+            $requiereVerificacion = !empty($metodoPago['requiere_comprobante']) || $esYape;
+            $esPasarela = !$esEfectivo && !$requiereVerificacion && !empty($metodoPago['activo']);
 
-            if ($esAprobacionDirecta) {
-                $estadoPedido = 'En Preparacion';
-                $estadoPago = 'pagado';
-                $pasarelaId = $datosVoucher['pasarela_id'] ?? 'mercadopago';
-                $pasarelaStatus = 'approved';
-                $pasarelaPaymentId = $datosVoucher['codigo'] ?? null;
-                $pasarelaPaymentType = $datosVoucher['billetera'] ?? null;
-            } elseif ($esPasarela) {
-                $estadoPedido = 'Pendiente';
-                $estadoPago = 'pendiente_pasarela';
-                $pasarelaId = 'mercadopago';
-                $pasarelaStatus = 'pending';
-                $pasarelaPaymentId = null;
-                $pasarelaPaymentType = null;
-            } elseif ($requiereVerificacion) {
-                $estadoPedido = 'Por Verificar';
+            // RONDA 22 (QA-130): TODOS los pedidos nacen "Pendiente": el
+            // cajero o el administrador tiene que ACEPTARLOS antes de que
+            // pasen a "En Preparacion" (antes el efectivo iba directo a
+            // preparacion y el Yape quedaba "Por Verificar"). El estado del
+            // PAGO sigue distinto por metodo: ahi se sabe si falta verificar
+            // el codigo Yape, si falta que MercadoPago confirme la tarjeta o
+            // si se paga en efectivo al recibir. La aprobacion directa
+            // (auto-aprobado sin verificacion) esta eliminada: ningun pedido
+            // nace pagado sin cobro real. El stock se descuenta AL CREAR el
+            // pedido (RONDA 30, QA-165) y al cancelar se restaura
+            // (updateEstadoPedido). El comentario anterior decia lo
+            // contrario y estaba obsoleto (corregido en RONDA 82).
+            $estadoPedido = 'Pendiente';
+            if ($requiereVerificacion) {
                 $estadoPago = 'pendiente_verificacion';
                 $pasarelaId = null;
                 $pasarelaStatus = null;
                 $pasarelaPaymentId = null;
                 $pasarelaPaymentType = null;
+            } elseif ($esPasarela) {
+                $estadoPago = 'pendiente_pasarela';
+                $pasarelaId = 'mercadopago';
+                $pasarelaStatus = 'pending';
+                $pasarelaPaymentId = null;
+                $pasarelaPaymentType = null;
             } else {
-                $estadoPedido = 'En Preparacion';
                 $estadoPago = ($tipoEntrega === 'delivery') ? 'pendiente' : 'pagado';
                 $pasarelaId = null;
                 $pasarelaStatus = null;
@@ -234,16 +249,24 @@ class PedidoModel{
             $referenciaEnvio = $observacion;
 
             if ($tipoEntrega === 'delivery' && $idDireccion) {
-                $stmtD = $this->conn->prepare("SELECT * FROM direccion WHERE id_direccion = :id LIMIT 1");
+                // RONDA 25 (QA-141): el nombre del distrito viene del JOIN.
+                $stmtD = $this->conn->prepare("SELECT d.*, COALESCE(dd.nombre, '') AS distrito FROM direccion d LEFT JOIN distrito_delivery dd ON dd.id_distrito = d.id_distrito WHERE d.id_direccion = :id LIMIT 1");
                 $stmtD->execute([':id' => $idDireccion]);
                 $dir = $stmtD->fetch(PDO::FETCH_ASSOC);
                 if ($dir) {
-                    $partes = array_filter([$dir['calle'], !empty($dir['numero']) ? '#' . $dir['numero'] : '', !empty($dir['lote_manzana']) ? 'Lote ' . $dir['lote_manzana'] : '', $dir['distrito'], 'Chiclayo']);
+                    // RONDA 28 (QA-159): "Lote Lote 13": el campo ya trae
+                    // "Lote 13" y se le anteponia otro "Lote ". Solo se
+                    // antepone si el valor no empieza por Lote/Manzana.
+                    $loteTxt = '';
+                    if (!empty($dir['lote_manzana'])) {
+                        $loteTxt = preg_match('/^(lote|manzana|mz\.?|mzn\.?)\b/i', trim($dir['lote_manzana'])) ? trim($dir['lote_manzana']) : 'Lote ' . trim($dir['lote_manzana']);
+                    }
+                    $partes = array_filter([$dir['calle'], !empty($dir['numero']) ? '#' . $dir['numero'] : '', $loteTxt, $dir['distrito'], 'Chiclayo']);
                     $direccionTexto = implode(', ', $partes);
                     $referenciaEnvio = !empty($dir['referencia']) ? $dir['referencia'] : $observacion;
-                    if (!empty($dir['telefono_contacto'])) {
-                        $celularContacto = $dir['telefono_contacto'];
-                    }
+                    // RONDA 25 (QA-140): sin telefono_contacto (columna
+                    // eliminada: ningun formulario lo escribe, siempre era
+                    // NULL; el celular sale del telefono del usuario).
                 }
 
                 $stmtU = $this->conn->prepare("SELECT nombre, apellido, telefono FROM usuario WHERE id_usuario = :id LIMIT 1");
@@ -270,15 +293,13 @@ class PedidoModel{
                             costo_envio,
                             total,
                             estado,
-                            metodo_pago,
                             pasarela_id,
                             pasarela_status,
                             pasarela_payment_id,
                             pasarela_payment_type,
                             direccion_envio,
                             observacion,
-                            fecha,
-                            fecha_pedido
+                            fecha
                         ) VALUES (
                             :codigo_pedido,
                             :id_usuario,
@@ -292,14 +313,12 @@ class PedidoModel{
                             :costo_envio,
                             :total,
                             :estado,
-                            :metodo_pago,
                             :pasarela_id,
                             :pasarela_status,
                             :pasarela_payment_id,
                             :pasarela_payment_type,
                             :direccion_envio,
                             :observacion,
-                            NOW(),
                             NOW()
                         )";
 
@@ -321,7 +340,6 @@ class PedidoModel{
             $stmtPedido->bindValue(':costo_envio', $costoEnvio);
             $stmtPedido->bindValue(':total', $total);
             $stmtPedido->bindValue(':estado', $estadoPedido);
-            $stmtPedido->bindValue(':metodo_pago', $metodoPago['nombre'] ?? 'Web');
             $stmtPedido->bindValue(':pasarela_id', $pasarelaId);
             $stmtPedido->bindValue(':pasarela_status', $pasarelaStatus);
             $stmtPedido->bindValue(':pasarela_payment_id', $pasarelaPaymentId);
@@ -367,12 +385,26 @@ class PedidoModel{
                 ]);
             }
 
-            // Si es Pago Digital (Voucher tradicional o Aprobación Directa con datos ingresados):
+            // RONDA 30 (QA-165): el stock se descuenta AL CREAR el pedido
+            // (regla del usuario: un pedido registrado ya es una venta).
+            // Es el mismo descuento atomico de la aceptacion (QA-131), pero
+            // en el registro: si falta stock aqui, la transaccion se revierte
+            // y el pedido no se crea. La aceptacion y la aprobacion Yape ya
+            // NO descuentan (evitar doble descuento).
+            $resDesc = $this->descontarStockAceptacion($idPedido, ['id_usuario' => $idUsuario, 'codigo_pedido' => $codigoPedido], 'Pedido creado #' . $codigoPedido);
+            if (empty($resDesc['ok'])) {
+                throw new Exception($resDesc['mensaje'] ?? 'No se pudo descontar el stock.');
+            }
+
+            // QA-03: pago con comprobante (Yape): siempre queda Pendiente
+            // hasta la aprobacion manual; fecha_verificacion NULL.
             if (!empty($datosVoucher['celular']) || !empty($datosVoucher['codigo'])) {
+                // RONDA 25 (QA-137): sin captura_voucher (columna
+                // eliminada: ningun metodo activo sube comprobante).
                 $sqlPV = "INSERT INTO pago_verificacion (
-                            id_pedido, id_metodo, codigo_operacion, celular_remitente, titular_origen, captura_voucher, monto_reportado, estado_verificacion, fecha_envio, fecha_verificacion
+                            id_pedido, id_metodo, codigo_operacion, celular_remitente, titular_origen, monto_reportado, estado_verificacion, fecha_envio, fecha_verificacion
                           ) VALUES (
-                            :id_pedido, :id_metodo, :cod, :cel, :tit, :cap, :monto, :estado_v, NOW(), " . ($esAprobacionDirecta ? "NOW()" : "NULL") . "
+                            :id_pedido, :id_metodo, :cod, :cel, :tit, :monto, :estado_v, NOW(), NULL
                           )";
                 $stmtPV = $this->conn->prepare($sqlPV);
                 $stmtPV->execute([
@@ -381,54 +413,17 @@ class PedidoModel{
                     ':cod' => $datosVoucher['codigo'] ?? 'S/C',
                     ':cel' => $datosVoucher['celular'] ?? '',
                     ':tit' => $datosVoucher['titular'] ?? 'Cliente Web',
-                    ':cap' => $datosVoucher['voucher'] ?? 'VERIFICACION_AUTOMATICA',
                     ':monto' => $total,
-                    ':estado_v' => $esAprobacionDirecta ? 'Aprobado' : 'Pendiente'
+                    ':estado_v' => 'Pendiente'
                 ]);
             }
 
-            if (!$esPasarela) {
-                // Si es Efectivo o Aprobación Directa: Descontar stock y registrar Kardex de inmediato
-                require_once __DIR__ . '/kardexModel.php';
-                $kardex = new KardexModel();
-
-                $sqlInventario = "UPDATE inventario SET stock_actual = stock_actual - :cantidad WHERE id_producto = :id_producto AND stock_actual >= :cantidad_min";
-                $stmtInventario = $this->conn->prepare($sqlInventario);
-
-                $sqlProductoStock = "UPDATE producto SET stock = stock - :cantidad WHERE id_producto = :id_producto AND stock >= :cantidad_min";
-                $stmtProductoStock = $this->conn->prepare($sqlProductoStock);
-
-                foreach ($detalles as $detalle) {
-                    if ($detalle['tiene_inventario']) {
-                        $stmtInventario->execute([
-                            ':cantidad' => $detalle['cantidad'],
-                            ':cantidad_min' => $detalle['cantidad'],
-                            ':id_producto' => $detalle['id_producto']
-                        ]);
-                    }
-
-                    $stmtProductoStock->execute([
-                        ':cantidad' => $detalle['cantidad'],
-                        ':cantidad_min' => $detalle['cantidad'],
-                        ':id_producto' => $detalle['id_producto']
-                    ]);
-
-                    $nuevoStock = max(0, $detalle['stock_actual'] - $detalle['cantidad']);
-                    $kardex->registrarMovimiento(
-                        $detalle['id_producto'],
-                        $idUsuario,
-                        'SALIDA',
-                        'Venta Web Directa #' . $codigoPedido,
-                        $detalle['cantidad'],
-                        $detalle['precio_costo'],
-                        $detalle['precio_unitario'],
-                        $detalle['stock_actual'],
-                        $nuevoStock,
-                        $idPedido,
-                        'pedido'
-                    );
-                }
-            }
+            // RONDA 82 (auditoria): el comentario anterior (QA-10) estaba
+            // obsoleto: decia que el stock NO se descuenta al crear el
+            // pedido y que solo se descontaba al confirmarse el cobro.
+            // Desde la RONDA 30 (QA-165) el stock se descuenta AL CREAR el
+            // pedido (linea de arriba: descontarStockAceptacion) y al
+            // cancelar se restaura (updateEstadoPedido).
 
             // Si es Delivery: Registrar en la cola de logística y envíos
             if ($tipoEntrega === 'delivery') {
@@ -451,6 +446,11 @@ class PedidoModel{
 
             // Comprobante de venta
             $numeroComprobante = 'B001-' . str_pad((string) $idPedido, 8, '0', STR_PAD_LEFT);
+            require_once __DIR__ . '/../Core/IgvHelper.php';
+            $stmtDetIgv = $this->conn->prepare("SELECT subtotal, codigo_afectacion_igv, porcentaje_igv FROM detalle_pedido WHERE id_pedido = :id_ped");
+            $stmtDetIgv->execute([':id_ped' => $idPedido]);
+            $desgloseVenta = IgvHelper::calcularDesglose($stmtDetIgv->fetchAll(PDO::FETCH_ASSOC));
+            $igvVenta = $desgloseVenta['igv'];
 
             $sqlVenta = "INSERT INTO venta (
                             id_pedido,
@@ -469,7 +469,7 @@ class PedidoModel{
                             :id_usuario,
                             :subtotal,
                             :costo_envio,
-                            0.00,
+                            :igv,
                             0.00,
                             :total,
                             'boleta',
@@ -484,6 +484,7 @@ class PedidoModel{
                 ':id_usuario' => $idUsuario,
                 ':subtotal' => $subtotal,
                 ':costo_envio' => $costoEnvio,
+                ':igv' => $igvVenta,
                 ':total' => $total,
                 ':numero_comprobante' => $numeroComprobante,
                 ':estado_pago' => $estadoPago
@@ -491,7 +492,14 @@ class PedidoModel{
 
             $idVenta = (int) $this->conn->lastInsertId();
 
+            // RONDA 86: registrar el estado inicial 'Pendiente' en el
+            // historial (seguimiento). Es la primera entrada de la linea
+            // de tiempo del pedido.
+            PedidoHistorial::registrar($this->conn, (int)$idPedido, null, 'Pendiente');
+
             $this->conn->commit();
+            // RONDA 46 (QA-202): el pedido nuevo cambia el dashboard y el stock.
+            Cache::invalidarPedido();
 
             return [
                 'success' => true,
@@ -505,6 +513,18 @@ class PedidoModel{
                 'estado_pago' => $estadoPago,
                 'numero_comprobante' => $numeroComprobante,
                 'es_pasarela' => $esPasarela
+            ];
+        } catch (PDOException $e) {
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
+            // QA-32: el detalle de BD (nombres de tabla, SQL) no llega al
+            // usuario; queda solo en el log del servidor.
+            error_log('crearPedido error BD usuario ' . $idUsuario . ': ' . $e->getMessage());
+
+            return [
+                'success' => false,
+                'message' => 'No se pudo crear el pedido. Inténtalo de nuevo.'
             ];
         } catch (Throwable $e) {
             if ($this->conn->inTransaction()) {
@@ -524,9 +544,7 @@ class PedidoModel{
                     mp.nombre AS metodo_pago,
                     v.numero_comprobante,
 
-                    d.departamento,
-                    d.provincia,
-                    d.distrito,
+                    COALESCE(dd.nombre, '') AS distrito,
                     d.calle,
                     d.referencia,
 
@@ -545,6 +563,9 @@ class PedidoModel{
 
                 LEFT JOIN direccion d
                     ON d.id_direccion = p.id_direccion
+
+                LEFT JOIN distrito_delivery dd
+                    ON dd.id_distrito = d.id_distrito
 
                 LEFT JOIN venta v
                     ON v.id_pedido = p.id_pedido
@@ -615,13 +636,21 @@ class PedidoModel{
 
     public function getPedidoByIdAdmin($idPedido)
     {
+        // RONDA 86: el envio y el repartidor asignado (para el detalle /
+        // boleta: "Repartidor" y "Delivery"). costo_envio ya viene en p.*.
         $sql = "SELECT p.*, mp.nombre AS metodo_pago,
-                    d.departamento, d.provincia, d.distrito, d.calle, d.referencia,
-                    u.nombre AS usuario_nombre, u.apellido AS usuario_apellido, u.correo AS usuario_correo
+                    COALESCE(dd.nombre, '') AS distrito, d.calle, d.referencia,
+                    u.nombre AS usuario_nombre, u.apellido AS usuario_apellido, u.correo AS usuario_correo,
+                    ed.id_envio, ed.id_repartidor, ed.estado_delivery, ed.costo_delivery AS envio_costo_delivery,
+                    ed.fecha_asignacion, ed.fecha_entrega,
+                    ur.nombre AS repartidor_nombre, ur.apellido AS repartidor_apellido
                 FROM pedido p
                 LEFT JOIN metodo_pago mp ON mp.id_metodo = p.id_metodo
                 LEFT JOIN direccion d    ON d.id_direccion = p.id_direccion
+                LEFT JOIN distrito_delivery dd ON dd.id_distrito = d.id_distrito
                 LEFT JOIN usuario u      ON u.id_usuario = p.id_usuario
+                LEFT JOIN envio_delivery ed ON ed.id_pedido = p.id_pedido
+                LEFT JOIN usuario ur     ON ur.id_usuario = ed.id_repartidor
                 WHERE p.id_pedido = :id_pedido LIMIT 1";
 
         $stmt = $this->conn->prepare($sql);
@@ -630,7 +659,31 @@ class PedidoModel{
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    public function updateEstadoPedido($idPedido, $nuevoEstado): bool
+    /**
+     * RONDA 86: devuelve el historial de cambios de estado de un pedido,
+     * ya filtrado segun quien lo mira (ver Core/PedidoHistorial.php).
+     * Toma: el id del pedido y el rol de quien lo mira.
+     * Devuelve: un arreglo de filas (estado_anterior, estado_nuevo,
+     * fecha_cambio, id_usuario, rol_usuario, motivo), de la mas vieja
+     * a la mas nueva. Repartidor: solo En Ruta, Entregado y Cancelado.
+     */
+    public function getHistorialEstados($idPedido, $rolViewer): array
+    {
+        return PedidoHistorial::listar($this->conn, (int)$idPedido, (string)$rolViewer);
+    }
+
+    /**
+     * RONDA 22 (QA-130/QA-131): cambia el estado de un pedido.
+     * Devuelve ['ok' => bool, 'mensaje' => string].
+     * - Aceptar (Pendiente -> En Preparacion) descuenta el stock de forma
+     *   atomica (decremento con guarda stock >= cantidad en producto e
+     *   inventario, con Kardex SALIDA): si falta stock, la transicion
+     *   falla y el pedido sigue Pendiente. Asi dos compras a la vez (web
+     *   contra web, o web contra caja/POS) no venden mas de lo que hay:
+     *   solo una consigue el stock y la otra recibe "Stock insuficiente".
+     * - Al cancelar desde un estado con stock ya descontado, lo devuelve.
+     */
+    public function updateEstadoPedido($idPedido, $nuevoEstado): array
     {
         $map = [
             'pendiente'         => 'Pendiente',
@@ -640,6 +693,10 @@ class PedidoModel{
             'camino'            => 'En Camino',
             'listo para recojo' => 'Listo para Recojo',
             'listo recojo'      => 'Listo para Recojo',
+            // QA-205: 'Listo para Envio' (delivery, R42) — antes no estaba y el
+            // cajero no podia marcar un pedido como listo para envio.
+            'listo para envio'  => 'Listo para Envio',
+            'listo envio'       => 'Listo para Envio',
             'entregado'         => 'Entregado',
             'cancelado'         => 'Cancelado'
         ];
@@ -656,21 +713,160 @@ class PedidoModel{
         }
 
         if (!$estadoFinal) {
-            return false;
+            return ['ok' => false, 'mensaje' => 'Estado no válido.'];
         }
 
-        $sql = "UPDATE pedido
-                SET leido_cliente = CASE
-                        WHEN LOWER(estado) <> LOWER(:estado_comparar) THEN 0
-                        ELSE leido_cliente
-                    END,
-                    estado = :estado
-                WHERE id_pedido = :id_pedido";
-        $stmt = $this->conn->prepare($sql);
-        $stmt->bindValue(':estado_comparar', $estadoFinal, PDO::PARAM_STR);
-        $stmt->bindValue(':estado', $estadoFinal, PDO::PARAM_STR);
-        $stmt->bindValue(':id_pedido', $idPedido, PDO::PARAM_INT);
-        return $stmt->execute();
+        try {
+            $this->conn->beginTransaction();
+
+            // QA-11: leer el estado actual antes de cambiarlo (bloqueado):
+            // al pasar a Cancelado desde un estado con stock ya descontado
+            // hay que devolver el stock.
+            $stmtActual = $this->conn->prepare("SELECT estado, codigo_pedido, id_usuario FROM pedido WHERE id_pedido = :id_pedido FOR UPDATE");
+            $stmtActual->bindValue(':id_pedido', $idPedido, PDO::PARAM_INT);
+            $stmtActual->execute();
+            $actual = $stmtActual->fetch(PDO::FETCH_ASSOC);
+            if (!$actual) {
+                $this->conn->rollBack();
+                return ['ok' => false, 'mensaje' => 'Pedido no encontrado.'];
+            }
+            $estadoAnterior = $actual['estado'];
+
+            // RONDA 30 (QA-165): la aceptacion ya NO descuenta el stock: se
+            // desconto al crear el pedido (QA-165). Solo cambia el estado.
+
+            $sql = "UPDATE pedido
+                    SET leido_cliente = CASE
+                            WHEN LOWER(estado) <> LOWER(:estado_comparar) THEN 0
+                            ELSE leido_cliente
+                        END,
+                        estado = :estado
+                    WHERE id_pedido = :id_pedido";
+            $stmt = $this->conn->prepare($sql);
+            $stmt->bindValue(':estado_comparar', $estadoFinal, PDO::PARAM_STR);
+            $stmt->bindValue(':estado', $estadoFinal, PDO::PARAM_STR);
+            $stmt->bindValue(':id_pedido', $idPedido, PDO::PARAM_INT);
+            $ok = $stmt->execute();
+            if (!$ok) {
+                $this->conn->rollBack();
+                return ['ok' => false, 'mensaje' => 'No se pudo actualizar el estado.'];
+            }
+
+            // RONDA 86: registrar el cambio de estado en el historial
+            // (seguimiento). Queda dentro de la misma transaccion, asi se
+            // guarda o se revierte junto con el cambio. Si el estado no
+            // cambio, registrar() no guarda nada.
+            PedidoHistorial::registrar($this->conn, (int)$idPedido, $estadoAnterior, $estadoFinal);
+
+            // RONDA 30 (QA-165): al cancelar se restaura el stock tambien
+            // desde Pendiente, porque el stock se desconto al crear el pedido
+            // (antes Pendiente no descontaba y no se restauraba).
+            // QA-205: 'Listo para Envio' tambien tenia el stock descontado (QA-165), asi que al cancelar desde ahi se restaura.
+            if ($estadoFinal === 'Cancelado' && in_array($estadoAnterior, ['Pendiente', 'En Preparacion', 'Listo para Envio', 'En Camino', 'Listo para Recojo', 'Entregado'], true)) {
+                if (!$this->restaurarStock((int)$idPedido, 'Pedido cancelado desde ' . $estadoAnterior)) {
+                    error_log('updateEstadoPedido: no se pudo restaurar el stock del pedido ' . $idPedido . ' cancelado desde ' . $estadoAnterior . '.');
+                }
+            }
+
+            // RONDA 82 (auditoria): pedido y envio se sincronizan AQUI, en la
+            // misma transaccion. Antes la sincronizacion vivia solo en los
+            // controladores (controllersPedido y controlador_punto_venta) y
+            // cualquier llamada directa a este metodo dejaba pedido y envio
+            // desincronizados. Ademas se pasa $estadoFinal (normalizado) y
+            // no el texto crudo, que el switch de sincronizar no reconocia.
+            // Si el pedido no es delivery, el UPDATE no toca ninguna fila.
+            require_once __DIR__ . '/deliveryModel.php';
+            (new DeliveryModel($this->conn))->sincronizarEstadoPorPedido((int)$idPedido, $estadoFinal);
+
+            $this->conn->commit();
+            // RONDA 46 (QA-202): el cambio de estado cambia el dashboard y (al cancelar) el stock.
+            Cache::invalidarPedido();
+            return ['ok' => true, 'mensaje' => 'Estado actualizado correctamente.'];
+        } catch (Throwable $e) {
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
+            error_log('updateEstadoPedido fallo pedido ' . $idPedido . ': ' . $e->getMessage());
+            if (strpos($e->getMessage(), 'Stock insuficiente') === 0) {
+                return ['ok' => false, 'mensaje' => $e->getMessage()];
+            }
+            return ['ok' => false, 'mensaje' => 'No se pudo actualizar el estado.'];
+        }
+    }
+
+    /**
+     * RONDA 22 (QA-131): descuenta el stock al aceptar un pedido
+     * (Pendiente -> En Preparacion). Corre DENTRO de la transaccion del
+     * llamador (el pedido ya esta bloqueado FOR UPDATE). Decremento
+     * atomico con guarda (stock >= cantidad) en producto e inventario,
+     * con Kardex SALIDA por item. Si falta stock en un producto, lanza
+     * excepcion y el llamador revierte todo (el pedido sigue Pendiente).
+     * Devuelve ['ok' => true] si desconto todo.
+     */
+    private function descontarStockAceptacion(int $idPedido, array $pedido, string $motivo = ''): array
+    {
+        require_once __DIR__ . '/kardexModel.php';
+        $kardex = new KardexModel($this->conn);
+        // RONDA 30 (QA-165): el motivo distingue el descuento al crear el
+        // pedido ("Pedido creado #...") del de la aceptacion (antes, Ronda 22).
+        if ($motivo === '') {
+            $motivo = 'Pedido aceptado #' . ($pedido['codigo_pedido'] ?? $idPedido);
+        }
+
+        $sqlDet = "SELECT dp.*, p.stock, p.titulo, COALESCE(p.precio_costo, 0.00) AS precio_costo, i.id_inventario, COALESCE(i.stock_actual, p.stock) AS stock_actual
+                   FROM detalle_pedido dp
+                   JOIN producto p ON dp.id_producto = p.id_producto
+                   LEFT JOIN inventario i ON i.id_producto = p.id_producto
+                   WHERE dp.id_pedido = :id
+                   ORDER BY dp.id_producto FOR UPDATE";
+        $stmtDet = $this->conn->prepare($sqlDet);
+        $stmtDet->execute([':id' => $idPedido]);
+        $detalles = $stmtDet->fetchAll(PDO::FETCH_ASSOC);
+
+        // RONDA 29 (QA-162): el parametro :cantidad estaba dos veces en
+        // cada sentencia (restar y guarda) y con prepares nativos PDO
+        // rechaza el parametro repetido (HY093). Por eso aceptar un pedido
+        // fallaba con "No se pudo actualizar el estado" y el stock nunca
+        // bajaba. Se usan dos nombres distintos, como el POS.
+        $sqlInv = "UPDATE inventario i JOIN producto p ON i.id_producto = p.id_producto SET i.stock_actual = p.stock WHERE i.id_producto = :id_producto";
+        $stmtInv = $this->conn->prepare($sqlInv);
+
+        $sqlProd = "UPDATE producto SET stock = stock - :cantidad WHERE id_producto = :id_producto AND stock >= :cantidad_min";
+        $stmtProd = $this->conn->prepare($sqlProd);
+
+        foreach ($detalles as $det) {
+            $cant = (float)$det['cantidad'];
+            $nombre = trim((string)($det['titulo'] ?? ''));
+            if ($nombre === '') $nombre = 'Producto #' . (int)$det['id_producto'];
+            $stockActual = (float)$det['stock_actual'];
+
+            $stmtProd->execute([':cantidad' => $cant, ':cantidad_min' => $cant, ':id_producto' => $det['id_producto']]);
+            if ($stmtProd->rowCount() === 0) {
+                throw new Exception('Stock insuficiente para "' . $nombre . '". Disponible: ' . $stockActual . '.');
+            }
+            if (!empty($det['id_inventario'])) {
+                $stmtInv->execute([':id_producto' => $det['id_producto']]);
+            }
+
+            $stockAnt = (float)$det['stock_actual'];
+            $stockNuevo = max(0, $stockAnt - $cant);
+
+            $kardex->registrarMovimiento(
+                $det['id_producto'],
+                $pedido['id_usuario'],
+                'SALIDA',
+                $motivo,
+                $cant,
+                (float)$det['precio_costo'],
+                (float)$det['precio_unitario'],
+                $stockAnt,
+                $stockNuevo,
+                $idPedido,
+                'pedido'
+            );
+        }
+
+        return ['ok' => true, 'mensaje' => ''];
     }
 
     public function getPedidoByCodigo(string $codigoPedido)
@@ -718,15 +914,53 @@ class PedidoModel{
                 return false;
             }
 
-            // Si ya fue aprobado y procesado, retornar true sin duplicar kardex
-            if ($pedido['pasarela_status'] === 'approved' && $pedido['estado'] === 'En Preparacion') {
+            // QA-10: si ya fue aprobado, retornar true sin duplicar nada
+            // (webhook/retorno duplicado). La guarda es solo
+            // pasarela_status: el estado puede haber avanzado a En
+            // Preparacion o En Camino (la aceptacion descuenta el stock,
+            // no esta funcion: RONDA 22, QA-130/QA-131).
+            if (($pedido['pasarela_status'] ?? null) === 'approved') {
                 $this->conn->commit();
                 return true;
             }
 
-            // 1. Actualizar estado del pedido
+            // QA-10: 'pending'/'in_process' NO es un cobro: solo se registra
+            // el estado de la pasarela. No se cambia el estado del pedido,
+            // no se marca pagado en venta y NO se descuenta stock.
+            if ($status === 'pending' || $status === 'in_process') {
+                $stmtPend = $this->conn->prepare("UPDATE pedido SET pasarela_id = 'mercadopago', pasarela_payment_id = :payment_id, pasarela_status = :status, pasarela_payment_type = :payment_type WHERE id_pedido = :id");
+                $stmtPend->execute([
+                    ':payment_id'   => $paymentId,
+                    ':status'       => $status,
+                    ':payment_type' => $paymentType,
+                    ':id'           => $idPedido
+                ]);
+                $this->conn->commit();
+                return true;
+            }
+
+            // Cualquier otro estado que no sea 'approved' (rejected,
+            // cancelled, refunded...) tampoco confirma el cobro.
+            if ($status !== 'approved') {
+                $stmtOtro = $this->conn->prepare("UPDATE pedido SET pasarela_id = 'mercadopago', pasarela_payment_id = :payment_id, pasarela_status = :status, pasarela_payment_type = :payment_type WHERE id_pedido = :id");
+                $stmtOtro->execute([
+                    ':payment_id'   => $paymentId,
+                    ':status'       => $status,
+                    ':payment_type' => $paymentType,
+                    ':id'           => $idPedido
+                ]);
+                $this->conn->commit();
+                return false;
+            }
+
+            // RONDA 22 (QA-130): MercadoPago confirmo el cobro, pero el
+            // pedido NO pasa a preparacion: queda "Pendiente" hasta que el
+            // cajero o el administrador lo acepte (ahi se descuenta el
+            // stock, QA-131). Antes se ponia "En Preparacion" y se
+            // descontaba el stock aqui mismo.
+            // 1. Actualizar estado del pedido (queda Pendiente) y de la pasarela
             $sqlUpd = "UPDATE pedido SET 
-                        estado = 'En Preparacion',
+                        estado = 'Pendiente',
                         leido_cliente = 0,
                         pasarela_id = 'mercadopago',
                         pasarela_payment_id = :payment_id,
@@ -745,50 +979,6 @@ class PedidoModel{
             $this->conn->prepare("UPDATE venta SET estado_pago = 'pagado' WHERE id_pedido = :id")
                        ->execute([':id' => $idPedido]);
 
-            // 3. Descontar stock de inventario y registrar Kardex de salida
-            require_once __DIR__ . '/kardexModel.php';
-            $kardex = new KardexModel();
-
-            $sqlDet = "SELECT dp.*, p.stock, COALESCE(p.precio_costo, 0.00) AS precio_costo, i.id_inventario, COALESCE(i.stock_actual, p.stock) AS stock_actual
-                       FROM detalle_pedido dp
-                       JOIN producto p ON dp.id_producto = p.id_producto
-                       LEFT JOIN inventario i ON i.id_producto = p.id_producto
-                       WHERE dp.id_pedido = :id";
-            $stmtDet = $this->conn->prepare($sqlDet);
-            $stmtDet->execute([':id' => $idPedido]);
-            $detalles = $stmtDet->fetchAll(PDO::FETCH_ASSOC);
-
-            $sqlInv = "UPDATE inventario SET stock_actual = stock_actual - :cantidad WHERE id_producto = :id_producto AND stock_actual >= :cantidad";
-            $stmtInv = $this->conn->prepare($sqlInv);
-
-            $sqlProd = "UPDATE producto SET stock = stock - :cantidad WHERE id_producto = :id_producto AND stock >= :cantidad";
-            $stmtProd = $this->conn->prepare($sqlProd);
-
-            foreach ($detalles as $det) {
-                $cant = (float)$det['cantidad'];
-                if (!empty($det['id_inventario'])) {
-                    $stmtInv->execute([':cantidad' => $cant, ':id_producto' => $det['id_producto']]);
-                }
-                $stmtProd->execute([':cantidad' => $cant, ':id_producto' => $det['id_producto']]);
-
-                $stockAnt = (float)$det['stock_actual'];
-                $stockNuevo = max(0, $stockAnt - $cant);
-
-                $kardex->registrarMovimiento(
-                    $det['id_producto'],
-                    $pedido['id_usuario'],
-                    'SALIDA',
-                    'Pago Aprobado Mercado Pago #' . $pedido['codigo_pedido'],
-                    $cant,
-                    (float)$det['precio_costo'],
-                    (float)$det['precio_unitario'],
-                    $stockAnt,
-                    $stockNuevo,
-                    $idPedido,
-                    'pedido'
-                );
-            }
-
             $this->conn->commit();
             return true;
         } catch (Throwable $e) {
@@ -802,9 +992,128 @@ class PedidoModel{
 
     public function cancelarPedidoPasarela(int $idPedido, string $status = 'rejected'): bool
     {
-        $sql = "UPDATE pedido SET estado = 'Cancelado', leido_cliente = 0, pasarela_status = :status WHERE id_pedido = :id";
+        try {
+            $this->conn->beginTransaction();
+
+            $stmtP = $this->conn->prepare("SELECT pasarela_status, estado FROM pedido WHERE id_pedido = :id FOR UPDATE");
+            $stmtP->execute([':id' => $idPedido]);
+            $pedido = $stmtP->fetch(PDO::FETCH_ASSOC);
+            if (!$pedido) {
+                $this->conn->rollBack();
+                return false;
+            }
+            // RONDA 30 (QA-165): el stock se desconto al crear el pedido,
+            // asi que al cancelar se restaura desde cualquier estado (tambien
+            // Pendiente, aunque el pago nunca se haya aprobado). Antes solo se
+            // restauraba si el cobro se aprobo y el pedido fue aceptado.
+            $teniaStock = in_array($pedido['estado'] ?? '', ['Pendiente', 'En Preparacion', 'En Camino', 'Listo para Recojo', 'Entregado'], true);
+
+            $sql = "UPDATE pedido SET estado = 'Cancelado', leido_cliente = 0, pasarela_status = :status WHERE id_pedido = :id";
+            $stmt = $this->conn->prepare($sql);
+            $stmt->execute([':status' => $status, ':id' => $idPedido]);
+
+            if ($teniaStock) {
+                // restaurarStock participa en esta transaccion (inTransaction).
+                $this->restaurarStock($idPedido, 'Pedido pasarela cancelado');
+            }
+
+            $this->conn->commit();
+            // RONDA 46 (QA-202): la cancelacion cambia el dashboard y el stock.
+            Cache::invalidarPedido();
+            return true;
+        } catch (Throwable $e) {
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
+            error_log('cancelarPedidoPasarela fallo pedido ' . $idPedido . ': ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * QA-02: busca un pedido por el id de pago de MercadoPago, para no
+     * reutilizar un mismo payment_id en dos pedidos.
+     */
+    public function getPedidoByPaymentId(string $paymentId)
+    {
+        $sql = "SELECT p.*, mp.nombre AS metodo_pago, u.nombre, u.apellido, u.correo, u.telefono
+                FROM pedido p
+                INNER JOIN usuario u ON u.id_usuario = p.id_usuario
+                LEFT JOIN metodo_pago mp ON mp.id_metodo = p.id_metodo
+                WHERE p.pasarela_payment_id = :pid LIMIT 1";
         $stmt = $this->conn->prepare($sql);
-        return $stmt->execute([':status' => $status, ':id' => $idPedido]);
+        $stmt->execute([':pid' => $paymentId]);
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * QA-11: devuelve al stock las cantidades de un pedido cuyo stock ya
+     * estaba descontado (aprobacion de pasarela o de voucher). Registra
+     * Kardex ENTRADA con la misma conexion. Si ya hay una transaccion
+     * abierta (la del llamador), participa en ella en vez de crear una
+     * propia; si no, crea la suya.
+     */
+    public function restaurarStock(int $idPedido, string $motivo = 'Devolución de stock'): bool
+    {
+        $externa = $this->conn->inTransaction();
+        try {
+            if (!$externa) {
+                $this->conn->beginTransaction();
+            }
+
+            $sqlDet = "SELECT dp.*, COALESCE(p.precio_costo, 0.00) AS precio_costo, i.id_inventario, COALESCE(i.stock_actual, p.stock) AS stock_actual
+                       FROM detalle_pedido dp
+                       JOIN producto p ON dp.id_producto = p.id_producto
+                       LEFT JOIN inventario i ON i.id_producto = p.id_producto
+                       WHERE dp.id_pedido = :id";
+            $stmtDet = $this->conn->prepare($sqlDet);
+            $stmtDet->execute([':id' => $idPedido]);
+            $detalles = $stmtDet->fetchAll(PDO::FETCH_ASSOC);
+
+            $stmtPedido = $this->conn->prepare("SELECT codigo_pedido, id_usuario FROM pedido WHERE id_pedido = :id");
+            $stmtPedido->execute([':id' => $idPedido]);
+            $pedido = $stmtPedido->fetch(PDO::FETCH_ASSOC);
+
+            require_once __DIR__ . '/kardexModel.php';
+            $kardex = new KardexModel($this->conn);
+
+            $stmtInv = $this->conn->prepare("UPDATE inventario i JOIN producto p ON i.id_producto = p.id_producto SET i.stock_actual = p.stock WHERE i.id_producto = :id_producto");
+            $stmtProd = $this->conn->prepare("UPDATE producto SET stock = stock + :cantidad WHERE id_producto = :id_producto");
+
+            foreach ($detalles as $det) {
+                $cant = (float)$det['cantidad'];
+                $stmtProd->execute([':cantidad' => $cant, ':id_producto' => $det['id_producto']]);
+                if (!empty($det['id_inventario'])) {
+                    $stmtInv->execute([':id_producto' => $det['id_producto']]);
+                }
+
+                $stockAnt = (float)$det['stock_actual'];
+                $kardex->registrarMovimiento(
+                    $det['id_producto'],
+                    (int)($pedido['id_usuario'] ?? 0),
+                    'ENTRADA',
+                    $motivo . ' #' . ($pedido['codigo_pedido'] ?? $idPedido),
+                    $cant,
+                    (float)$det['precio_costo'],
+                    (float)$det['precio_unitario'],
+                    $stockAnt,
+                    $stockAnt + $cant,
+                    $idPedido,
+                    'pedido'
+                );
+            }
+
+            if (!$externa) {
+                $this->conn->commit();
+            }
+            return true;
+        } catch (Throwable $e) {
+            if (!$externa && $this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
+            error_log('restaurarStock fallo pedido ' . $idPedido . ': ' . $e->getMessage());
+            return false;
+        }
     }
 
     /**
@@ -834,10 +1143,11 @@ class PedidoModel{
                     p.estado,
                     p.tipo_entrega,
                     p.direccion_envio,
+                    p.observacion,
                     p.total,
                     p.fecha,
                     p.id_cajero,
-                    COALESCE(mp.nombre, p.metodo_pago, '—') AS metodo_pago,
+                    COALESCE(mp.nombre, '—') AS metodo_pago,
                     p.cliente_nombre AS pedido_cliente_nombre,
                     u.nombre    AS cliente_nombre,
                     u.apellido  AS cliente_apellido,

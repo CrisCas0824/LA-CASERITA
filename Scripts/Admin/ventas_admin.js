@@ -200,7 +200,9 @@
 
     var confirmOverlay   = document.getElementById('vaConfirmModalOverlay');
     var confirmMsg       = document.getElementById('vaConfirmModalMsg');
-    var btnConfirmCancel = document.getElementById('vaBtnConfirmarCancelar');
+    // RONDA 82 (auditoria): vaBtnConfirmarCancelar no existe en ninguna
+    // vista (referencia muerta); el modal de confirmacion de Ventas solo
+    // tiene X + Proceder, sin boton Cancelar.
     var btnConfirmProced = document.getElementById('vaBtnConfirmarProceder');
 
     // Notificación Toast Superior (Imagen 4)
@@ -265,137 +267,8 @@
              + '<strong style="font-size:.88rem;color:#0f172a;word-break:break-word;">' + val + '</strong></div>';
     }
 
-    function abrirDetallePedido(idPedido) {
-        currentPedidoModalId = idPedido;
-        window.currentPedidoModalId = idPedido;
-        modalTitulo.textContent = 'Pedido #' + String(idPedido).padStart(5, '0');
-        modalBody.innerHTML = '<p style="text-align:center;color:#94a3b8;padding:40px 0;">Cargando detalle...</p>';
-        modalFooter.innerHTML = '';
-        modalOverlay.classList.add('active');
-
-        fetch('index.php?action=detalle_pedido_admin&id=' + idPedido, {
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        })
-        .then(function(r) { return r.json(); })
-        .then(function(res) {
-            if (!res || !res.success || !res.data) {
-                modalBody.innerHTML = '<p style="color:#dc2626;text-align:center;padding:30px;">Error al cargar el detalle del pedido.</p>';
-                return;
-            }
-
-            currentPedidoData = res.data;
-            var p = res.data.pedido;
-            var d = res.data.detalle || [];
-            var nombreCliente = ((p.usuario_nombre || '') + ' ' + (p.usuario_apellido || '')).trim() || (p.cliente_nombre || 'Sin nombre');
-            var isDelivery = (p.tipo_entrega === 'delivery');
-            currentPedidoEntrega = isDelivery ? 'delivery' : 'recojo';
-            currentPedidoEstado  = normEstado(p.estado);
-
-            var estCod = currentPedidoEstado;
-            var estData = estadoMap[estCod] || { label: p.estado || 'Pendiente', bg: '#f1f5f9', color: '#475569', dot: '#94a3b8' };
-            var badgeHtml = '<span class="va-badge-pill" style="display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:0.78rem;font-weight:700;"><span style="width:6px;height:6px;border-radius:50%;background:' + estData.dot + ';"></span><span>' + estData.label + '</span></span>';
-
-            var info = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px;">';
-            info += infoCard('Cliente', escH(nombreCliente));
-            info += infoCard('Correo', escH(p.usuario_correo || '—'));
-            info += infoCard('Entrega', isDelivery ? 'Delivery' : 'Recojo en tienda');
-            info += infoCard('Pago', escH(p.metodo_pago || '—'));
-            info += infoCard('Fecha', fechaFmt(p.fecha));
-            info += infoCard('Estado', badgeHtml);
-            info += infoCard('Total', '<span style="color:#15803d;font-weight:800;">S/ ' + parseFloat(p.total || 0).toFixed(2) + '</span>');
-
-            var montoRec = parseFloat(p.monto_recibido || 0);
-            var vueltoPed = parseFloat(p.vuelto || 0);
-            if (montoRec > 0) {
-                info += infoCard('Paga Con', '<span style="color:#2563eb;font-weight:800;">S/ ' + montoRec.toFixed(2) + '</span>');
-                info += infoCard('Vuelto', '<span style="color:#ea580c;font-weight:800;">S/ ' + vueltoPed.toFixed(2) + '</span>');
-            }
-            info += '</div>';
-
-            if (p.direccion_envio) {
-                info += '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 14px;margin-bottom:16px;">'
-                      + '<small style="display:block;color:#94a3b8;font-size:.70rem;font-weight:800;text-transform:uppercase;margin-bottom:2px;">Dirección de Entrega</small>'
-                      + '<span style="font-size:.85rem;color:#334155;">' + escH(p.direccion_envio) + '</span></div>';
-            }
-
-            var notaCliente = limpiarObservacionCliente(p.observacion);
-            if (notaCliente !== '') {
-                info += '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 14px;margin-bottom:16px;">'
-                      + '<small style="display:block;color:#94a3b8;font-size:.70rem;font-weight:800;text-transform:uppercase;margin-bottom:2px;">Observación</small>'
-                      + '<span style="font-size:.85rem;color:#334155;">' + escH(notaCliente) + '</span></div>';
-            }
-
-            // Productos
-            var prods = '<h4 style="margin:0 0 10px;font-size:.85rem;color:#475569;text-transform:uppercase;letter-spacing:.05em;font-weight:800;">Productos (' + d.length + ')</h4><div style="background:#fff;border:1px solid #f1f5f9;border-radius:10px;padding:0 12px;">';
-            if (d.length === 0) {
-                prods += '<p style="color:#94a3b8;text-align:center;padding:20px;">Sin productos registrados.</p>';
-            } else {
-                d.forEach(function(item) {
-                    var imgSrc = item.imagen ? escH(item.imagen) : 'Images/icono.png';
-                    prods += '<div class="va-product-row">'
-                        + '<img src="' + imgSrc + '" alt="' + escH(item.titulo) + '" onerror="this.src=\'Images/icono.png\'">'
-                        + '<div><strong style="color:#0f172a;font-size:.88rem;">' + escH(item.titulo) + '</strong>'
-                        + '<p style="margin:2px 0 0;font-size:.78rem;color:#64748b;">' + item.cantidad + ' ' + escH(item.unidad_medida || 'und.') + ' × S/ ' + parseFloat(item.precio_unitario).toFixed(2) + '</p></div>'
-                        + '<div style="text-align:right;font-weight:800;color:#15803d;font-size:.90rem;">S/ ' + parseFloat(item.subtotal).toFixed(2) + '</div>'
-                        + '</div>';
-                });
-            }
-            prods += '</div>';
-
-            modalBody.innerHTML = info + prods;
-
-            // Footer: Solo Visualizar, Imprimir y Descargar PDF (Cambio de estados en Logística y Despacho)
-            var footerHtml = '<div style="display:flex;align-items:center;gap:6px;font-size:0.80rem;color:#64748b;">'
-                + '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>'
-                + '<span>El cambio de estados se realiza en <strong>Logística & Despacho</strong></span>'
-                + '</div>';
-
-            
-
-            modalFooter.innerHTML = footerHtml;
-
-            var btnPdfModal = document.getElementById('vaBtnDescargarPdfModal');
-            if (btnPdfModal) {
-                btnPdfModal.addEventListener('click', function() {
-                    window.descargarPedidoPDF(idPedido);
-                });
-            }
-
-            var btnImpModal = document.getElementById('vaBtnImprimirModal');
-            if (btnImpModal) {
-                btnImpModal.addEventListener('click', function() {
-                    if (modalTicketAdmin) {
-                        modalTicketAdmin.classList.add('active');
-                        popularDatosTicketAdmin(res.data);
-                        setTimeout(function() {
-                            window.print();
-                        }, 200);
-                    }
-                });
-            }
-
-            var btnCerrarPie = document.getElementById('vaBtnCerrarModalPie');
-            if (btnCerrarPie) {
-                btnCerrarPie.addEventListener('click', function() {
-                    modalOverlay.classList.remove('active');
-                });
-            }
-        })
-        .catch(function() {
-            modalBody.innerHTML = '<p style="color:#dc2626;text-align:center;padding:30px;">Error de conexión.</p>';
-        });
-    }
-
     var estadoAGuardar = '';
     var pedidoAGuardarId = null;
-
-    function abrirModalConfirmacion(idPedido, nuevoEstado) {
-        pedidoAGuardarId = idPedido;
-        estadoAGuardar = nuevoEstado;
-        confirmMsg.innerHTML = 'El <strong>Pedido #' + String(idPedido).padStart(5, '0') + '</strong> cambiará al estado: <br><strong style="color:#15803d;font-size:1.05rem;">' + escH(nuevoEstado) + '</strong>';
-        confirmOverlay.style.display = 'flex';
-        confirmOverlay.classList.add('active');
-    }
 
     function cerrarModalConfirmacion() {
         confirmOverlay.style.display = 'none';
@@ -481,7 +354,6 @@
     }
 
     // Eventos de botones
-    if (btnConfirmCancel) btnConfirmCancel.addEventListener('click', cerrarModalConfirmacion);
     if (btnConfirmProced) btnConfirmProced.addEventListener('click', ejecutarGuardadoEstado);
 
     // Botón Cerrar (X) del modal de detalle
@@ -582,8 +454,6 @@
         s.onerror = function() {
             if (window.mostrarTopToast) {
                 window.mostrarTopToast('Error', 'No se pudo cargar la librería para exportar PDF.', false);
-            } else {
-                alert('No se pudo cargar la librería para exportar PDF.');
             }
         };
         document.head.appendChild(s);
@@ -599,8 +469,22 @@
         var clienteNombre = ((p.usuario_nombre || '') + ' ' + (p.usuario_apellido || '')).trim() || (p.cliente_nombre || 'Cliente General');
         var isDelivery = (p.tipo_entrega === 'delivery');
         var total = parseFloat(p.total || 0);
-        var subtotal = parseFloat((total / 1.18).toFixed(2));
-        var igv = parseFloat((total - subtotal).toFixed(2));
+        var brutoGravado = 0, brutoExonerado = 0, baseGravSinRed = 0;
+        (Array.isArray(prods) ? prods : []).forEach(function(it) {
+            var m = parseFloat(it.subtotal || 0) || 0;
+            if (m <= 0) return;
+            var cod = String(it.codigo_afectacion_igv || '10');
+            var pct = it.porcentaje_igv !== undefined ? parseFloat(it.porcentaje_igv) : (cod === '10' ? 18 : 0);
+            if (cod === '20' || (pct <= 0 && cod !== '30')) {
+                brutoExonerado += m;
+            } else if (cod !== '30') {
+                brutoGravado += m;
+                baseGravSinRed += m / (pct > 0 ? (1 + pct / 100) : 1.18);
+            }
+        });
+        var opGravada = parseFloat(baseGravSinRed.toFixed(2));
+        var opExonerada = parseFloat(brutoExonerado.toFixed(2));
+        var igv = parseFloat((brutoGravado - opGravada).toFixed(2));
         var montoRec = parseFloat(p.monto_recibido || 0);
         var vueltoPed = parseFloat(p.vuelto || 0);
 
@@ -630,6 +514,30 @@
         document.getElementById('lblAdminTicketMetodo').textContent = (p.metodo_pago || 'EFECTIVO').toUpperCase();
         document.getElementById('lblAdminTicketEstado').textContent = (p.estado || 'PENDIENTE').toUpperCase();
 
+        /* RONDA 86: repartidor asignado y cobro por el delivery. Solo se
+           muestran si el pedido es delivery: en recojo no hay repartidor
+           ni cobro de delivery. */
+        var repNombreAdmin = ((p.repartidor_nombre || '') + ' ' + (p.repartidor_apellido || '')).trim();
+        var rowRepAdmin = document.getElementById('rowAdminTicketRepartidor');
+        if (rowRepAdmin) {
+            if (isDelivery) {
+                rowRepAdmin.style.display = 'block';
+                document.getElementById('lblAdminTicketRepartidor').textContent = repNombreAdmin !== '' ? repNombreAdmin.toUpperCase() : 'SIN ASIGNAR';
+            } else {
+                rowRepAdmin.style.display = 'none';
+            }
+        }
+        var costoEnvioAdmin = parseFloat(p.costo_envio || 0);
+        var rowDelivAdmin = document.getElementById('rowAdminTicketDelivery');
+        if (rowDelivAdmin) {
+            if (isDelivery && costoEnvioAdmin > 0) {
+                rowDelivAdmin.style.display = 'block';
+                document.getElementById('lblAdminTicketDelivery').textContent = 'S/ ' + costoEnvioAdmin.toFixed(2);
+            } else {
+                rowDelivAdmin.style.display = 'none';
+            }
+        }
+
         var tbody = document.getElementById('ticketAdminTbodyItems');
         var rowsHtml = '';
         if (prods.length === 0) {
@@ -649,7 +557,8 @@
         }
         tbody.innerHTML = rowsHtml;
 
-        document.getElementById('lblAdminTicketSubtotal').textContent = 'S/ ' + subtotal.toFixed(2);
+        document.getElementById('lblAdminTicketOpGravada').textContent = 'S/ ' + opGravada.toFixed(2);
+        document.getElementById('lblAdminTicketOpExonerada').textContent = 'S/ ' + opExonerada.toFixed(2);
         document.getElementById('lblAdminTicketIgv').textContent = 'S/ ' + igv.toFixed(2);
         document.getElementById('lblAdminTicketTotal').textContent = 'S/ ' + total.toFixed(2);
 

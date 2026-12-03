@@ -1,5 +1,8 @@
 <?php
 if (session_status() === PHP_SESSION_NONE) { session_start(); }
+
+// Ronda 4 (QA-65): lógica de nombre/SKU compartida con admin y cajero.
+require_once 'Core/productoHelper.php';
 $usuario = $_SESSION['usuario_nombre'] ?? null;
 $esAdmin = (isset($_SESSION['usuario_rol']) && $_SESSION['usuario_rol'] === 'admin');
 $rutaInicio = $esAdmin ? 'index.php?action=home_admin' : 'index.php?action=home_usuario';
@@ -10,7 +13,8 @@ $tieneDesc = !empty($producto['precio_anterior']) && (float)$producto['precio_an
 $pctDesc = $tieneDesc ? round((((float)$producto['precio_anterior'] - (float)$producto['precio']) / (float)$producto['precio_anterior']) * 100) : 0;
 $ahorro = $tieneDesc ? number_format((float)$producto['precio_anterior'] - (float)$producto['precio'], 2) : '0.00';
 
-$skuFormateado = !empty($producto['codigo_sku']) ? $producto['codigo_sku'] : '00' . str_pad((int)$producto['id_producto'], 4, '0', STR_PAD_LEFT);
+// Ronda 4 (QA-65): el SKU es el codigo de BD, o 'Sin SKU' (nunca inventar).
+$skuFormateado = ProductoHelper::skuTexto($producto);
 $unidad = !empty($producto['unidad_medida']) ? $producto['unidad_medida'] : 'UND';
 
 // Mapeo de productos en carrito para estado inicial UI
@@ -32,12 +36,13 @@ $esAgotado = ($stockActual <= 0);
 $esStockBajo = (!$esAgotado && $stockActual <= $stockMinimo);
 
 function formatearSkuDetalle($p) {
-    if (!empty($p['codigo_sku'])) return $p['codigo_sku'];
-    return '00' . str_pad((int)($p['id_producto'] ?? 1000), 4, '0', STR_PAD_LEFT);
+    // Ronda 4 (QA-65): misma regla honesta que el resto de la tienda.
+    return ProductoHelper::skuTexto($p);
 }
 
 function formatearUnidadMedidaDetalle($p) {
-    $tit = mb_strtolower($p['titulo'] ?? '');
+    // Ronda 4 (QA-65): la heurística usa el nombre real, no el título heredado.
+    $tit = mb_strtolower(ProductoHelper::nombre($p));
     if (($p['unidad_medida'] ?? '') === 'KG') {
         if (str_contains($tit, 'saco') || str_contains($tit, 'arroz')) return 'Saco 5 kg';
         return '1 kg';
@@ -54,20 +59,25 @@ function formatearUnidadMedidaDetalle($p) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars($producto['titulo']); ?> - La Caserita</title>
-    <meta name="description" content="<?= htmlspecialchars(mb_substr($producto['descripcion'] ?? $producto['titulo'], 0, 150)); ?>">
+    <title><?= htmlspecialchars(ProductoHelper::nombre($producto)); ?> - La Caserita</title>
+    <meta name="description" content="<?= htmlspecialchars(mb_substr($producto['descripcion'] ?? ProductoHelper::nombre($producto), 0, 150)); ?>">
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
-    <link rel="stylesheet" href="Styles/global.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-home.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-carrito.css?v=<?= time(); ?>">
+    <!-- Ronda 7 (QA-79): ?v=9 en cada hoja. Esta página aloja el modal de
+         login (auth_modal.php) y cargaba sus hojas SIN versión: el navegador
+         servía CSS viejo en caché y la X del login podía salir distinta a
+         la de Recuperar. -->
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-home.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-carrito.css?v=90">
     
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <link rel="stylesheet" href="Styles/Vistas/Home/detalle_producto.css?v=<?= time(); ?>">
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="Styles/Vistas/Home/detalle_producto.css?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
 </head>
 <body class="<?= in_array($_SESSION['usuario_rol'] ?? '', ['admin', 'cajero', 'repartidor'], true) ? 'role-staff' : ''; ?>">
     <?php include __DIR__ . '/partials/mobile_sidebar.php'; ?>
@@ -88,7 +98,7 @@ function formatearUnidadMedidaDetalle($p) {
             $subNom   = trim(!empty($producto['nombre_categoria']) ? $producto['nombre_categoria'] : ($producto['categoria_nombre'] ?? ''));
             $subId    = (int)($producto['id_categoria'] ?? 0);
 
-            $prodTit  = trim($producto['titulo'] ?? '');
+            $prodTit  = trim(ProductoHelper::nombre($producto));
         ?>
         <nav class="detalle-page-breadcrumb" style="display:flex; align-items:center; gap:8px; margin-bottom:20px; font-size:0.9rem; color:#64748b; font-weight:500; flex-wrap:wrap;">
             <a href="<?= htmlspecialchars($rutaInicio); ?>" style="color:#64748b; text-decoration:none;" onmouseover="this.style.color='#15803d'" onmouseout="this.style.color='#64748b'">Inicio</a>
@@ -119,17 +129,21 @@ function formatearUnidadMedidaDetalle($p) {
                 <div class="detalle-gallery-col">
                     <div class="detalle-thumbs-strip">
                         <button type="button" class="detalle-thumb-btn active" onclick="cambiarFotoDetallePage(this)">
-                            <img src="<?= htmlspecialchars($producto['imagen']); ?>" alt="Foto 1">
+                            <!-- QA-81: miniaturas sobre el pliegue: siguen eager, solo se
+                                 añade decoding="async" para no bloquear el hilo principal. -->
+                            <img src="<?= htmlspecialchars($producto['imagen']); ?>" alt="Foto 1" decoding="async">
                         </button>
                         <button type="button" class="detalle-thumb-btn" onclick="cambiarFotoDetallePage(this)">
-                            <img src="<?= htmlspecialchars($producto['imagen']); ?>" alt="Foto 2">
+                            <img src="<?= htmlspecialchars($producto['imagen']); ?>" alt="Foto 2" decoding="async">
                         </button>
                     </div>
                     <div class="detalle-main-box">
                         <?php if ($tieneDesc && $pctDesc > 0): ?>
                             <span class="detalle-badge-desc">-<?= $pctDesc; ?>% OFERTA</span>
                         <?php endif; ?>
-                        <img id="mainDetailImg" src="<?= htmlspecialchars($producto['imagen']); ?>" alt="<?= htmlspecialchars($producto['titulo']); ?>">
+                        <!-- QA-81: imagen principal = LCP de esta página: eager con
+                             prioridad alta y decodificación asíncrona. -->
+                        <img id="mainDetailImg" src="<?= htmlspecialchars($producto['imagen']); ?>" alt="<?= htmlspecialchars(ProductoHelper::nombre($producto)); ?>" fetchpriority="high" decoding="async">
                     </div>
                 </div>
 
@@ -148,7 +162,7 @@ function formatearUnidadMedidaDetalle($p) {
                         <?php endif; ?>
                     </div>
 
-                    <h1 class="detalle-prod-title"><?= htmlspecialchars($producto['titulo']); ?></h1>
+                    <h1 class="detalle-prod-title"><?= htmlspecialchars(ProductoHelper::nombre($producto)); ?></h1>
                     
                     <div class="detalle-prod-meta">
                         SKU: <strong><?= htmlspecialchars($skuFormateado); ?></strong> • Unidad: <strong><?= htmlspecialchars($unidad); ?></strong> • Marca: <strong><?= htmlspecialchars($marca); ?></strong>
@@ -256,10 +270,10 @@ function formatearUnidadMedidaDetalle($p) {
                                     <?php elseif ($relStockBajo): ?>
                                         <span class="badge-stock-minimal">Últimas <?= $stockRel; ?> unid.</span>
                                     <?php endif; ?>
-                                    <img src="<?= htmlspecialchars($rel['imagen']); ?>" alt="<?= htmlspecialchars($rel['titulo']); ?>" loading="lazy" onerror="this.src='Images/logo.png'">
+                                    <img src="<?= htmlspecialchars($rel['imagen']); ?>" alt="<?= htmlspecialchars(ProductoHelper::nombre($rel)); ?>" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='Images/logo_backup.png'">
                                 </div>
                                 <span class="product-card-sku">SKU: <?= htmlspecialchars(formatearSkuDetalle($rel)); ?></span>
-                                <h4 class="producto-titulo"><?= htmlspecialchars($rel['titulo']); ?></h4>
+                                <h4 class="producto-titulo"><?= htmlspecialchars(ProductoHelper::nombre($rel)); ?></h4>
                             </a>
                             <span class="product-card-unit"><?= htmlspecialchars(formatearUnidadMedidaDetalle($rel)); ?></span>
 
@@ -317,13 +331,14 @@ function formatearUnidadMedidaDetalle($p) {
 
     <!-- Modales y Sidebars -->
     <?php include 'Views/Carrito/partials/carrito_sidebar.php'; ?>
-    <?php include 'Views/Login/auth_modal.php'; ?>
+    <!-- MODAL DE ACCESO: se incluye UNA sola vez vía Views/Home/partials/header_principal.php:188
+         (include_once de Views/Login/auth_modal.php). No duplicarlo aquí. -->
 
     <script>
-        window.productosBD = <?= json_encode($product_bd ?? []); ?>;
+        window.productosBD = <?= json_encode($product_bd ?? [], JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE); ?>;
         const productosBD = window.productosBD;
     </script>
-    <script src="Scripts/carrito.js?v=<?= time(); ?>"></script>
+    <script src="Scripts/carrito.js?v=90" defer></script>
     <script>
         // =====================================================================
         // UI DINÁMICA DEL BOTÓN EN LA PÁGINA DE DETALLE DE PRODUCTO
@@ -437,7 +452,12 @@ function formatearUnidadMedidaDetalle($p) {
                                 'Eliminar'
                             );
                         } else {
-                            aceptada = confirm('¿Eliminar producto del carrito?');
+                            // Sin el modal del carrito no se puede confirmar:
+                            // no se elimina nada.
+                            aceptada = false;
+                            if (typeof window.mostrarToast === 'function') {
+                                window.mostrarToast('No se pudo abrir la confirmación. Recarga la página e inténtalo de nuevo.', 'error');
+                            }
                         }
 
                         if (!aceptada) {
@@ -493,11 +513,17 @@ function formatearUnidadMedidaDetalle($p) {
         })();
 
         // Sidebar móvil jQuery
+        // RONDA 16 (QA-105): al abrir el menu se bloquea el scroll del fondo
+        // (<body> y <html>); antes no se bloqueaba y la pagina se movia.
         $(document).on('click', '#openSidebar', function () {
             $('#mobileSidebar, #sidebarOverlay').addClass('active open');
+            $('body').css('overflow', 'hidden');
+            $('html').css('overflow', 'hidden');
         });
         $(document).on('click', '#closeSidebar, #sidebarOverlay', function () {
             $('#mobileSidebar, #sidebarOverlay').removeClass('active open');
+            $('body').css('overflow', '');
+            $('html').css('overflow', '');
         });
     </script>
 </body>

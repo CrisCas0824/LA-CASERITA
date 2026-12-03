@@ -8,11 +8,12 @@ $flashError = $flashError ?? null;
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
     <title>Logística y Despacho - La Caserita</title>
-    <link rel="stylesheet" href="Styles/global.css">
-    <link rel="stylesheet" href="Styles/staff-panel.css?v=<?= time() ?>">
-    <link rel="stylesheet" href="Styles/Vistas/Cajero/logistica.css?v=<?= time() ?>">
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/staff-panel.css?v=90">
+    <link rel="stylesheet" href="Styles/Vistas/Cajero/logistica.css?v=90">
 </head>
 <body class="staff-app cashier-app">
     <?php $paginaPanelStaff = 'logistica'; include __DIR__ . '/../Staff/partials/staff_sidebar.php'; ?>

@@ -23,14 +23,15 @@ $hora = function ($clave, $default = '') use ($configOperativa) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Configuración - ERP La Caserita</title>
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
-    <link rel="stylesheet" href="Styles/global.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-home.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/admin-spa.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/Vistas/Admin/configuracion_admin.css?v=<?= filemtime(__DIR__ . '/../../Styles/Vistas/Admin/configuracion_admin.css'); ?>">
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="Scripts/admin-spa.js?v=<?= time(); ?>" defer></script>
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-home.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=90">
+    <link rel="stylesheet" href="Styles/admin-spa.css?v=90">
+    <link rel="stylesheet" href="Styles/Vistas/Admin/configuracion_admin.css?v=90">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
+    <script src="Scripts/admin-spa.js?v=90" defer></script>
 </head>
 <body>
     <div class="admin-layout">
@@ -67,12 +68,23 @@ $hora = function ($clave, $default = '') use ($configOperativa) {
                 <span class="cfg-toggle-track" aria-hidden="true"><span class="cfg-toggle-thumb"></span></span>
                 <span class="cfg-toggle-label" id="cfgToggleLabel">Modificar datos</span>
             </button>
-            <button type="submit" form="cfgForm" class="cfg-btn cfg-btn-save" id="cfgSaveBtn" hidden>Guardar cambios</button>
         </div>
     </div>
 
     <?php if ($flashSuccess): ?>
-        <div class="cfg-flash is-success"><?= htmlspecialchars($flashSuccess, ENT_QUOTES, 'UTF-8') ?></div>
+    <!-- RONDA 67: la confirmacion de guardado es un modal (como el de
+         confirmacion de pedido), no un banner verde. Un solo boton
+         "Entendido" que lo cierra; sin X (QA-82: el boton es el cierre). -->
+    <div class="modal-overlay active" id="modalCfgGuardada" role="dialog" aria-modal="true" aria-labelledby="tituloCfgGuardada">
+        <div class="modal-content" style="text-align: center; padding: 28px 24px; max-width: 440px;">
+            <span style="display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; background: #f0fdf4; border: 2px solid #15803d; margin-bottom: 14px;" aria-hidden="true">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+            </span>
+            <h3 id="tituloCfgGuardada" style="margin: 0 0 6px; color: #0f172a; font-size: 1.2rem;">Configuración guardada</h3>
+            <p style="margin: 0 0 20px; color: #64748b; font-size: 0.92rem;"><?= htmlspecialchars($flashSuccess, ENT_QUOTES, 'UTF-8') ?></p>
+            <button type="button" style="background: #15803d; color: #fff; border: none; font-weight: 700; font-size: 0.92rem; padding: 10px 28px; border-radius: 8px; cursor: pointer;" onclick="document.getElementById('modalCfgGuardada').classList.remove('active')">Entendido</button>
+        </div>
+    </div>
     <?php endif; ?>
     <?php if ($flashError): ?>
         <div class="cfg-flash is-error"><?= htmlspecialchars($flashError, ENT_QUOTES, 'UTF-8') ?></div>
@@ -123,10 +135,17 @@ $hora = function ($clave, $default = '') use ($configOperativa) {
             </div>
         </section>
         </fieldset>
+
+        <!-- RONDA 39 (QA-182): Guardar va abajo, al final del formulario
+             (antes estaba arriba en el encabezado). Mismo id para que el JS
+             que lo muestra/oculta en modo edicion siga funcionando. -->
+        <div class="cfg-form-actions">
+            <button type="submit" class="cfg-btn cfg-btn-save" id="cfgSaveBtn" hidden>Guardar cambios</button>
+        </div>
     </form>
 </main>
 
-<script src="Scripts/Vistas/Admin/configuracion_admin.js?v=<?= filemtime(__DIR__ . '/../../Scripts/Vistas/Admin/configuracion_admin.js'); ?>"></script>
+<script src="Scripts/Vistas/Admin/configuracion_admin.js?v=90"></script>
 
 <?php if (!AjaxHelper::isAjax()): ?>
             </div>

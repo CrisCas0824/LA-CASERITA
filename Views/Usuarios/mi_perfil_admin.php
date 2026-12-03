@@ -18,15 +18,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mi Perfil — Admin La Caserita</title>
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
-    <link rel="stylesheet" href="Styles/global.css?v=<?php echo time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-home.css?v=<?php echo time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=<?php echo time(); ?>">
-    <link rel="stylesheet" href="Styles/admin-spa.css?v=<?php echo time(); ?>">
-    <link rel="stylesheet" href="Styles/Vistas/Perfil/mi_perfil.css?v=<?php echo time(); ?>">
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="Scripts/admin-spa.js?v=<?php echo time(); ?>" defer></script>
-    <script src="Scripts/perfil-usuario.js?v=<?php echo time(); ?>" defer></script>
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-home.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=90">
+    <link rel="stylesheet" href="Styles/admin-spa.css?v=90">
+    <link rel="stylesheet" href="Styles/Vistas/Perfil/mi_perfil.css?v=90">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
+    <script src="Scripts/admin-spa.js?v=90" defer></script>
+    <script src="Scripts/perfil-usuario.js?v=90" defer></script>
 </head>
 <body>
     <div class="admin-layout">

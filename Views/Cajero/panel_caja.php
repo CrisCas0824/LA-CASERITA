@@ -7,12 +7,13 @@ $flashError = $flashError ?? null;
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
     <title>Panel de caja - La Caserita</title>
-    <link rel="stylesheet" href="Styles/global.css">
-    <link rel="stylesheet" href="Styles/staff-panel.css?v=<?= time() ?>">
-    <link rel="stylesheet" href="Styles/Vistas/Cajero/panel_caja.css?v=<?= filemtime(__DIR__ . '/../../Styles/Vistas/Cajero/panel_caja.css') ?>">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/staff-panel.css?v=90">
+    <link rel="stylesheet" href="Styles/Vistas/Cajero/panel_caja.css?v=90">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
 </head>
 <body class="staff-app cashier-app">
     <?php $paginaPanelStaff = 'arqueo'; include __DIR__ . '/../Staff/partials/staff_sidebar.php'; ?>
@@ -36,7 +37,7 @@ $flashError = $flashError ?? null;
                 </div>
                 <div>
                     <?php if ($sesionActiva): ?>
-                        <a class="cashier-open-pos" href="index.php?action=pos"><i class="fa-solid fa-cash-register"></i> Abrir Caja POS (Vender)</a>
+                        <a class="cashier-open-pos" href="index.php?action=pos"><i class="fa-solid fa-cash-register"></i> Ir a Caja POS</a>
                     <?php else: ?>
                         <span class="cashier-pos-blocked" style="background:#fee2e2; color:#dc2626; padding:8px 14px; border-radius:8px; font-weight:700; font-size:0.85rem; display:inline-flex; align-items:center; gap:8px;">
                             <i class="fa-solid fa-lock"></i> Caja POS Bloqueada (Apertura requerida)
@@ -85,8 +86,8 @@ $flashError = $flashError ?? null;
                         <strong>S/ <?= number_format((float)$resumen['ventas_efectivo'], 2) ?></strong>
                     </article>
                     <article>
-                        <span>YAPE / PLIN / DIGITAL</span>
-                        <strong>S/ <?= number_format((float)$resumen['ventas_yape'] + (float)$resumen['ventas_plin'], 2) ?></strong>
+                        <span>YAPE / DIGITAL</span>
+                        <strong>S/ <?= number_format((float)($resumen['ventas_yape'] ?? 0), 2) ?></strong>
                     </article>
                     <article>
                         <span>TARJETA</span>
@@ -107,7 +108,7 @@ $flashError = $flashError ?? null;
                         <h2><i class="fa-solid fa-arrow-right-arrow-left"></i> Movimiento de caja</h2>
                         <form id="formMovimientoCaja" method="post" action="index.php?action=movimiento_caja_cajero" class="cashier-form-grid" data-cash-confirm data-cash-kind="movement">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
-                            <label>Tipo<select name="tipo" required><option value="INGRESO">Ingreso</option><option value="EGRESO">Gasto</option></select></label>
+                            <label>Tipo<select name="tipo" required><option value="INGRESO">Ingreso</option><option value="EGRESO">Gasto / Egreso</option></select></label>
                             <label>Categoría<select name="categoria"><option value="otro">Otro</option><option value="compra_menor">Compra menor</option><option value="servicios">Servicios</option><option value="ajuste">Ajuste</option></select></label>
                             <label>Monto (S/)<input type="number" name="monto" min="0.01" step="0.01" required></label>
                             <label class="cashier-form-wide">Motivo<input type="text" name="motivo" maxlength="180" required></label>
@@ -132,7 +133,7 @@ $flashError = $flashError ?? null;
                             <label for="cashCountedAmount">Efectivo físico contado en gaveta (S/)</label>
                             <input id="cashCountedAmount" type="number" name="monto_cierre_real" min="0" step="0.01" placeholder="0.00" required>
                             <label for="cashClosingObservation">Observación del cierre</label>
-                            <textarea id="cashClosingObservation" name="observacion_cierre" maxlength="500" rows="3" placeholder="Describe el resultado del arqueo" required></textarea>
+                            <textarea id="cashClosingObservation" name="observacion_cierre" maxlength="500" rows="3" placeholder="Describe el resultado del arqueo (opcional)"></textarea>
                             <button type="submit" id="btnConfirmarCierre" style="margin-top:10px;"><i class="fa-solid fa-lock"></i> Realizar Arqueo y Cerrar Caja</button>
                         </form>
                     </article>
@@ -162,13 +163,12 @@ $flashError = $flashError ?? null;
 
             <div class="cash-modal" id="cashConfirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="cashConfirmTitle">
                 <div class="cash-modal-card">
-                    <button type="button" class="modal-close" data-cash-close aria-label="Cerrar">&times;</button>
+                    <button type="button" class="modal-close" data-cash-close aria-label="Cerrar"><span class="x-glyph" aria-hidden="true">&times;</span></button>
                     <span class="cash-modal-icon" id="cashConfirmIcon"><i class="fa-solid fa-cash-register"></i></span>
                     <h2 id="cashConfirmTitle">Confirmar operación</h2>
                     <p id="cashConfirmMessage"></p>
                     <dl class="cash-modal-summary" id="cashConfirmSummary" hidden></dl>
                     <div class="cash-modal-actions">
-                        <button type="button" class="cash-modal-cancel" data-cash-close>Cancelar</button>
                         <button type="button" class="cash-modal-confirm" id="cashConfirmSubmit">Confirmar</button>
                     </div>
                 </div>
@@ -223,14 +223,29 @@ $flashError = $flashError ?? null;
             cashPendingForm = null;
             cashPendingSubmitter = null;
         };
-        const resumirModalCaja = (filas) => {
+        // Fondo inicial editable en el modal: si se pasa montoInicial y la fila
+        // es 'Fondo inicial', el valor se muestra como input (el usuario puede
+        // corregirlo aqui mismo sin cerrar el modal). Recibe: filas (etiqueta,
+        // valor) y montoInicial (numero o nada). Devuelve: nada.
+        const resumirModalCaja = (filas, montoInicial) => {
             if (!cashSummary) return;
             cashSummary.replaceChildren();
             filas.forEach(([etiqueta, valor]) => {
                 const termino = document.createElement('dt');
                 termino.textContent = etiqueta;
                 const detalle = document.createElement('dd');
-                detalle.textContent = valor;
+                if (etiqueta === 'Fondo inicial' && typeof montoInicial === 'number') {
+                    const inputMonto = document.createElement('input');
+                    inputMonto.type = 'number';
+                    inputMonto.id = 'cashConfirmMonto';
+                    inputMonto.min = '0';
+                    inputMonto.step = '0.01';
+                    inputMonto.value = montoInicial.toFixed(2);
+                    inputMonto.setAttribute('aria-label', 'Fondo inicial');
+                    detalle.append(inputMonto);
+                } else {
+                    detalle.textContent = valor;
+                }
                 cashSummary.append(termino, detalle);
             });
             cashSummary.hidden = filas.length === 0;
@@ -245,16 +260,34 @@ $flashError = $flashError ?? null;
                     titulo: 'Aperturar turno de caja',
                     mensaje: 'Verifica el fondo inicial antes de abrir la caja. Este monto quedará registrado al iniciar el turno.',
                     filas: [['Fondo inicial', formatoMoneda(monto)]],
+                    montoInicial: monto,
                     boton: 'Aperturar turno'
                 };
             }
             if (tipoOperacion === 'movement') {
                 const esIngreso = String(datos.get('tipo') || '').toUpperCase() === 'INGRESO';
+                const montoMov = Math.round((parseFloat(datos.get('monto')) || 0) * 100) / 100;
+                const disponibleGaveta = Math.round(EFECTIVO_ESPERADO * 100) / 100;
+                if (!esIngreso && montoMov - disponibleGaveta > 0.001) {
+                    return {
+                        icono: 'fa-triangle-exclamation',
+                        titulo: 'Saldo insuficiente en gaveta',
+                        mensaje: `No se puede registrar el egreso de ${formatoMoneda(montoMov)} porque supera el efectivo disponible en gaveta (${formatoMoneda(disponibleGaveta)}).`,
+                        filas: [
+                            ['Efectivo disponible', formatoMoneda(disponibleGaveta)],
+                            ['Egreso solicitado', formatoMoneda(montoMov)],
+                            ['Motivo', String(datos.get('motivo') || 'Sin motivo')]
+                        ],
+                        boton: 'Entendido',
+                        peligro: true,
+                        bloqueado: true
+                    };
+                }
                 const categorias = { otro: 'Otro', compra_menor: 'Compra menor', servicios: 'Servicios', ajuste: 'Ajuste' };
                 const filas = [
-                    ['Tipo', esIngreso ? 'Ingreso' : 'Gasto'],
+                    ['Tipo', esIngreso ? 'Ingreso' : 'Gasto / Egreso'],
                     ['Categoría', categorias[datos.get('categoria')] || 'Otro'],
-                    ['Monto', formatoMoneda(parseFloat(datos.get('monto')) || 0)],
+                    ['Monto', formatoMoneda(montoMov)],
                     ['Motivo', String(datos.get('motivo') || 'Sin motivo')]
                 ];
                 if (datos.get('comprobante')) filas.push(['Comprobante', String(datos.get('comprobante'))]);
@@ -283,7 +316,8 @@ $flashError = $flashError ?? null;
                     ['Diferencia', formatoMoneda(diferencia)],
                     ['Observación', String(datos.get('observacion_cierre') || 'Sin observación')]
                 ],
-                boton: 'Cerrar caja'
+                boton: 'Cerrar caja',
+                peligro: true
             };
         };
         document.querySelectorAll('[data-cash-confirm]').forEach((formElement) => {
@@ -296,19 +330,33 @@ $flashError = $flashError ?? null;
                 cashPendingForm = formElement;
                 cashPendingSubmitter = event.submitter || formElement.querySelector('[type="submit"]');
                 const contenido = contenidoModalCaja(formElement);
+                cashPendingForm = contenido.bloqueado ? null : formElement;
+                cashPendingSubmitter = contenido.bloqueado ? null : (event.submitter || formElement.querySelector('[type="submit"]'));
                 if (cashTitle) cashTitle.textContent = contenido.titulo;
                 if (cashMessage) cashMessage.textContent = contenido.mensaje;
                 if (cashIcon) cashIcon.innerHTML = `<i class="fa-solid ${contenido.icono}"></i>`;
-                if (cashConfirmSubmit) cashConfirmSubmit.textContent = contenido.boton;
-                resumirModalCaja(contenido.filas);
+                if (cashConfirmSubmit) {
+                    cashConfirmSubmit.textContent = contenido.boton;
+                    cashConfirmSubmit.classList.toggle('is-danger', !!contenido.peligro);
+                    cashConfirmSubmit.dataset.blocked = contenido.bloqueado ? '1' : '0';
+                }
+                resumirModalCaja(contenido.filas, contenido.montoInicial);
                 if (cashModal) cashModal.hidden = false;
                 window.setTimeout(() => cashConfirmSubmit?.focus(), 0);
             });
         });
         cashConfirmSubmit?.addEventListener('click', () => {
-            if (!cashPendingForm) return;
+            if (cashConfirmSubmit.dataset.blocked === '1' || !cashPendingForm) {
+                cerrarModalCaja();
+                return;
+            }
             const formElement = cashPendingForm;
             const submitter = cashPendingSubmitter;
+            const inputMontoModal = document.getElementById('cashConfirmMonto');
+            if (inputMontoModal) {
+                const campoMonto = formElement.querySelector('[name="monto_apertura"]');
+                if (campoMonto) campoMonto.value = inputMontoModal.value;
+            }
             formElement.dataset.cashConfirmed = '1';
             cerrarModalCaja();
             formElement.requestSubmit(submitter || undefined);

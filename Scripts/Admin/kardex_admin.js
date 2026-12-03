@@ -245,18 +245,6 @@
     }
 
     // Filtro por tipo desde tarjetas superiores y sincronización con el selector Ordenar
-    window.filtrarPorTipoKardex = function(tipo) {
-        currentTipoFilter = tipo;
-        const ordenSelect = document.getElementById('kardexOrdenSelect');
-        if (ordenSelect) {
-            if (tipo === 'ALL') ordenSelect.value = 'tipo_ALL';
-            else if (tipo === 'ENTRADA') ordenSelect.value = 'tipo_ENTRADA';
-            else if (tipo === 'SALIDA') ordenSelect.value = 'tipo_SALIDA';
-            else if (tipo === 'AJUSTE') ordenSelect.value = 'tipo_AJUSTE';
-        }
-        currentPage = 1;
-        aplicarFiltrosYRender();
-    };
 
     // Modal de Ajuste Manual
     window.abrirModalAjuste = function() { 
@@ -353,9 +341,9 @@
         if (badgeImg) {
             badgeImg.onerror = function() {
                 this.onerror = null;
-                this.src = 'Images/logo.png';
+                this.src = 'Images/logo_backup.png';
             };
-            badgeImg.src = imagen || 'Images/logo.png';
+            badgeImg.src = imagen || 'Images/logo_backup.png';
         }
 
         if (selectedBadge && badgeName && badgeStock) {
@@ -420,7 +408,7 @@
                 if (selectedBadge) selectedBadge.style.display = 'none';
                 clearBtn.style.display = 'none';
                 const badgeImgReset = document.getElementById('selectedProdThumb');
-                if (badgeImgReset) badgeImgReset.src = 'Images/logo.png';
+                if (badgeImgReset) badgeImgReset.src = 'Images/logo_backup.png';
                 input.style.borderColor = '#cbd5e1';
                 dropdown.style.display = 'block';
                 filtrarItems('');
@@ -478,7 +466,11 @@
     window.exportarKardexCSV = function() {
         const rows = (filteredRows && filteredRows.length) ? filteredRows : allRows;
         if (!rows || !rows.length) {
-            alert('No hay movimientos para exportar.');
+            if (typeof SPA !== 'undefined' && typeof SPA.toast === 'function') {
+                SPA.toast('error', 'Atención', 'No hay movimientos para exportar.');
+            } else if (typeof window.mostrarAvisoToast === 'function') {
+                window.mostrarAvisoToast('error', 'Atención', 'No hay movimientos para exportar.');
+            }
             return;
         }
 

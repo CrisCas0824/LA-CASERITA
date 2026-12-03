@@ -7,12 +7,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
     
     <!-- Librería local ultra-rápida y compatible con escaneo 1D y 2D sin depender de internet externo -->
-    <script src="Scripts/html5-qrcode.min.js"></script>
-    <link rel="stylesheet" href="Styles/Vistas/Cajero/escaner_movil.css?v=<?= time(); ?>">
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
+    <script src="Scripts/html5-qrcode.min.js?v=90"></script>
+    <link rel="stylesheet" href="Styles/Vistas/Cajero/escaner_movil.css?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
 </head>
 <body>
 

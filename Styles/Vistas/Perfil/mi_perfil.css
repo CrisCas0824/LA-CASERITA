@@ -1,7 +1,7 @@
 /* ==========================================================================
    PERFIL — La Caserita (Admin / Cajero / Repartidor)
    Diseño compartido de la tarjeta de perfil. Prefijo: mp-
-   Regla del proyecto: sin !important; sin estilos inline nuevos.
+   Regla del proyecto: sin la directiva prohibida; sin estilos inline nuevos.
    ========================================================================== */
 
 .mp-page {
@@ -56,7 +56,7 @@
     margin-bottom: 22px;
     border-radius: 22px;
     color: #ffffff;
-    background: linear-gradient(135deg, #14532d 0%, #15803d 55%, #16a34a 100%);
+    background: #15803d;
     box-shadow: 0 18px 36px rgba(21, 128, 61, 0.28);
 }
 
@@ -259,7 +259,7 @@
 }
 
 .mp-switch input:checked + .mp-switch-track {
-    background: #065f46;
+    background: #15803d;
 }
 
 .mp-switch input:checked + .mp-switch-track::after {
@@ -586,7 +586,7 @@
     font-size: 0.84rem;
     font-weight: 800;
     color: #ffffff;
-    background: linear-gradient(135deg, #15803d 0%, #16a34a 100%);
+    background: #15803d;
     box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);
     cursor: pointer;
     transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
@@ -679,7 +679,7 @@
 
 .mp-btn-primary {
     color: #ffffff;
-    background: linear-gradient(135deg, #15803d 0%, #16a34a 100%);
+    background: #15803d;
     box-shadow: 0 6px 16px rgba(22, 163, 74, 0.32);
 }
 

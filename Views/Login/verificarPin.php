@@ -3,7 +3,6 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 $correo = $_SESSION['correo_recuperacion'] ?? '';
-$pin_dev_helper = $_SESSION['pin_dev_helper'] ?? null;
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -11,11 +10,15 @@ $pin_dev_helper = $_SESSION['pin_dev_helper'] ?? null;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tienda La Caserita - Verificar Código PIN</title>
-    <link rel="stylesheet" href="Styles/global.css?v=<?php echo time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-login.css?v=<?php echo time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-carrito.css?v=<?php echo time(); ?>">
-    <link rel="stylesheet" href="Styles/Vistas/Login/verificarPin.css?v=<?= time(); ?>">
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
+    <!-- Ronda 8 (QA-80): ?v=8 en cada hoja y script. Sin versión, el navegador
+         sirve el CSS viejo en caché (el que ocultaba el panel verde de
+         Recuperar en todos los anchos); con ?v=8 descarga el actual. -->
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-login.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-carrito.css?v=90">
+    <link rel="stylesheet" href="Styles/Vistas/Login/verificarPin.css?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
 </head>
 <body>
     <div class="container auth-pin-container">
@@ -28,8 +31,13 @@ $pin_dev_helper = $_SESSION['pin_dev_helper'] ?? null;
         </div>
 
         <div class="right-panel">
-            <div class="login-card" style="position: relative;">
-                <a href="index.php" class="btn-close-cart" style="position: absolute; top: 16px; right: 16px; z-index: 50; text-decoration: none;" title="Volver a la tienda" aria-label="Cerrar">&times;</a>
+            <div class="login-card">
+                <!-- Ronda 6 (QA-77): X igual que la del login: misma clase
+                     (btn-close-cart) y misma regla (.login-card .btn-close-cart
+                     en Styles/styles-login.css); sin style inline.
+                     Ronda 8 (QA-80): el × va en <span class="x-glyph">; en hover
+                     solo gira el glifo, el círculo queda quieto. -->
+                <a href="index.php" class="btn-close-cart" title="Volver a la tienda" aria-label="Cerrar"><span class="x-glyph" aria-hidden="true">&times;</span></a>
 
                 <div style="display: flex; justify-content: center; margin-bottom: 12px;">
                     <div style="width: 52px; height: 52px; border-radius: 50%; background: #ecfdf5; border: 1px solid #a7f3d0; display: flex; align-items: center; justify-content: center; color: #15803D;">
@@ -46,12 +54,6 @@ $pin_dev_helper = $_SESSION['pin_dev_helper'] ?? null;
                     <strong style="color: #0f172a; font-weight: 700; word-break: break-all;"><?php echo htmlspecialchars($correo); ?></strong>
                 </p>
 
-                <?php if (isset($pin_dev_helper) && !empty($pin_dev_helper)): ?>
-                    <div style="background: #ecfdf5; border: 1px dashed #10b981; border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 0.88rem; color: #065f46; text-align: center;">
-                        🔑 <strong>PIN de recuperación:</strong> <span style="font-family: monospace; font-size: 1.25rem; letter-spacing: 3px; font-weight: 800; color: #15803D;"><?php echo htmlspecialchars($pin_dev_helper); ?></span>
-                    </div>
-                <?php endif; ?>
-
                 <?php if (isset($success_message) && !empty($success_message)): ?>
                     <div style="background: #d4edda; color: #155724; padding: 12px; border-radius: 8px; border: 1px solid #c3e6cb; margin-bottom: 16px; font-size: 0.92rem; text-align: center;">
                         <?php echo htmlspecialchars($success_message); ?>
@@ -65,6 +67,7 @@ $pin_dev_helper = $_SESSION['pin_dev_helper'] ?? null;
                 <?php endif; ?>
 
                 <form id="pinForm" action="index.php?action=verificar_pin" method="POST">
+                    <?= Csrf::field() ?>
                     <input type="hidden" name="pin" id="fullPin" value="">
 
                     <div class="pin-inputs-container">
@@ -98,6 +101,8 @@ $pin_dev_helper = $_SESSION['pin_dev_helper'] ?? null;
         </div>
     </div>
 
-    <script src="Scripts/Vistas/Login/verificarPin.js?v=<?= time(); ?>"></script>
+    <!-- Ronda 8 (QA-80): ?v=8, igual que los CSS de arriba: sin versión el
+         navegador puede servir el JS viejo en caché. -->
+    <script src="Scripts/Vistas/Login/verificarPin.js?v=8"></script>
 </body>
 </html>

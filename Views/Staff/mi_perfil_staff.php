@@ -21,12 +21,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
     <title>Mi Perfil - La Caserita</title>
-    <link rel="stylesheet" href="Styles/global.css">
-    <link rel="stylesheet" href="Styles/staff-panel.css?v=<?= time() ?>">
-    <link rel="stylesheet" href="Styles/Vistas/Perfil/mi_perfil.css?v=<?= time() ?>">
-    <script src="Scripts/perfil-usuario.js?v=<?= time() ?>" defer></script>
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/staff-panel.css?v=90">
+    <link rel="stylesheet" href="Styles/Vistas/Perfil/mi_perfil.css?v=90">
+    <script src="Scripts/perfil-usuario.js?v=90" defer></script>
 </head>
 <body class="staff-app <?= $rolStaffPerfil === 'cajero' ? 'cashier-app' : 'repartidor-panel' ?>">
     <?php $paginaPanelStaff = ''; include __DIR__ . '/partials/staff_sidebar.php'; ?>

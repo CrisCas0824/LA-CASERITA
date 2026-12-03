@@ -36,9 +36,6 @@ class ClienteDniModel {
      * 2. Si ya existe en la base de datos local, lo devuelve de inmediato (súper rápido).
      * 3. Si no existe, consulta API REST externa de DNI con timeout de 3 segundos.
      */
-    public function consultarDni($dni) {
-        return $this->consultarDocumento($dni);
-    }
 
     public function consultarDocumento($documento) {
         $documento = trim((string)$documento);

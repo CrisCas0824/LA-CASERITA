@@ -1,72 +1,9 @@
 [
-    {
-        "imagen": "Images\/123456.webp",
-        "link": "#sugerenciasGrid",
-        "enlace": "#sugerenciasGrid",
-        "boton": "Ver más",
-        "tag": "",
-        "titulo": "",
-        "descripcion": "",
-        "bg": "transparent"
-    },
-    {
-        "imagen": "Images\/1234567.webp",
-        "link": "#sugerenciasGrid",
-        "enlace": "#sugerenciasGrid",
-        "boton": "Ver más",
-        "tag": "",
-        "titulo": "",
-        "descripcion": "",
-        "bg": "transparent"
-    },
-    {
-        "imagen": "Images\/12345678.webp",
-        "link": "#sugerenciasGrid",
-        "enlace": "#sugerenciasGrid",
-        "boton": "Ver más",
-        "tag": "",
-        "titulo": "",
-        "descripcion": "",
-        "bg": "transparent"
-    },
-    {
-        "imagen": "Images\/123.webp",
-        "link": "#catalogo",
-        "enlace": "#catalogo",
-        "boton": "Ver más",
-        "tag": "",
-        "titulo": "",
-        "descripcion": "",
-        "bg": "transparent"
-    },
-    {
-        "imagen": "Images\/123.webp",
-        "link": "#catalogo",
-        "enlace": "#catalogo",
-        "boton": "Ver más",
-        "tag": "",
-        "titulo": "",
-        "descripcion": "",
-        "bg": "transparent"
-    },
-    {
-        "imagen": "Images\/123.webp",
-        "link": "#catalogo",
-        "enlace": "#catalogo",
-        "boton": "Ver más",
-        "tag": "",
-        "titulo": "",
-        "descripcion": "",
-        "bg": "transparent"
-    },
-    {
-        "imagen": "Images\/123.webp",
-        "link": "#catalogo",
-        "enlace": "#catalogo",
-        "boton": "Ver más",
-        "tag": "",
-        "titulo": "",
-        "descripcion": "",
-        "bg": "transparent"
-    }
+{"bg": "transparent", "boton": "Ver más", "descripcion": "", "enlace": "#sugerenciasGrid", "imagen": "Images/123456.webp", "link": "#sugerenciasGrid", "tag": "", "titulo": ""},
+{"bg": "transparent", "boton": "Ver más", "descripcion": "", "enlace": "#sugerenciasGrid", "imagen": "Images/1234567.webp", "link": "#sugerenciasGrid", "tag": "", "titulo": ""},
+{"bg": "transparent", "boton": "Ver más", "descripcion": "", "enlace": "#sugerenciasGrid", "imagen": "Images/12345678.webp", "link": "#sugerenciasGrid", "tag": "", "titulo": ""},
+{"bg": "transparent", "boton": "Ver más", "descripcion": "", "enlace": "#catalogo", "imagen": "Images/123.webp", "link": "#catalogo", "tag": "", "titulo": ""},
+{"bg": "transparent", "boton": "Ver más", "descripcion": "", "enlace": "#catalogo", "imagen": "Images/123.webp", "link": "#catalogo", "tag": "", "titulo": ""},
+{"bg": "transparent", "boton": "Ver más", "descripcion": "", "enlace": "#catalogo", "imagen": "Images/123.webp", "link": "#catalogo", "tag": "", "titulo": ""},
+{"bg": "transparent", "boton": "Ver más", "descripcion": "", "enlace": "#catalogo", "imagen": "Images/123.webp", "link": "#catalogo", "tag": "", "titulo": ""}
 ]

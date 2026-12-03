@@ -21,6 +21,8 @@
             'confirmado'     => 'Confirmado',
             'en preparacion' => 'En preparación',
             'en_preparacion' => 'En preparación',
+            // RONDA 42 (QA-186): el pedido ya esta preparado, listo para el repartidor.
+            'listo para envio' => 'Listo para envío',
             'en camino'      => 'En camino a tu dirección',
             'en_camino'      => 'En camino a tu dirección',
             'entregado'      => 'Pedido entregado con éxito',
@@ -68,24 +70,64 @@
     $observacion  = $pedido['observacion'] ?? '';
     $fecha        = $pedido['fecha'] ?? '';
 
-    $depto    = $pedido['departamento'] ?? '';
-    $prov     = $pedido['provincia'] ?? '';
+    // RONDA 25 (QA-140): provincia/departamento fijos (Chiclayo, Lambayeque).
+    $depto    = 'Lambayeque';
+    $prov     = 'Chiclayo';
     $dist     = $pedido['distrito'] ?? '';
     $calle    = $pedido['calle'] ?? '';
     $refencia = $pedido['referencia'] ?? '';
-    $tieneDir = $depto || $prov || $dist || $calle;
+    $tieneDir = $dist || $calle;
     $pasoActivo = pasoActualEstado($estado);
+
+    // RONDA 86: la hora en que se hizo cada cambio de estado (seguimiento).
+    // El cliente ve TODO el historial. $historial lo pasa el controlador
+    // (detallePedidoUsuario). Se arma un mapa estado -> fecha para poner la
+    // hora debajo de cada paso de la linea de tiempo.
+    $historialCliente = $historial ?? [];
+    $horaEstado = [];
+    foreach ($historialCliente as $hItem) {
+        $claveHist = strtolower(trim((string)($hItem['estado_nuevo'] ?? '')));
+        // Si un estado se repite, queda la PRIMERA vez que se llego a el.
+        if ($claveHist !== '' && !isset($horaEstado[$claveHist])) {
+            $horaEstado[$claveHist] = $hItem['fecha_cambio'] ?? '';
+        }
+    }
+    function horaPasoD($horaEstado, $claves) {
+        foreach ((array)$claves as $c) {
+            $k = strtolower(trim($c));
+            if (!empty($horaEstado[$k])) {
+                $ts = strtotime($horaEstado[$k]);
+                return $ts ? date('d/m/Y h:i A', $ts) : '';
+            }
+        }
+        return '';
+    }
+    function etiquetaHistD($estado) {
+        $e = strtolower(trim((string)$estado));
+        if ($e === 'pendiente') return 'Pedido recibido';
+        if ($e === 'en preparacion') return 'En preparación';
+        if ($e === 'listo para envio') return 'Listo para envío';
+        if ($e === 'listo para recojo') return 'Listo para recojo';
+        if ($e === 'en camino' || $e === 'en ruta') return 'Salió a reparto';
+        if ($e === 'entregado') return 'Entregado';
+        if ($e === 'cancelado') return 'Cancelado';
+        if ($e === 'fallido') return 'No entregado';
+        return $estado;
+    }
+    $repartidorCliente = trim((($pedido['repartidor_nombre'] ?? '') . ' ' . ($pedido['repartidor_apellido'] ?? '')));
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
+    <!-- La Caserita — versión corregida v5 — 2026-11-06 — Rondas 1-5 (ver VERSION.txt en la raíz) -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Detalle de Pedido #<?= str_pad($idPedido, 5, '0', STR_PAD_LEFT); ?> — La Caserita</title>
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
-    <link rel="stylesheet" href="Styles/global.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-cuenta.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/Vistas/Cuenta/detalle_pedido.css?v=<?= time(); ?>">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-cuenta.css?v=90">
+    <link rel="stylesheet" href="Styles/Vistas/Cuenta/detalle_pedido.css?v=90">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -126,6 +168,10 @@
                     <span class="order-number-tag">Pedido #<?= str_pad($idPedido, 5, '0', STR_PAD_LEFT); ?></span>
                     <h2><?= escaparD(textoEstadoD($estado)); ?></h2>
                     <p class="order-datetime">Emitido el <?= escaparD(fechaDetalleD($fecha)); ?></p>
+                    <?php if (strtolower(trim((string)$estado)) === 'pendiente'): ?>
+                    <!-- RONDA 35 (QA-174): decir POR QUE esta pendiente, igual que el ticket: la compra ya esta registrada y la tienda aun no la prepara. -->
+                    <p class="order-datetime">Tu compra ya está registrada. La tienda aún no prepara tu pedido.</p>
+                    <?php endif; ?>
                 </div>
                 <div class="status-badge-container">
                     <span class="badge-status-pill <?= claseEstadoD($estado); ?>">
@@ -141,21 +187,25 @@
                     <div class="timeline-step <?= $pasoActivo >= 1 ? 'completed' : ''; ?> <?= $pasoActivo === 1 ? 'current' : ''; ?>">
                         <div class="step-circle"><?= $pasoActivo > 1 ? '✓' : '1'; ?></div>
                         <span class="step-label">Recibido</span>
+                        <?php $tPaso = horaPasoD($horaEstado, ['Pendiente']); if ($tPaso !== ''): ?><span class="step-time"><?= escaparD($tPaso); ?></span><?php endif; ?>
                     </div>
                     <div class="timeline-connector <?= $pasoActivo >= 2 ? 'active' : ''; ?>"></div>
                     <div class="timeline-step <?= $pasoActivo >= 2 ? 'completed' : ''; ?> <?= $pasoActivo === 2 ? 'current' : ''; ?>">
                         <div class="step-circle"><?= $pasoActivo > 2 ? '✓' : '2'; ?></div>
                         <span class="step-label">En Preparación</span>
+                        <?php $tPaso = horaPasoD($horaEstado, ['En Preparacion']); if ($tPaso !== ''): ?><span class="step-time"><?= escaparD($tPaso); ?></span><?php endif; ?>
                     </div>
                     <div class="timeline-connector <?= $pasoActivo >= 3 ? 'active' : ''; ?>"></div>
                     <div class="timeline-step <?= $pasoActivo >= 3 ? 'completed' : ''; ?> <?= $pasoActivo === 3 ? 'current' : ''; ?>">
                         <div class="step-circle"><?= $pasoActivo > 3 ? '✓' : '3'; ?></div>
                         <span class="step-label"><?= $tipoEntrega === 'delivery' ? 'En Camino' : 'Listo p/ Recojo'; ?></span>
+                        <?php $tPaso = horaPasoD($horaEstado, ['En Camino', 'En Ruta', 'Listo para Envio', 'Listo para Recojo']); if ($tPaso !== ''): ?><span class="step-time"><?= escaparD($tPaso); ?></span><?php endif; ?>
                     </div>
                     <div class="timeline-connector <?= $pasoActivo >= 4 ? 'active' : ''; ?>"></div>
                     <div class="timeline-step <?= $pasoActivo >= 4 ? 'completed' : ''; ?> <?= $pasoActivo === 4 ? 'current' : ''; ?>">
                         <div class="step-circle">4</div>
                         <span class="step-label">Entregado</span>
+                        <?php $tPaso = horaPasoD($horaEstado, ['Entregado']); if ($tPaso !== ''): ?><span class="step-time"><?= escaparD($tPaso); ?></span><?php endif; ?>
                     </div>
                 </div>
             </div>
@@ -173,13 +223,45 @@
                     </div>
                     <div class="detalle-summary-item">
                         <small>Modalidad</small>
-                        <strong><?= $tipoEntrega === 'delivery' ? '🛵 Delivery a Domicilio' : '🏪 Recojo en Tienda'; ?></strong>
+                        <!-- RONDA 23 (QA-132): sin icono emoji en la modalidad (el usuario no quiere esos iconos). -->
+                        <strong><?= $tipoEntrega === 'delivery' ? 'Delivery a Domicilio' : 'Recojo en Tienda'; ?></strong>
                     </div>
                     <div class="detalle-summary-item">
                         <small>Horario Estimado</small>
                         <strong><?= !empty($horarioEntrega) ? escaparD($horarioEntrega) : 'Inmediato (30-45 min)'; ?></strong>
                     </div>
+                    <?php if ($tipoEntrega === 'delivery'): ?>
+                    <!-- RONDA 86: repartidor asignado y cobro por el delivery. -->
+                    <div class="detalle-summary-item">
+                        <small>Repartidor</small>
+                        <strong><?= $repartidorCliente !== '' ? escaparD($repartidorCliente) : 'Sin asignar'; ?></strong>
+                    </div>
+                    <?php if ($costoEnvio > 0): ?>
+                    <div class="detalle-summary-item">
+                        <small>Costo de Delivery</small>
+                        <strong>S/ <?= number_format($costoEnvio, 2); ?></strong>
+                    </div>
+                    <?php endif; ?>
+                    <?php endif; ?>
                 </div>
+
+                <?php if (!empty($historialCliente)): ?>
+                <!-- RONDA 86: historial completo de cambios de estado (el cliente ve todo). -->
+                <div class="detalle-historial">
+                    <h3>Historial de estados</h3>
+                    <ol class="detalle-historial-lista">
+                        <?php foreach ($historialCliente as $hItem): ?>
+                        <li>
+                            <span class="detalle-historial-dot"></span>
+                            <span class="detalle-historial-texto">
+                                <strong><?= escaparD(etiquetaHistD($hItem['estado_nuevo'] ?? '')); ?></strong>
+                                <small><?= escaparD(fechaDetalleD($hItem['fecha_cambio'] ?? '')); ?></small>
+                            </span>
+                        </li>
+                        <?php endforeach; ?>
+                    </ol>
+                </div>
+                <?php endif; ?>
 
                 <?php 
                     $obsLimpia = preg_replace('/\[Pago[^\]]+\]/i', '', $observacion ?? '');
@@ -235,14 +317,14 @@
                 <?php else: ?>
                 <div class="detalle-product-list">
                     <?php foreach ($detalle as $item): 
-                        $img = !empty($item['imagen']) ? htmlspecialchars($item['imagen']) : 'Imagenes/sin-imagen.png';
+                        $img = !empty($item['imagen']) ? htmlspecialchars($item['imagen']) : 'Images/logo_backup.png';
                         $qty = (float)($item['cantidad'] ?? 1);
                         $pUnit = (float)($item['precio_unitario'] ?? 0);
                         $subItem = (float)($item['subtotal'] ?? ($qty * $pUnit));
                         $und = strtolower($item['unidad_medida'] ?? 'und.');
                     ?>
                     <div class="detalle-product-item">
-                        <img src="<?= $img; ?>" alt="" class="detalle-product-img" onerror="this.src='Imagenes/sin-imagen.png'">
+                        <img src="<?= $img; ?>" alt="" class="detalle-product-img" onerror="this.onerror=null;this.src='Images/logo_backup.png'">
                         <div class="detalle-product-info">
                             <h4><?= escaparD($item['titulo'] ?? $item['titulo_producto'] ?? 'Producto'); ?></h4>
                             <p class="prod-meta"><?= $qty; ?> <?= $und; ?> &times; S/ <?= number_format($pUnit, 2); ?></p>

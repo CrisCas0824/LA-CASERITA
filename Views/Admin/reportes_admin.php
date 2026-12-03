@@ -30,14 +30,15 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reportes - ERP La Caserita</title>
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
-    <link rel="stylesheet" href="Styles/global.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-home.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/admin-spa.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/Vistas/Admin/reportes_admin.css?v=<?= filemtime(__DIR__ . '/../../Styles/Vistas/Admin/reportes_admin.css'); ?>">
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="Scripts/admin-spa.js?v=<?= time(); ?>" defer></script>
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-home.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=90">
+    <link rel="stylesheet" href="Styles/admin-spa.css?v=90">
+    <link rel="stylesheet" href="Styles/Vistas/Admin/reportes_admin.css?v=90">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
+    <script src="Scripts/admin-spa.js?v=90" defer></script>
 </head>
 <body>
     <div class="admin-layout">

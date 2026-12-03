@@ -249,3 +249,49 @@ if (!function_exists('evaluarEstadoNavegacion')) {
         return false;
     }
 }
+
+/**
+ * RONDA 15 (QA-104): resuelve el momento (encabezado) al que pertenece una
+ * pagina de categoria por la jerarquia de la propia URL, usando el mapa
+ * del menu, sin depender de los productos listados.
+ * TOMA: $idCat (id de hoja, p. ej. 32 Shampoo), $idGrupo (p. ej. 13
+ * Cuidado Personal), $nombre (nombre en minusculas, p. ej. 'otros') y el
+ * mapa $menuMultinivel.
+ * DEVUELVE: el id_momento del grupo al que pertenece (1..5), o null si
+ * nada coincide. Sirve para que el encabezado quede activo tambien
+ * cuando se entra a una subcategoria o a un producto y el primer
+ * producto de la lista no trae id_momento (sin id_grupo).
+ */
+if (!function_exists('resolverMomentoPorUrl')) {
+    function resolverMomentoPorUrl($idCat, $idGrupo, $nombre, $menu) {
+        $nombre = mb_strtolower(trim($nombre ?? ''));
+        foreach ($menu as $grp) {
+            if ($nombre !== '' && mb_strtolower($grp['titulo']) === $nombre) {
+                return (int)$grp['id_momento'];
+            }
+            if (empty($grp['subcategorias'])) {
+                continue;
+            }
+            foreach ($grp['subcategorias'] as $sc) {
+                if (!empty($idGrupo) && (int)$sc['id_grupo'] === (int)$idGrupo) {
+                    return (int)$grp['id_momento'];
+                }
+                if ($nombre !== '' && mb_strtolower($sc['nombre']) === $nombre) {
+                    return (int)$grp['id_momento'];
+                }
+                if (empty($sc['subitems'])) {
+                    continue;
+                }
+                foreach ($sc['subitems'] as $si) {
+                    if (!empty($idCat) && (int)$si['id'] === (int)$idCat) {
+                        return (int)$grp['id_momento'];
+                    }
+                    if ($nombre !== '' && mb_strtolower($si['nombre']) === $nombre) {
+                        return (int)$grp['id_momento'];
+                    }
+                }
+            }
+        }
+        return null;
+    }
+}

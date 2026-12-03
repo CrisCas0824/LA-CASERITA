@@ -1,6 +1,6 @@
 <?php
 $ventasEfectivo = (float)($resumen['ventas_efectivo'] ?? 0);
-$ventasDigital = (float)(($resumen['ventas_yape'] ?? 0) + ($resumen['ventas_plin'] ?? 0));
+$ventasDigital = (float)($resumen['ventas_yape'] ?? 0);
 $ventasTarjeta = (float)($resumen['ventas_tarjeta'] ?? 0);
 $totalMetodos = $totalVentas > 0 ? $totalVentas : 1;
 $porcEfectivo = round(($ventasEfectivo / $totalMetodos) * 100);
@@ -12,12 +12,13 @@ $porcTarjeta = round(($ventasTarjeta / $totalMetodos) * 100);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
     <title>Dashboard de caja - La Caserita</title>
-    <link rel="stylesheet" href="Styles/global.css">
-    <link rel="stylesheet" href="Styles/staff-panel.css?v=<?= time() ?>">
-    <link rel="stylesheet" href="Styles/Vistas/Cajero/dashboard_caja.css?v=<?= time() ?>">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/staff-panel.css?v=90">
+    <link rel="stylesheet" href="Styles/Vistas/Cajero/dashboard_caja.css?v=90">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
 </head>
 <body class="staff-app cashier-app">
     <?php $paginaPanelStaff = 'caja'; include __DIR__ . '/../Staff/partials/staff_sidebar.php'; ?>
@@ -43,7 +44,7 @@ $porcTarjeta = round(($ventasTarjeta / $totalMetodos) * 100);
                 </div>
                 <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
                     <?php if ($sesionActiva): ?>
-                        <a class="cashier-open-pos" href="index.php?action=pos"><i class="fa-solid fa-cash-register"></i> Abrir Caja POS (Vender)</a>
+                        <a class="cashier-open-pos" href="index.php?action=pos"><i class="fa-solid fa-cash-register"></i> Ir a Caja POS</a>
                         <a class="cashier-open-pos secondary-btn" href="index.php?action=arqueo_caja"><i class="fa-solid fa-scale-balanced"></i> Arqueo de caja</a>
                     <?php else: ?>
                         <span class="cashier-pos-blocked">
@@ -75,7 +76,6 @@ $porcTarjeta = round(($ventasTarjeta / $totalMetodos) * 100);
                         <h3>No hay ningún turno de caja abierto</h3>
                         <p>Para poder procesar ventas en Caja POS y recibir pagos, primero debes registrar el fondo inicial en el módulo de Arqueo.</p>
                     </div>
-                    <a href="index.php?action=arqueo_caja" class="btn-goto-arqueo"><i class="fa-solid fa-unlock"></i> Ir a Aperturar Caja</a>
                 </section>
             <?php endif; ?>
 
@@ -247,7 +247,7 @@ $porcTarjeta = round(($ventasTarjeta / $totalMetodos) * 100);
         <div class="ticket-modal-content">
             <div class="ticket-modal-header ticket-no-print">
                 <h3 style="margin:0; font-size:1.02rem; color:#0f172a;"><i class="fa-solid fa-receipt" style="color:#15803d; margin-right:6px;"></i> Comprobante de Venta</h3>
-                <button type="button" onclick="cerrarTicketPreview()" class="ticket-modal-close btn-close-universal" aria-label="Cerrar modal" title="Cerrar">&times;</button>
+                <button type="button" onclick="cerrarTicketPreview()" class="ticket-modal-close btn-close-universal" aria-label="Cerrar modal" title="Cerrar"><span class="x-glyph" aria-hidden="true">&times;</span></button>
             </div>
 
             <div class="ticket-modal-body">
@@ -286,7 +286,9 @@ $porcTarjeta = round(($ventasTarjeta / $totalMetodos) * 100);
                     <div class="ticket-dashed"></div>
 
                     <div class="ticket-totals">
-                        <div class="tt-row"><span>OP. GRAVADA:</span><strong id="lblDocSubtotal">S/ 0.00</strong></div>
+                        <div class="tt-row"><span>OP. GRAVADA:</span><strong id="lblDocOpGravada">S/ 0.00</strong></div>
+                        <div class="tt-row"><span>OP. EXONERADA:</span><strong id="lblDocOpExonerada">S/ 0.00</strong></div>
+                        <div class="tt-row" id="rowDocIvap" style="display:none;"><span>OP. IVAP (4%):</span><strong id="lblDocOpIvap">S/ 0.00</strong></div>
                         <div class="tt-row"><span>I.G.V. (18%):</span><strong id="lblDocIgv">S/ 0.00</strong></div>
                         <div class="tt-row tt-total"><span>TOTAL A PAGAR:</span><strong id="lblDocTotal">S/ 0.00</strong></div>
                     </div>
@@ -320,7 +322,7 @@ $porcTarjeta = round(($ventasTarjeta / $totalMetodos) * 100);
     </div>
 
     <script>
-        const ventasData = <?= json_encode($historialVentas ?? []) ?>;
+        const ventasData = <?= json_encode($historialVentas ?? [], JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 
         function cargarDatosTicket(idx) {
             const v = ventasData[idx];
@@ -328,13 +330,16 @@ $porcTarjeta = round(($ventasTarjeta / $totalMetodos) * 100);
 
             const codigo = v.codigo_pedido || ('POS-' + v.id_pedido);
             const total = parseFloat(v.total || 0);
-            const subtotal = total / 1.18;
-            const igv = total - subtotal;
+            const opGravada = v.op_gravada !== undefined ? parseFloat(v.op_gravada) : (Math.round((total / 1.18) * 100) / 100);
+            const opExonerada = v.op_exonerada !== undefined ? parseFloat(v.op_exonerada) : 0;
+            const opInafecta = v.op_inafecta !== undefined ? parseFloat(v.op_inafecta) : 0;
+            const opIvap = v.op_ivap !== undefined ? parseFloat(v.op_ivap) : 0;
+            const igv = v.igv !== undefined ? parseFloat(v.igv) : (Math.round((total - opGravada - opExonerada - opInafecta - opIvap) * 100) / 100);
             const fecha = v.fecha ? new Date(v.fecha.replace(/-/g, '/')).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' }) : '--';
-            const cajero = (v.cajero_nombre_completo || [v.cajero_nombre, v.cajero_apellido].filter(Boolean).join(' ') || <?= json_encode(htmlspecialchars_decode($nombre, ENT_QUOTES), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>).trim();
+            const cajero = (v.cajero_nombre_completo || [v.cajero_nombre, v.cajero_apellido].filter(Boolean).join(' ') || <?= json_encode(htmlspecialchars_decode($nombre, ENT_QUOTES), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>).trim();
             const cliente = (v.cliente_nombre || 'PÚBLICO GENERAL').toUpperCase();
             const dni = v.cliente_dni || '--';
-            const metodo = (v.metodo_pago || 'EFECTIVO').toUpperCase().replace('_', ' ');
+            const metodo = (v.metodo_pago_detalle || v.metodo_pago || 'EFECTIVO').toUpperCase().replace('_', ' ');
 
             document.getElementById('lblDocCodigo').textContent = codigo;
             document.getElementById('lblDocFecha').textContent = fecha;
@@ -343,7 +348,13 @@ $porcTarjeta = round(($ventasTarjeta / $totalMetodos) * 100);
             document.getElementById('lblDocDni').textContent = dni;
             document.getElementById('lblDocMetodo').textContent = metodo;
 
-            document.getElementById('lblDocSubtotal').textContent = 'S/ ' + subtotal.toFixed(2);
+            document.getElementById('lblDocOpGravada').textContent = 'S/ ' + opGravada.toFixed(2);
+            document.getElementById('lblDocOpExonerada').textContent = 'S/ ' + opExonerada.toFixed(2);
+            const rowIvap = document.getElementById('rowDocIvap');
+            if (rowIvap) {
+                document.getElementById('lblDocOpIvap').textContent = 'S/ ' + opIvap.toFixed(2);
+                rowIvap.style.display = opIvap > 0 ? '' : 'none';
+            }
             document.getElementById('lblDocIgv').textContent = 'S/ ' + igv.toFixed(2);
             document.getElementById('lblDocTotal').textContent = 'S/ ' + total.toFixed(2);
 
@@ -425,7 +436,7 @@ $porcTarjeta = round(($ventasTarjeta / $totalMetodos) * 100);
 <head>
     <meta charset="UTF-8">
     <title>Imprimir Comprobante</title>
-    <link rel="stylesheet" href="Styles/Vistas/Cajero/dashboard_caja.css?v=<?= time(); ?>">
+    <link rel="stylesheet" href="Styles/Vistas/Cajero/dashboard_caja.css?v=90">
 </head>
 <body>
     <div class="ticket-thermal-box">

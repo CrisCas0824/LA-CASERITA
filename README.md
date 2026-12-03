@@ -12,8 +12,8 @@ para la gestión de productos, inventario, ventas, pedidos, compras, logística 
 La Caserita cubre todo el ciclo comercial de una tienda de abarrotes/frutas:
 
 - **Tienda online (cliente):** catálogo por categorías, carrito, checkout con
-  delivery o recojo en tienda, pago con Yape/Plin, tarjeta (Mercado Pago) o
-  efectivo, historial de compras e inicio de sesión con Google.
+  delivery o recojo en tienda, pago con Yape, tarjeta (Mercado Pago) o
+  efectivo al recibir, historial de compras e inicio de sesión con Google.
 - **POS (cajero):** venta rápida en mostrador, escáner de productos por código,
   lectura desde el celular (QR), arqueo y apertura/cierre de caja.
 - **Administración (ERP):** dashboard financiero, ventas y pedidos, categorías,
@@ -21,6 +21,24 @@ La Caserita cubre todo el ciclo comercial de una tienda de abarrotes/frutas:
   logística y despacho (delivery/recojo), auditoría de pagos digitales,
   usuarios y carrusel del home.
 - **Repartidor:** panel para ver y actualizar sus entregas asignadas.
+
+## Criterios vigentes (reglas ya aplicadas)
+
+Estas reglas ya están implementadas. No volver a reportarlas como pendientes
+ni re-aplicarlas:
+
+- **Métodos de pago online:** Yape, tarjeta (Mercado Pago) y efectivo al recibir. **No** Plin ni Transferencia (eliminados).
+- **Yape online:** verificación manual con código de 6 dígitos + celular. Mercado Pago **no** procesa Yape. Hay un simulador de prueba (código `000000` = sin saldo, se rechaza; cualquier otro = con saldo, se aprueba).
+- **Yape/tarjeta en POS:** los valida el cajero (Yape con el código, tarjeta en el terminal físico). Mercado Pago no interviene en el POS.
+- **Pedidos:** todos empiezan en `Pendiente` y deben ser aceptados por cajero/admin antes de prepararse.
+- **Stock:** se descuenta al crear el pedido (no al aceptarlo). Al cancelar/rechazar se restaura.
+- **Delivery:** Pendiente → En Preparación → Listo para Envío → En Ruta → Entregado. Solo se asigna repartidor cuando está en `Listo para Envío`.
+- **Mercado Pago:** en modo SANDBOX (pruebas). La tarjeta se tokeniza; el servidor nunca recibe PAN/CVV.
+- **Imágenes:** una columna por imagen (`imagen`, `imagen_2`, `imagen_3`, `imagen_4`); solo existe la carpeta `Images/`.
+- **Menú activo:** fondo gris claro `#f1f5f9` + letra verde + barrita naranja de 3x20px a la izquierda.
+- **Modales:** los que tienen botón Cancelar no llevan X.
+- **Apertura/cierre de caja:** Apertura en verde, Cerrar en rojo. La observación del cierre es opcional.
+- **Versiones de assets:** todos usan `?v=NN` fijo (nunca `filemtime()`).
 
 ### Roles del sistema
 
@@ -37,7 +55,7 @@ La Caserita cubre todo el ciclo comercial de una tienda de abarrotes/frutas:
 2. No versionar `.env` ni respaldos/volcados SQL con datos reales.
 3. El esquema público es `database/schema.sql`; no contiene datos.
 4. En producción usar HTTPS y `SESSION_COOKIE_SECURE=1`.
-4. Ver [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md) para Apache/Wasmer.
+5. Ver [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md) para Apache/Wasmer.
 
 ## Arquitectura
 

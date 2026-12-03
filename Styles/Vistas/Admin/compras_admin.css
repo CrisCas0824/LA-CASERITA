@@ -317,21 +317,25 @@
         gap: 8px;
     }
     .comp-modal-close {
-        background: rgba(255,255,255,0.18);
-        border: none;
-        color: #fff;
-        width: 32px;
-        height: 32px;
+        width: clamp(36px, 8vw, 44px);
+        height: clamp(36px, 8vw, 44px);
+        background: #f0fdf4;
+        border: 2px solid #15803d;
+        color: #15803d;
         border-radius: 50%;
         cursor: pointer;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.25rem;
-        transition: background 0.2s;
+        font-size: clamp(1.4rem, 4vw, 1.8rem);
+        line-height: 1;
+        transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
     }
     .comp-modal-close:hover {
-        background: rgba(255,255,255,0.30);
+        background: #f0fdf4;
+        color: #15803d;
+        border-color: #15803d;
+        transform: none;
     }
     .comp-modal-body {
         padding: 20px 24px;
@@ -518,3 +522,85 @@
         color: #fff;
         border-color: #15803d;
     }
+
+/* RONDA 80: buscador de subcategorias del modal de compra. Son las mismas
+   reglas que en Productos (inventario_panel.css): el campo, el desplegable
+   con las opciones (nombre + ruta) y la variante que se abre hacia arriba
+   cuando el campo queda abajo del modal. */
+html body .subcat-combo {
+    position: relative;
+    width: 100%;
+}
+
+html body .subcat-input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    background: #fff;
+    box-sizing: border-box;
+    outline: none;
+}
+
+html body .subcat-input:focus {
+    border-color: #16a34a;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
+}
+
+html body .subcat-input.subcat-invalid {
+    border-color: #dc2626;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+}
+
+html body .subcat-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 13000;
+    max-height: 240px;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    box-shadow: 0 16px 32px -12px rgba(15, 23, 42, 0.25);
+    padding: 4px;
+}
+
+html body .subcat-dropdown.open {
+    display: block;
+}
+
+html body .subcat-dropdown.open-up {
+    top: auto;
+    bottom: calc(100% + 4px);
+}
+
+html body .subcat-option {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+html body .subcat-option:hover,
+html body .subcat-option.is-active {
+    background: #f0fdf4;
+}
+
+html body .subcat-opt-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+html body .subcat-opt-path {
+    font-size: 0.74rem;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}

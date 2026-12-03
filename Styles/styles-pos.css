@@ -109,7 +109,7 @@ body.pos-body .btn-menu-mobile {
   padding: 0 clamp(1rem, 3vw, 2rem);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 15px;
   box-shadow: 0 4px 20px rgba(8, 76, 89, 0.25);
 }
@@ -461,6 +461,12 @@ body.pos-body .btn-menu-mobile {
 }
 
 .pos-stock-badge.out-stock {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+/* RONDA 39 (QA-181): poco stock en rojo (esta hoja no tenia la regla). */
+.pos-stock-badge.low-stock {
   background: #fee2e2;
   color: #b91c1c;
 }
@@ -1186,4 +1192,25 @@ html body .scanner-open-usb[hidden] {
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+}
+
+/* RONDA 62: el POS usa el mismo sidebar fijo que las demas vistas de cajero
+   (270px, plegable a 72px con "Contraer menú"); sin hamburguesa en escritorio.
+   El encabezado y el contenido se desplazan a la derecha para no quedar bajo
+   el sidebar. En movil el sidebar es un cajon y la hamburguesa sigue. */
+@media (min-width: 851px) {
+  body.pos-body .pos-header,
+  body.pos-body .pos-container {
+    margin-left: 270px;
+  }
+  body.pos-body .pos-container {
+    width: auto;
+  }
+  body.pos-body.sidebar-collapsed .pos-header,
+  body.pos-body.sidebar-collapsed .pos-container {
+    margin-left: 72px;
+  }
+  body.pos-body .pos-header .pos-menu-toggle {
+    display: none;
+  }
 }

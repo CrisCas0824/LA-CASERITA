@@ -20,6 +20,11 @@ SESSION_COOKIE_SECURE=1
 MAIL_BACKUP_ENABLED=0
 ```
 
+`APP_DEBUG` lo lee `index.php` (QA-36): con `1` muestra errores en
+pantalla (solo desarrollo); en producción debe ser `0`. `APIS_NET_PE_TOKEN`
+es la clave del proveedor alternativo RENIEC (`apis.net.pe`), usada por
+`Models/clienteDniModel.php`; se define en `.env` (ver `.env.example`).
+
 No subir `.env` a Git. Si el hosting no permite archivos, definir las variables
 en su panel.
 
@@ -68,20 +73,63 @@ Wasmer y las claves de producción. No subirlo al repositorio.
 ## Base de datos
 
 El repositorio incluye `database/schema.sql`, que contiene solo estructura y
-ningún dato real. Importarlo en una base nueva y luego aplicar la migración:
+ningún dato real. **Ya no hace `DROP TABLE`** (usa `CREATE TABLE IF NOT EXISTS`,
+QA-27), pero **nunca se importa sobre una BD con datos**: es solo para BD
+nuevas. Lo mismo vale para `database/lacaserita_db_CORREGIDA.sql` (esquema +
+seed limpio desde el dump del 2026-10-24, solo para BD nuevas y vacías).
+
+### Instalación nueva (BD vacía)
 
 ```powershell
-& "C:\xampp\mysql\bin\mysql.exe" -u root -e "CREATE DATABASE IF NOT EXISTS lacaserita_db CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci"
-Get-Content -Raw database\schema.sql | & "C:\xampp\mysql\bin\mysql.exe" -u root lacaserita_db
-Get-Content -Raw database\migracion_normalizacion_segura.sql | & "C:\xampp\mysql\bin\mysql.exe" -u root lacaserita_db
+# Desde la carpeta del proyecto, solo CLI:
+php database/import_db.php --confirm --file=database/lacaserita_db_CORREGIDA.sql
 ```
 
-Los datos locales (`database/database.sql`, `database/local_staff_users.sql` y
-respaldos `.sql`) están ignorados por Git porque contienen usuarios, direcciones,
-teléfonos, hashes y credenciales SMTP. No subirlos al repositorio. La base local
-actual conserva admin/cajero/repartidor para seguir probando en XAMPP. Para
-publicar, usar solo `schema.sql` y un respaldo privado en el servidor. Antes de
-cualquier migración hacer un respaldo de archivos y de la BD.
+`import_db.php` exige `--confirm`, crea la BD si no existe
+(`CREATE DATABASE IF NOT EXISTS` + `USE`) y se niega a importar sobre una
+BD con tablas sin `--force` (QA-26/QA-27). Para solo estructura, omitir
+`--file` (usa `database/schema.sql`).
+
+> **Advertencia**: la BD viva es más nueva que el dump del 2026-10-24 (7
+> usuarios frente a 6; falta el id 8, cliente2). Importar el seed sobre la
+> BD viva la sobrescribiría con datos viejos. **No hacerlo.**
+
+Después de instalar, crear el admin inicial **por CLI** según
+`database/SEED_ADMIN_POR_CLI.md` (QA-05: el primer registro por el
+formulario público ya no debe ser admin).
+
+### Actualizar una BD existente (sin borrar datos)
+
+```powershell
+# 1. Respaldo completo y verificar que restaura
+# 2. Aplicar la migración (reiterable, con guardas information_schema)
+Get-Content -Raw database\MIGRACION_CORREGIDA.sql | & "C:\xampp\mysql\bin\mysql.exe" -u root lacaserita_db
+```
+
+Cubre: FK `venta->pedido` (QA-25, solo si no hay ventas huérfanas),
+dirección única y `envio_delivery.id_direccion` (QA-55), limpieza de
+métodos de pago, `smtp_pass` a NULL (QA-20), índices redundantes (QA-53) y
+deriva de `distrito_delivery` (QA-28). Ver su cabecera y la verificación
+final. Las migraciones sueltas de `database/` (`migracion_*.sql`) se
+ejecutan con sus wrappers PHP (`--confirm`); los scripts PHP ya no crean
+tablas inline.
+
+### Diagnóstico periódico
+
+```powershell
+Get-Content -Raw database\diagnostico_integridad.sql | & "C:\xampp\mysql\bin\mysql.exe" -u root lacaserita_db
+```
+
+Solo lectura: stock (QA-35), direcciones (QA-55), ventas huérfanas (QA-25),
+comprobantes duplicados, métodos de pago y SMTP en BD.
+
+Los volcados con datos reales (`database/database.sql`,
+`database/local_staff_users.sql` y `database/backups/`) **se eliminaron
+de esta copia** (QA-07): contenían usuarios, direcciones, teléfonos, hashes
+y credenciales SMTP. No subirlos al repositorio ni volver a crearlos dentro
+del proyecto. Para publicar, usar solo `schema.sql` y un respaldo privado
+en el servidor. Antes de cualquier migración hacer un respaldo de archivos
+y de la BD.
 
 ## Publicación en GitHub
 

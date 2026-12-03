@@ -8,7 +8,6 @@
         '.sidebar-close', '.sidebar-close-btn', '.staff-sidebar-close',
         '.product-detail-close', '.btn-close-mobile-filtros'
     ].join(',');
-    const selectorDialogo = '[class*="modal" i], [role="dialog"], [aria-modal="true"]';
 
     function buscarElementos(raiz, selector) {
         const encontrados = Array.from(raiz.querySelectorAll(selector));
@@ -22,19 +21,16 @@
         boton.classList.add('btn-close-universal');
     }
 
+    // QA-83: normalizar() ya NO borra botones "Cancelar".
+    // Toma: raiz, el nodo DOM desde el que se buscan los botones de cierre.
+    // Devuelve: nada; solo añade la clase btn-close-universal a las X existentes.
+    // Por qué: la regla de la Ronda 9 (QA-82) dice que en un modal con Cancelar
+    // la X sobra y el cierre ES el boton Cancelar; el bloque borrado hacía lo
+    // contrario (borraba el Cancelar cuando el modal tenía X). Hoy ningún
+    // Cancelar del v9 caía en ese caso, así que nada cambia en pantalla: esto
+    // solo quita la trampa para que un futuro Cancelar de admin no desaparezca.
     function normalizar(raiz) {
         buscarElementos(raiz, selectoresCierre).forEach(normalizarCierre);
-        buscarElementos(raiz, 'button').forEach(function (boton) {
-            if ((boton.textContent || '').trim().toLocaleLowerCase() !== 'cancelar') return;
-            let dialogo = boton.parentElement;
-            while (dialogo && dialogo !== document.body) {
-                if (dialogo.matches(selectorDialogo) && dialogo.querySelector(selectoresCierre)) {
-                    boton.remove();
-                    return;
-                }
-                dialogo = dialogo.parentElement;
-            }
-        });
     }
 
     function iniciar() {

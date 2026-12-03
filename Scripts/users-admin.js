@@ -3,7 +3,43 @@
  */
 
 var ultimoUsuarioDetalles = null;
+
+// QA-18: escape para interpolar datos de usuario en innerHTML.
+function escHUsuario(str) {
+    var d = document.createElement('div');
+    d.textContent = String(str == null ? '' : str);
+    return d.innerHTML;
+}
+
 var formDesactivacionActual = null;
+
+/* RONDA 84: al abrir el modal, las contrasenas vuelven a ocultas y el ojo
+   a su icono inicial (abierto, gris). Antes, si el usuario habia mostrado
+   la contrasena y cerraba el modal, al reabrirlo el campo seguia en texto
+   y el ojo en "cerrado", y parecia que el ojo estaba mal. form.reset()
+   no resetea ni el type ni el icono, asi que se hace a mano. */
+window.resetUserPassToggles = function() {
+    var eyeOpen = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+    ['formPassword', 'formConfirmPassword'].forEach(function(id) {
+        var input = document.getElementById(id);
+        if (!input) return;
+        input.type = 'password';
+        var wrap = input.closest ? input.closest('.user-pass-wrap') : null;
+        var btn = wrap ? wrap.querySelector('.user-pass-toggle') : null;
+        if (btn) {
+            btn.style.color = '#94a3b8';
+            btn.innerHTML = eyeOpen;
+        }
+        input.classList.remove('confirm-ok', 'confirm-bad');
+    });
+    var fb = document.getElementById('userConfirmFeedback');
+    if (fb) fb.style.display = 'none';
+    var icon = document.getElementById('userConfirmIcon');
+    if (icon) {
+        icon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>';
+        icon.style.color = '#94a3b8';
+    }
+};
 
 // Abrir modal para crear Administrador o Cajero POS
 window.abrirModalUsuario = function(tipo = 'admin') {
@@ -24,6 +60,7 @@ window.abrirModalUsuario = function(tipo = 'admin') {
     if (btnBack) btnBack.style.display = 'none';
     modal.classList.add('active');
     form.reset();
+    if (typeof window.resetUserPassToggles === 'function') window.resetUserPassToggles();
 
     const idInput = document.getElementById('formIdUsuario');
     if (idInput) idInput.value = '';
@@ -97,6 +134,8 @@ window.abrirModalUsuario = function(tipo = 'admin') {
     }
 
     if (estadoGroup) estadoGroup.style.display = 'none';
+    const cambiarPassGroup = document.getElementById('cambiarPassGroup');
+    if (cambiarPassGroup) cambiarPassGroup.style.display = 'none';
     if (passwordSection) passwordSection.style.display = 'block';
     if (formPassword) formPassword.required = true;
     if (formConfirm) formConfirm.required = true;
@@ -135,6 +174,7 @@ window.editarUsuario = function(usuario) {
     if (btnBack) btnBack.style.display = 'none';
     modal.classList.add('active');
     form.reset();
+    if (typeof window.resetUserPassToggles === 'function') window.resetUserPassToggles();
 
     if (modalTitle) modalTitle.textContent = 'Editar Usuario';
     if (btnSubmit) btnSubmit.textContent = 'Actualizar Usuario';
@@ -165,11 +205,38 @@ window.editarUsuario = function(usuario) {
     if (estadoGroup) estadoGroup.style.display = 'block';
     if (formActivo) formActivo.value = usuario.activo;
 
+    // RONDA 74: al editar, la contraseña no se muestra (esta cifrada y
+    // no se puede ver) y no se cambia salvo que el admin marque la casilla
+    // "Cambiar contraseña". La casilla muestra los campos con la misma
+    // validacion que al crear; sin marcarla, la contraseña no cambia.
+    const cambiarPassGroup = document.getElementById('cambiarPassGroup');
+    const chkCambiarPass = document.getElementById('chkCambiarPass');
+    if (cambiarPassGroup) cambiarPassGroup.style.display = 'block';
+    if (chkCambiarPass) chkCambiarPass.checked = false;
     if (passwordSection) passwordSection.style.display = 'none';
     if (formPassword) formPassword.required = false;
     if (formConfirm) formConfirm.required = false;
 
     document.body.style.overflow = 'hidden';
+};
+
+// RONDA 74: muestra u oculta los campos de contraseña al editar, segun
+// la casilla "Cambiar contraseña". Al mostrarlos, la contraseña es
+// obligatoria y se valida igual que al crear.
+window.toggleCambiarPassUsuario = function(mostrar) {
+    const passwordSection = document.getElementById('passwordSection');
+    const formPassword = document.getElementById('formPassword');
+    const formConfirm = document.getElementById('formConfirmPassword');
+    if (passwordSection) passwordSection.style.display = mostrar ? 'block' : 'none';
+    if (formPassword) {
+        formPassword.required = !!mostrar;
+        if (!mostrar) formPassword.value = '';
+    }
+    if (formConfirm) {
+        formConfirm.required = !!mostrar;
+        if (!mostrar) formConfirm.value = '';
+    }
+    if (mostrar && formPassword) formPassword.focus();
 };
 
 // Abrir edición desde la ficha de detalles
@@ -208,21 +275,10 @@ window.cerrarModalDesactivacion = function() {
     }
 };
 
-window.ejecutarDesactivacion = function() {
-    if (formDesactivacionActual) {
-        formDesactivacionActual.dataset.confirmed = 'true';
-        if (typeof formDesactivacionActual.requestSubmit === 'function') {
-            formDesactivacionActual.requestSubmit();
-        } else {
-            formDesactivacionActual.submit();
-        }
-    }
-};
-
 // Ficha de detalles de usuario
 window.verDetallesUsuario = function(u, currentUserId) {
     ultimoUsuarioDetalles = { u: u, currentUserId: currentUserId };
-    const avatarChar = u.nombre ? u.nombre.charAt(0).toUpperCase() : 'U';
+    const avatarChar = u.nombre ? escHUsuario(u.nombre.charAt(0).toUpperCase()) : 'U';
 
     let rolText = 'Cliente';
     let rolClass = 'status-tag-user';
@@ -241,14 +297,13 @@ window.verDetallesUsuario = function(u, currentUserId) {
     const estadoText = (parseInt(u.activo) === 1) ? 'Activo' : 'Desactivado';
     const estadoClass = (parseInt(u.activo) === 1) ? 'status-tag-success' : 'status-tag-error';
     const isSelf = (parseInt(currentUserId) === parseInt(u.id_usuario));
-    const uJson = JSON.stringify(u).replace(/'/g, "&apos;");
 
     let html = `
         <div class="user-detail-card-header">
             <div class="user-detail-avatar">${avatarChar}</div>
             <div class="user-detail-info">
-                <h4>${u.nombre} ${u.apellido || ''}</h4>
-                <span class="user-detail-id">ID de usuario: #${u.id_usuario}</span>
+                <h4>${escHUsuario(u.nombre)} ${escHUsuario(u.apellido || '')}</h4>
+                <span class="user-detail-id">ID de usuario: #${parseInt(u.id_usuario, 10) || 0}</span>
             </div>
         </div>
         
@@ -260,15 +315,15 @@ window.verDetallesUsuario = function(u, currentUserId) {
         <div class="user-detail-group">
             <div class="user-detail-row">
                 <span class="detail-label">✉️ Correo:</span>
-                <span class="detail-value">${u.correo}</span>
+                <span class="detail-value">${escHUsuario(u.correo)}</span>
             </div>
             <div class="user-detail-row">
                 <span class="detail-label">📞 Teléfono:</span>
-                <span class="detail-value">${u.telefono || 'Sin registrar'}</span>
+                <span class="detail-value">${escHUsuario(u.telefono || 'Sin registrar')}</span>
             </div>
             <div class="user-detail-row">
                 <span class="detail-label">🗓️ Registro:</span>
-                <span class="detail-value">${u.fecha_registro ? u.fecha_registro : '-'}</span>
+                <span class="detail-value">${escHUsuario(u.fecha_registro ? u.fecha_registro : '-')}</span>
             </div>
         </div>
     `;
@@ -276,21 +331,21 @@ window.verDetallesUsuario = function(u, currentUserId) {
     if (!isSelf) {
         html += `<div class="user-detail-actions">`;
         html += `
-            <button type="button" class="btn btn-edit-modal btn-full" onclick='abrirEditarDesdeDetalles(${uJson});'>
+            <button type="button" class="btn btn-edit-modal btn-full" data-du-accion="editar">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                 Editar Usuario
             </button>
         `;
         if (parseInt(u.activo) === 1) {
             html += `
-                <button type="button" class="btn btn-danger-modal btn-full" onclick='cerrarModalDetalles(); abrirModalDesactivacion("formDesactivar_${u.id_usuario}");'>
+                <button type="button" class="btn btn-danger-modal btn-full" data-du-accion="desactivar" data-du-form="formDesactivar_${parseInt(u.id_usuario, 10) || 0}">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
                     Desactivar Cuenta
                 </button>
             `;
         } else {
             html += `
-                <button type="button" class="btn btn-success-modal btn-full" onclick='cerrarModalDetalles(); document.getElementById("formReactivar_${u.id_usuario}").submit();'>
+                <button type="button" class="btn btn-success-modal btn-full" data-du-accion="reactivar" data-du-form="formReactivar_${parseInt(u.id_usuario, 10) || 0}">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                     Reactivar Cuenta
                 </button>
@@ -314,6 +369,23 @@ window.cerrarModalDetalles = function() {
         document.body.style.overflow = '';
     }
 };
+
+// QA-18: acciones del modal de detalles por data-* (sin onclick con JSON).
+document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('[data-du-accion]') : null;
+    if (!btn) return;
+    const accion = btn.getAttribute('data-du-accion');
+    if (accion === 'editar') {
+        if (ultimoUsuarioDetalles) window.abrirEditarDesdeDetalles(ultimoUsuarioDetalles.u);
+    } else if (accion === 'desactivar') {
+        window.cerrarModalDetalles();
+        window.abrirModalDesactivacion(btn.getAttribute('data-du-form'));
+    } else if (accion === 'reactivar') {
+        window.cerrarModalDetalles();
+        const form = document.getElementById(btn.getAttribute('data-du-form') || '');
+        if (form) form.submit();
+    }
+});
 
 // Filtrado de usuarios en tiempo real
 function filtrarUsuarios() {
@@ -342,6 +414,31 @@ document.addEventListener('input', function(e) {
     }
 });
 
+// QA-18: acciones de fila por data-* (sin onclick con JSON embebido).
+// El botón Editar lleva solo los 7 campos seguros en data-usuario.
+document.addEventListener('click', function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('[data-accion-usuario]') : null;
+    if (!btn) return;
+    const accion = btn.getAttribute('data-accion-usuario');
+    const id = parseInt(btn.getAttribute('data-id-usuario'), 10) || 0;
+    if (accion === 'editar') {
+        try {
+            const u = JSON.parse(btn.getAttribute('data-usuario') || 'null');
+            if (u && typeof window.editarUsuario === 'function') window.editarUsuario(u);
+        } catch (err) {
+            console.error('Datos de usuario inválidos:', err);
+        }
+    } else if (accion === 'toggle') {
+        if (typeof window.confirmarToggleUsuario === 'function') {
+            window.confirmarToggleUsuario(id, parseInt(btn.getAttribute('data-nuevo-estado'), 10) || 0, btn.getAttribute('data-nombre') || '');
+        }
+    } else if (accion === 'eliminar') {
+        if (typeof window.confirmarEliminarUsuario === 'function') {
+            window.confirmarEliminarUsuario(id, btn.getAttribute('data-nombre') || '');
+        }
+    }
+});
+
 // Cerrar modales al hacer clic fuera del contenido
 document.addEventListener('click', function(e) {
     if (e.target && e.target.classList.contains('modal-overlay')) {
@@ -357,6 +454,38 @@ document.addEventListener('submit', function(e) {
     if (e.target && e.target.id === 'formUsuario') {
         e.preventDefault();
         const form = e.target;
+        // RONDA 71: al crear un usuario la contraseña debe cumplir los 4
+        // requisitos y coincidir con la confirmacion. Si no, no se envia
+        // y se muestra que falta (la lista se abre para que se vea).
+        const passwordSection = document.getElementById('passwordSection');
+        if (passwordSection && passwordSection.style.display !== 'none') {
+            const passInput = document.getElementById('formPassword');
+            const confInput = document.getElementById('formConfirmPassword');
+            if (passInput && passInput.required) {
+                if (typeof window.passwordUsuarioValida === 'function' && !window.passwordUsuarioValida()) {
+                    if (typeof window.validarPasswordUsuario === 'function') window.validarPasswordUsuario(passInput.value);
+                    var card = document.getElementById('userPassChecklist');
+                    if (card) card.style.display = 'block';
+                    passInput.focus();
+                    // RONDA 82 (auditoria): era el unico alert() nativo del proyecto.
+                    // Ahora usa el toast de la app (mostrarAvisoToast, que a su vez
+                    // cae a SPA.toast o a su propio toast DOM; nunca un dialogo
+                    // nativo del navegador). La lista de requisitos ya se abre y
+                    // el campo queda enfocado, asi que el aviso no se pierde.
+                    if (typeof window.mostrarAvisoToast === 'function') {
+                        window.mostrarAvisoToast('error', 'Contraseña débil', 'La contraseña debe tener mínimo 8 caracteres, 1 mayúscula, 1 número y 1 carácter especial.');
+                    } else if (typeof SPA !== 'undefined' && typeof SPA.toast === 'function') {
+                        SPA.toast('error', 'Contraseña débil', 'La contraseña debe tener mínimo 8 caracteres, 1 mayúscula, 1 número y 1 carácter especial.');
+                    }
+                    return;
+                }
+                if (confInput && passInput.value !== confInput.value) {
+                    if (typeof window.validarConfirmUsuario === 'function') window.validarConfirmUsuario();
+                    confInput.focus();
+                    return;
+                }
+            }
+        }
         const url = form.getAttribute('action') || 'index.php?action=crear_administrador';
         const formData = new FormData(form);
         const btnSubmit = document.getElementById('btnSubmitUsuario');
@@ -386,8 +515,8 @@ document.addEventListener('submit', function(e) {
                 const msg = response.message || 'Ocurrió un error.';
                 if (typeof SPA !== 'undefined' && typeof SPA.toast === 'function') {
                     SPA.toast('error', 'Error', msg);
-                } else {
-                    alert(msg);
+                } else if (typeof window.mostrarAvisoToast === 'function') {
+                    window.mostrarAvisoToast('error', 'Error', msg);
                 }
             }
         })
@@ -438,8 +567,8 @@ document.addEventListener('submit', function(e) {
                 const msg = response.message || 'No se pudo cambiar el estado.';
                 if (typeof SPA !== 'undefined' && typeof SPA.toast === 'function') {
                     SPA.toast('error', 'Error', msg);
-                } else {
-                    alert(msg);
+                } else if (typeof window.mostrarAvisoToast === 'function') {
+                    window.mostrarAvisoToast('error', 'Error', msg);
                 }
                 if (formDesactivacionActual) cerrarModalDesactivacion();
             }
@@ -449,3 +578,118 @@ document.addEventListener('submit', function(e) {
         });
     }
 });
+
+/* RONDA 69: el ojo muestra u oculta la contraseña que se escribe en el
+   modal Crear Usuario. Recibe el id del campo y el boton que se pulso. */
+/* RONDA 72: el ojo es igual al del registro desde el login: cuando la
+   contraseña se muestra, el icono cambia a ojo cerrado (tachado) y se
+   pone verde; cuando se oculta, vuelve al ojo abierto gris. Antes solo
+   cambiaba el color y el icono no cambiaba. */
+window.toggleUserPass = function(inputId, btn) {
+    var input = document.getElementById(inputId);
+    if (!input || !btn) return;
+    var eyeOpen = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+    var eyeClosed = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+    if (input.type === 'password') {
+        input.type = 'text';
+        btn.style.color = '#15803d';
+        btn.innerHTML = eyeClosed;
+    } else {
+        input.type = 'password';
+        btn.style.color = '#94a3b8';
+        btn.innerHTML = eyeOpen;
+    }
+};
+
+/* RONDA 71: validacion de la contraseña en el modal Crear Usuario. Igual
+   que el registro desde el login: minimo 8 caracteres, al menos 1
+   mayuscula, al menos 1 numero y al menos 1 caracter especial. Cada
+   requisito se marca en verde en la lista mientras se escribe, y el
+   recuadro se oculta cuando ya estan todos. */
+window.validarPasswordUsuario = function(val) {
+    var card = document.getElementById('userPassChecklist');
+    var passInput = document.getElementById('formPassword');
+    var hasMin = val.length >= 8;
+    var hasUpper = /[A-Z]/.test(val);
+    var hasNum = /[0-9]/.test(val);
+    var hasSpecial = /[^A-Za-z0-9]/.test(val);
+    var updateItem = function(id, valid) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        if (valid) { el.classList.add('valid'); } else { el.classList.remove('valid'); }
+    };
+    updateItem('userChkMinChar', hasMin);
+    updateItem('userChkUpper', hasUpper);
+    updateItem('userChkNum', hasNum);
+    updateItem('userChkSpecial', hasSpecial);
+    var todoCompleto = hasMin && hasUpper && hasNum && hasSpecial;
+    if (card) {
+        if (todoCompleto) { card.style.display = 'none'; }
+        else if (document.activeElement === passInput) { card.style.display = 'block'; }
+    }
+    validarConfirmUsuario();
+    return todoCompleto;
+};
+
+window.mostrarRequisitosPassUsuario = function() {
+    var card = document.getElementById('userPassChecklist');
+    var input = document.getElementById('formPassword');
+    var val = input ? input.value : '';
+    var todoCompleto = val.length >= 8 && /[A-Z]/.test(val) && /[0-9]/.test(val) && /[^A-Za-z0-9]/.test(val);
+    if (card && !todoCompleto) { card.style.display = 'block'; }
+};
+
+window.ocultarRequisitosPassUsuario = function() {
+    setTimeout(function() {
+        var card = document.getElementById('userPassChecklist');
+        if (card) { card.style.display = 'none'; }
+    }, 150);
+};
+
+/* RONDA 71: comprueba que la confirmacion sea igual a la contraseña y
+   muestra el aviso debajo del campo. Devuelve true si coinciden. */
+/* RONDA 83: el borde del campo confirmar ahora tambien dice si coincide
+   con la contrasena (verde si coincide, rojo si no). Antes solo habia el
+   texto debajo y no se veia de un vistazo. La validacion ya existia y
+   sigue igual: se comprueba al escribir en ambos campos y al guardar. */
+/* RONDA 85: el icono de estado de Confirmar (gris si esta vacio, verde
+   con check si coincide, rojo con X si no), igual que el del registro.
+   Antes Confirmar tenia el candado fijo y solo el borde cambiaba. */
+window.validarConfirmUsuario = function() {
+    var pass = document.getElementById('formPassword');
+    var conf = document.getElementById('formConfirmPassword');
+    var fb = document.getElementById('userConfirmFeedback');
+    var icon = document.getElementById('userConfirmIcon');
+    var checkSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>';
+    var xSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>';
+    if (!pass || !conf || !fb) return true;
+    if (!conf.value) {
+        fb.style.display = 'none';
+        conf.classList.remove('confirm-ok', 'confirm-bad');
+        if (icon) { icon.innerHTML = checkSvg; icon.style.color = '#94a3b8'; }
+        return false;
+    }
+    fb.style.display = 'block';
+    if (pass.value === conf.value) {
+        fb.textContent = 'Las contraseñas coinciden.';
+        fb.className = 'user-confirm-msg ok';
+        conf.classList.add('confirm-ok');
+        conf.classList.remove('confirm-bad');
+        if (icon) { icon.innerHTML = checkSvg; icon.style.color = '#15803d'; }
+        return true;
+    }
+    fb.textContent = 'Las contraseñas no coinciden.';
+    fb.className = 'user-confirm-msg error';
+    conf.classList.add('confirm-bad');
+    conf.classList.remove('confirm-ok');
+    if (icon) { icon.innerHTML = xSvg; icon.style.color = '#dc2626'; }
+    return false;
+};
+
+/* RONDA 71: dice si la contraseña cumple los 4 requisitos. Se usa al
+   guardar para no enviar una contraseña debil. */
+window.passwordUsuarioValida = function() {
+    var input = document.getElementById('formPassword');
+    var val = input ? input.value : '';
+    return val.length >= 8 && /[A-Z]/.test(val) && /[0-9]/.test(val) && /[^A-Za-z0-9]/.test(val);
+};

@@ -42,6 +42,10 @@
     transform: scale(1) translateY(0);
 }
 
+/* Ronda 7 (QA-79): Hace: el glifo × de esta X lo define la regla única
+   compartida de Styles/global.css (font-family: Arial, font-weight: 400,
+   para que se vea igual que en el <a> de Recuperar/PIN/Nueva); esta regla
+   conserva la geometría con los mismos valores. Ver global.css. */
 .auth-modal-close-btn,
 .auth-container-redesign .btn-close-universal,
 .auth-container-redesign .btn-close-cart {
@@ -59,10 +63,10 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    border: 2px solid transparent;
+    border: 2px solid #15803d;
     border-radius: 50%;
-    background: #f1f5f9;
-    color: #64748b;
+    background: #f0fdf4;
+    color: #15803d;
     font-size: clamp(1.4rem, 4vw, 1.8rem);
     line-height: 1;
     cursor: pointer;
@@ -75,13 +79,18 @@
         transform 0.2s ease;
 }
 
+/* Ronda 8 (QA-80): Hace: el botón (círculo) ya NO gira en hover:
+   transform none. Solo gira el glifo × (span .x-glyph), con la regla
+   compartida de Styles/global.css (Ronda 8, QA-80). Esta regla por hoja
+   se conserva por si global.css no carga, pero la compartida (0,3,2)
+   manda sobre ella (esta: 0,3,0). El círculo queda quieto. */
 .auth-modal-close-btn:hover,
 .auth-container-redesign .btn-close-universal:hover,
 .auth-container-redesign .btn-close-cart:hover {
     background: #f0fdf4;
     color: #15803d;
     border-color: #15803d;
-    transform: rotate(90deg);
+    transform: none;
 }
 
 .auth-modal-close-btn:active,
@@ -92,7 +101,7 @@
     border-color: #15803d;
 }
 
-/* Columna Izquierda: Identidad de Marca "La Caserita" (Panel Verde Petróleo / Teal) */
+/* Columna Izquierda: Identidad de Marca "La Caserita" (Panel Verde Sólido #15803d) */
 .auth-visual {
     background: #15803D;
     display: flex;
@@ -102,17 +111,6 @@
     position: relative;
     overflow: hidden;
     color: #ffffff;
-}
-
-.auth-visual::before {
-    content: '';
-    position: absolute;
-    top: -50%;
-    left: -50%;
-    width: 200%;
-    height: 200%;
-    background: radial-gradient(circle at center, rgba(255, 255, 255, 0.08) 0%, transparent 60%);
-    pointer-events: none;
 }
 
 .auth-brand-side-content {
@@ -381,6 +379,15 @@ html body .auth-input:-webkit-autofill:active {
 .auth-confirm-msg.mismatch {
     color: #dc2626;
 }
+/* RONDA 83: el borde del campo confirmar dice si coincide con la
+   contrasena: verde si coincide, rojo si no. */
+.auth-input.confirm-ok {
+    border-color: #15803d;
+}
+.auth-input.confirm-bad {
+    border-color: #dc2626;
+}
+
 
 /* Casilla de Términos y Condiciones */
 .auth-terms-box {
@@ -545,10 +552,17 @@ html body .auth-input:-webkit-autofill:active {
 }
 
 /* Responsive */
+/* RONDA 5 Ampliación (Trabajo B, móvil): el panel verde ya se oculta con
+   .auth-visual { display: none; } y el grid pasa a 1 columna, sin huecos.
+   Se añade min-height: 0: el min-height: 520px de escritorio seguía vigente
+   en móvil y en pantallas bajas (p. ej. móvil apaisado, alto < ~565px) la
+   caja superaba la ventana y la X quedaba fuera de la vista; con max-height:
+   92vh + overflow-y: auto el contenido ya desplaza dentro del modal. */
 @media (max-width: 768px) {
     .auth-container-redesign {
         grid-template-columns: 1fr;
         max-width: 440px;
+        min-height: 0;
         max-height: 92vh;
         overflow-y: auto;
     }

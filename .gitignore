@@ -14,6 +14,17 @@
 *.sql
 !database/schema.sql
 !database/migracion_*.sql
+!database/lacaserita_db_CORREGIDA.sql
+!database/MIGRACION_CORREGIDA.sql
+!database/CERRAR_SESION_CAJA_10.sql
+!database/diagnostico_integridad.sql
+
+# Subidas de usuarios y comprobantes (QA-33): contienen datos de pago
+# (vouchers con codigo de operacion, QR de Yape). No se versionan; el QR de
+# Yape (uploads/qr/qr_yape.svg) se despliega a mano en el servidor.
+# Solo se conserva el marcador de estructura.
+/uploads/*
+!/uploads/.gitkeep
 
 # Temporales y correos de prueba
 /scratch/*
@@ -30,3 +41,6 @@
 Thumbs.db
 .vscode/
 .idea/
+
+# Cache del servidor (QA-202): archivos generados en cada carga, no se versionan.
+/cache/

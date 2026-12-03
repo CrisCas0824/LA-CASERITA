@@ -16,7 +16,7 @@ $pedidosNotif = $pedidosUsuario ?? [];
             <p class="notif-header-subtitle" style="margin: 4px 0 0 0; font-size: 0.85rem; color:#64748b;">Estado de tus compras en tiempo real</p>
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
-            <button type="button" class="btn-close-universal btn-close-notif" id="closeNotifDropdown" onclick="cerrarNotificaciones(event)" aria-label="Cerrar notificaciones">&times;</button>
+            <button type="button" class="btn-close-universal btn-close-notif" id="closeNotifDropdown" onclick="cerrarNotificaciones(event)" aria-label="Cerrar notificaciones"><span class="x-glyph" aria-hidden="true">&times;</span></button>
         </div>
     </div>
 
@@ -110,7 +110,7 @@ $pedidosNotif = $pedidosUsuario ?? [];
     </div>
 
     <div class="notif-footer" style="padding: 16px 20px; border-top: 1px solid #f1f5f9; background: #ffffff;">
-        <a href="index.php?action=mi_cuenta" class="btn-notif-action" style="display: flex; align-items: center; justify-content: center; width: 100%; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #15803d 0%, #166534 100%); color: #ffffff; text-decoration: none; font-weight: 700; font-size: 0.95rem; box-shadow: 0 4px 12px rgba(21, 128, 61, 0.28); transition: all 0.2s;" onmouseover="this.style.boxShadow='0 6px 16px rgba(21, 128, 61, 0.38)'; this.style.transform='translateY(-1px)';" onmouseout="this.style.boxShadow='0 4px 12px rgba(21, 128, 61, 0.28)'; this.style.transform='translateY(0)';">
+        <a href="index.php?action=mi_cuenta" class="btn-notif-action" style="display: flex; align-items: center; justify-content: center; width: 100%; height: 44px; border-radius: 12px; background: #15803d; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 0.95rem; box-shadow: 0 4px 12px rgba(21, 128, 61, 0.28); transition: all 0.2s;" onmouseover="this.style.boxShadow='0 6px 16px rgba(21, 128, 61, 0.38)'; this.style.transform='translateY(-1px)';" onmouseout="this.style.boxShadow='0 4px 12px rgba(21, 128, 61, 0.28)'; this.style.transform='translateY(0)';">
             Ver mis pedidos
         </a>
     </div>

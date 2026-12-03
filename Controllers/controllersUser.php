@@ -4,10 +4,10 @@ include_once 'Models/categoryModel.php';
 include_once 'Models/momentConModel.php';
 include_once 'Models/grupoMomentModel.php';
 include_once 'Models/productModel.php';
+require_once 'Core/Csrf.php';
 
-function validarTelefono($telefono){
-    return preg_match('/^[0-9]{1,9}$/', $telefono);
-}
+// RONDA 82 (auditoria): validarTelefono() eliminado: nadie lo llamaba
+// (la validacion de telefono vive en cada formulario que la necesita).
 
 class UserController{
     private $model;
@@ -19,51 +19,6 @@ class UserController{
         $this->model = new UserModel();
     }
 
-    public function generarCsrfToken(){
-        if(!isset($_SESSION['csrf_token'])){
-            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-        }
-        return $_SESSION['csrf_token'];
-    }
-
-    public function listarUsers(){
-        $users = $this->model->getUser();
-    }
-
-    public function createUser(): void{
-        if($_SERVER['REQUEST_METHOD'] == 'POST'){
-            $tokenPost = (string)($_POST['csrf_token'] ?? '');
-            if (empty($_SESSION['csrf_token']) || empty($tokenPost) || !hash_equals($_SESSION['csrf_token'], $tokenPost)) {
-                http_response_code(403);
-                die("Token CSRF invalido");
-            }
-
-            $nombre = filter_input(INPUT_POST, 'nombre', FILTER_SANITIZE_SPECIAL_CHARS);
-            $apellido = filter_input(INPUT_POST, 'apellido', FILTER_SANITIZE_SPECIAL_CHARS);
-            $correo = filter_input(INPUT_POST, 'correo', FILTER_SANITIZE_EMAIL);
-            $password = filter_input(INPUT_POST, 'password', FILTER_SANITIZE_SPECIAL_CHARS);
-            $telefono = filter_input(INPUT_POST, 'telefono', FILTER_SANITIZE_NUMBER_INT);
-            $rol = filter_input(INPUT_POST, 'rol', FILTER_SANITIZE_STRING);
-            $fecha_registro = filter_input(INPUT_POST, 'fecha_registro', FILTER_DEFAULT);
-
-            if(empty($telefono) || !validarTelefono($telefono)){
-                $_SESSION['flash_message'] = 'Teléfono. Solo se permiten números';
-                header('Location: index.php');
-                exit();
-            }
-
-            if($nombre && $apellido && $correo && $password && $telefono && $rol && $fecha_registro){
-                $this->model->createUser($nombre, $apellido, $correo, $password, $telefono, $rol, $fecha_registro);
-                echo "USUARIO REGISTRADO";
-                exit();
-            }else{
-                echo "ERROR AL REGISTRAR USUARIO";
-            }
-        }else{
-            $csrf_token = $this->generarCsrfToken();
-            include "Views/Login/registro.php";
-        }
-    }
 
     public function login(): void{
         $esAjax = (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') ||
@@ -130,6 +85,22 @@ class UserController{
                         $intentos = 0;
                     }
 
+                    // QA-06: cuenta solo-Google (password NULL): el login por
+                    // contrasena esta bloqueado. Ademas, password_verify() con
+                    // hash NULL lanzaria TypeError en PHP 8.
+                    if (empty($usuario['password'])) {
+                        $errorMsg = "Esta cuenta inicia sesión con Google. Usa el botón 'Continuar con Google'.";
+                        if ($esAjax) {
+                            header('Content-Type: application/json; charset=utf-8');
+                            echo json_encode(['ok' => false, 'success' => false, 'mensaje' => $errorMsg]);
+                            exit();
+                        }
+                        $_SESSION['auth_error'] = $errorMsg;
+                        $_SESSION['form_data'] = $_POST;
+                        header('Location: index.php?action=home_usuario&open_auth=1');
+                        exit();
+                    }
+
                     if(password_verify($password, $usuario['password'])){
                         if(isset($usuario['activo']) && $usuario['activo'] == 0){
                             $errorMsg = "Tu cuenta ha sido desactivada. Por favor, contacta a un administrador.";
@@ -167,6 +138,7 @@ class UserController{
                         }
 
                         session_regenerate_id(true);
+                        Csrf::rotate();
 
                         $rol = strtolower(trim($usuario['rol'] ?? 'cliente'));
                         $redirect = 'index.php?action=home_usuario';
@@ -186,7 +158,8 @@ class UserController{
                                 'success' => true,
                                 'redirect' => $redirect,
                                 'rol' => $usuario['rol'],
-                                'nombre' => $usuario['nombre']
+                                'nombre' => $usuario['nombre'],
+                                'nuevo_csrf_token' => $_SESSION['csrf_token']
                             ]);
                             exit();
                         }
@@ -388,7 +361,9 @@ class UserController{
                     exit();
                 }
 
-                $esPrimerUsuario = ($this->model->contarUsuarios() === 0);
+                // QA-05: registrarUsuario() siempre crea 'cliente' (ver
+                // Models/userModel.php). El admin inicial se crea por
+                // seed/CLI, nunca desde el registro publico.
                 $this->model->registrarUsuario($nombre, $correo, $password);
 
                 // Auto-login tras el registro exitoso
@@ -415,6 +390,7 @@ class UserController{
                     }
 
                     session_regenerate_id(true);
+                    Csrf::rotate();
                 }
 
                 $redirect = 'index.php?action=home_usuario';
@@ -426,7 +402,8 @@ class UserController{
                         'success' => true,
                         'redirect' => $redirect,
                         'rol' => $nuevoUsuario['rol'] ?? 'cliente',
-                        'mensaje' => $esPrimerUsuario ? '¡Cuenta de Administrador Principal creada!' : '¡Cuenta creada con éxito!'
+                        'mensaje' => '¡Cuenta creada con éxito!',
+                        'nuevo_csrf_token' => $_SESSION['csrf_token']
                     ]);
                     exit();
                 }
@@ -477,6 +454,19 @@ class UserController{
             exit();
         }
 
+        // QA-06: validar el id_token de Google: audiencia (tiene que ser
+        // nuestro client id), emisor y expiracion. Sin esto, un token de
+        // otra aplicacion seria aceptado como valido.
+        $apis = require __DIR__ . '/../Config/apis.php';
+        $googleClientId = (string)($apis['google']['client_id'] ?? '');
+        $audOk = $googleClientId !== '' && hash_equals($googleClientId, (string)($datosGoogle['aud'] ?? ''));
+        $issOk = in_array($datosGoogle['iss'] ?? '', ['accounts.google.com', 'https://accounts.google.com'], true);
+        $expOk = isset($datosGoogle['exp']) && (int)$datosGoogle['exp'] > time();
+        if (!$audOk || !$issOk || !$expOk || empty($datosGoogle['email']) || empty($datosGoogle['sub'])) {
+            echo json_encode(['ok' => false, 'mensaje' => 'La cuenta de Google no pudo ser verificada.']);
+            exit();
+        }
+
         $email = $datosGoogle['email'];
         $googleId = $datosGoogle['sub'];
         $nombre = $datosGoogle['given_name'] ?? $datosGoogle['name'] ?? 'Usuario';
@@ -486,6 +476,25 @@ class UserController{
         $usuario = $this->model->buscarPorGoogleId($googleId);
         if (!$usuario) {
             $usuario = $this->model->getUserByEmail($email);
+            if ($usuario) {
+                // QA-06: vincular por correo solo si no hay otro google_id
+                // distinto. Si la cuenta local tiene contrasena, no se
+                // auto-vincula: el usuario debe entrar con su contrasena
+                // para vincular Google (no hay endpoint de vinculacion
+                // desde el perfil en este alcance).
+                if (!empty($usuario['google_id']) && (string)$usuario['google_id'] !== (string)$googleId) {
+                    echo json_encode(['ok' => false, 'mensaje' => 'Este correo ya está vinculado a otra cuenta de Google.']);
+                    exit();
+                }
+                if (!empty($usuario['password'])) {
+                    echo json_encode(['ok' => false, 'mensaje' => 'Ya existe una cuenta con ese correo. Inicia sesión con tu contraseña para vincular Google.']);
+                    exit();
+                }
+                if (empty($usuario['google_id'])) {
+                    $this->model->vincularGoogleId((int)$usuario['id_usuario'], (string)$googleId);
+                    $usuario['google_id'] = $googleId;
+                }
+            }
         }
 
         if (!$usuario) {
@@ -518,6 +527,7 @@ class UserController{
         }
 
         session_regenerate_id(true);
+        Csrf::rotate();
 
         $redirectGoogle = 'index.php?action=home_usuario';
         $rolG = strtolower(trim($usuario['rol'] ?? 'cliente'));
@@ -533,16 +543,38 @@ class UserController{
             'ok' => true,
             'mensaje' => '¡Sesión iniciada con Google!',
             'rol' => $usuario['rol'],
-            'redirect' => $redirectGoogle
+            'redirect' => $redirectGoogle,
+            'nuevo_csrf_token' => $_SESSION['csrf_token']
         ]);
         exit();
     }
 
     public function recuperarPassword(): void{
         if($_SERVER['REQUEST_METHOD'] == 'POST'){
+            // QA-23: solo POST + CSRF.
+            Csrf::requirePostAndToken('recuperar');
+
+            // QA-23: rate-limit por sesion (best-effort; el rate-limit por
+            // correo/IP en BD requiere tabla, ver docs). Maximo 3
+            // solicitudes por hora; si se supera, mismo mensaje generico.
+            $ahora = time();
+            $solicitudes = array_values(array_filter((array)($_SESSION['recuperacion_solicitudes'] ?? []), static function ($t) use ($ahora) {
+                return $t > $ahora - 3600;
+            }));
+            $_SESSION['recuperacion_solicitudes'] = $solicitudes;
+            if (count($solicitudes) >= 3) {
+                $_SESSION['auth_success'] = 'Si el correo está registrado, recibirás un código PIN.';
+                header('Location: index.php?action=recuperar');
+                exit();
+            }
+            $_SESSION['recuperacion_solicitudes'][] = $ahora;
+
             $correo = filter_input(INPUT_POST, 'correo', FILTER_SANITIZE_EMAIL);
 
             if($correo){
+                // QA-23: mensaje generico identico exista o no el correo,
+                // para no revelar que correos estan registrados.
+                $mensajeGenerico = 'Si el correo está registrado, recibirás un código PIN.';
                 $usuario = $this->model->getUserByEmail($correo);
 
                 if($usuario){
@@ -553,7 +585,6 @@ class UserController{
                     $_SESSION['recuperacion_pin'] = $pin;
                     $_SESSION['pin_expira'] = time() + (15 * 60); // Válido por 15 minutos
                     $_SESSION['pin_intentos'] = 0;
-                    $_SESSION['pin_dev_helper'] = $pin;
                     unset($_SESSION['pin_verificado']);
 
                     // Enviar correo electrónico
@@ -571,12 +602,11 @@ class UserController{
                     require_once __DIR__ . '/../Models/MailHelper.php';
                     $enviado = MailHelper::sendEmail($correo, $asunto, $mensaje, false);
 
-                    $_SESSION['auth_success'] = "Hemos enviado un código PIN de 6 dígitos a su correo electrónico.";
+                    $_SESSION['auth_success'] = $mensajeGenerico;
                     header('Location: index.php?action=verificar_pin');
                     exit();
                 }else{
-                    $_SESSION['auth_error'] = "El correo electrónico no se encuentra registrado en el sistema.";
-                    $_SESSION['form_data'] = $_POST;
+                    $_SESSION['auth_success'] = $mensajeGenerico;
                     header('Location: index.php?action=recuperar');
                     exit();
                 }
@@ -588,8 +618,9 @@ class UserController{
             }
         }else{
             $error_message = $_SESSION['auth_error'] ?? null;
+            $success_message = $_SESSION['auth_success'] ?? null;
             $form_data = $_SESSION['form_data'] ?? [];
-            unset($_SESSION['auth_error'], $_SESSION['form_data']);
+            unset($_SESSION['auth_error'], $_SESSION['auth_success'], $_SESSION['form_data']);
             include 'Views/Login/recuperarPassword.php';
         }
     }
@@ -609,6 +640,7 @@ class UserController{
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            Csrf::requirePostAndToken('verificar_pin');
             $pinIngresado = trim((string)($_POST['pin'] ?? ''));
 
             // Verificar si expiró el tiempo (15 minutos)
@@ -624,7 +656,7 @@ class UserController{
 
             if ($intentos > 5) {
                 $_SESSION['auth_error'] = "Has superado el número de intentos permitidos. Por seguridad, solicita un nuevo código.";
-                unset($_SESSION['recuperacion_pin'], $_SESSION['pin_expira'], $_SESSION['pin_dev_helper']);
+                unset($_SESSION['recuperacion_pin'], $_SESSION['pin_expira']);
                 header('Location: index.php?action=recuperar');
                 exit();
             }
@@ -632,7 +664,7 @@ class UserController{
             if ($pinIngresado === (string)$pinGuardado) {
                 // PIN Correcto: Autorizar cambio de contraseña
                 $_SESSION['pin_verificado'] = true;
-                unset($_SESSION['recuperacion_pin'], $_SESSION['pin_dev_helper'], $_SESSION['pin_intentos']);
+                unset($_SESSION['recuperacion_pin'], $_SESSION['pin_intentos']);
                 header('Location: index.php?action=nueva_password');
                 exit();
             } else {
@@ -654,18 +686,35 @@ class UserController{
             session_start();
         }
 
+        // QA-01/QA-23: solo POST + CSRF (el enlace "Reenviar" de la vista
+        // hace fetch POST desde verificarPin.js, sin cambiar lo visible).
+        Csrf::requirePostAndToken('verificar_pin');
+
         $correo = $_SESSION['correo_recuperacion'] ?? '';
         if (empty($correo)) {
             header('Location: index.php?action=recuperar');
             exit();
         }
 
-        // Generar nuevo PIN
+        $ultimoReenvio = (int)($_SESSION['pin_ultimo_reenvio'] ?? 0);
+        if (time() - $ultimoReenvio < 60) {
+            $espera = 60 - (time() - $ultimoReenvio);
+            $_SESSION['auth_error'] = "Espera {$espera} segundos antes de solicitar otro código.";
+            header('Location: index.php?action=verificar_pin');
+            exit();
+        }
+        if ((int)($_SESSION['pin_intentos'] ?? 0) >= 5) {
+            $_SESSION['auth_error'] = "Has superado el número de intentos permitidos. Por seguridad, solicita un nuevo código.";
+            header('Location: index.php?action=recuperar');
+            exit();
+        }
+
+        // Generar nuevo PIN (los intentos se conservan: reenviar no
+        // desbloquea un PIN agotado).
         $pin = str_pad((string)random_int(100000, 999999), 6, '0', STR_PAD_LEFT);
         $_SESSION['recuperacion_pin'] = $pin;
         $_SESSION['pin_expira'] = time() + (15 * 60);
-        $_SESSION['pin_intentos'] = 0;
-        $_SESSION['pin_dev_helper'] = $pin;
+        $_SESSION['pin_ultimo_reenvio'] = time();
 
         $asunto = "=?UTF-8?B?" . base64_encode("Nuevo Código de verificación - Tienda La Caserita") . "?=";
         $mensaje = "Hola,\n\n"
@@ -699,12 +748,16 @@ class UserController{
         }
 
         if($_SERVER['REQUEST_METHOD'] == 'POST'){
+            Csrf::requirePostAndToken('nueva_password');
             $password = filter_input(INPUT_POST, 'password', FILTER_SANITIZE_SPECIAL_CHARS);
             $confirm_password = filter_input(INPUT_POST, 'confirm_password', FILTER_SANITIZE_SPECIAL_CHARS);
 
             if($password && $confirm_password){
-                if(strlen($password) < 6){
-                    $_SESSION['auth_error'] = "La nueva contraseña debe tener al menos 6 caracteres.";
+                // QA-23: misma politica que en registro (8+, mayuscula,
+                // numero y caracter especial); antes solo exigia 6.
+                $politicaError = $this->validarPoliticaPassword($password);
+                if ($politicaError !== null) {
+                    $_SESSION['auth_error'] = $politicaError;
                     header('Location: index.php?action=nueva_password');
                     exit();
                 }
@@ -721,7 +774,6 @@ class UserController{
                         $_SESSION['pin_expira'],
                         $_SESSION['pin_intentos'],
                         $_SESSION['pin_verificado'],
-                        $_SESSION['pin_dev_helper'],
                         $_SESSION['form_data']
                     );
                     $_SESSION['success_message'] = "¡Tu contraseña ha sido actualizada con éxito! Ya puedes iniciar sesión.";
@@ -764,14 +816,49 @@ class UserController{
         exit();
     }
 
+    /**
+     * QA-23: politica de contrasena compartida con registro(): 8+ caracteres,
+     * al menos una mayuscula, un numero y un caracter especial.
+     * Devuelve el mensaje de error o null si la contrasena es valida.
+     */
+    private function validarPoliticaPassword($password): ?string {
+        $password = (string)$password;
+        if (strlen($password) < 8) {
+            return "La contraseña debe tener al menos 8 caracteres.";
+        }
+        if (!preg_match('/[A-Z]/', $password)) {
+            return "La contraseña debe contener al menos 1 letra mayúscula.";
+        }
+        if (!preg_match('/[0-9]/', $password)) {
+            return "La contraseña debe contener al menos 1 número.";
+        }
+        if (!preg_match('/[^A-Za-z0-9]/', $password)) {
+            return "La contraseña debe contener al menos 1 carácter especial.";
+        }
+        return null;
+    }
+
     public function logout(): void{
         if(session_status() == PHP_SESSION_NONE){ session_start(); }
 
+        // QA-14: destruir la sesion de verdad: vaciarla, expirar la cookie,
+        // destruirla en el servidor (DatabaseSessionHandler::destroy borra
+        // la fila de sys_sessions) y rotar el token CSRF. Solo se conserva
+        // el carrito en una sesion nueva (comportamiento anterior).
         $carritos = $_SESSION['carritos'] ?? [];
 
         $_SESSION = [];
 
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
+        }
+        session_destroy();
+
+        session_start();
+        session_regenerate_id(true);
         $_SESSION['carritos'] = $carritos;
+        Csrf::rotate();
 
         header('Location: index.php?action=home_usuario');
         exit();

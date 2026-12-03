@@ -200,17 +200,45 @@
         border-color: #15803d;
         box-shadow: 0 0 0 3px rgba(21,128,61,0.12);
     }
+    /* RONDA 5 Ampliación X: X para limpiar, mismo diseño que la del login
+       (círculo claro #f0fdf4 con X verde #15803d, giro 90° en hover).
+       EXCEPCIÓN JUSTIFICADA DE TAMAÑO: 22px en vez de 36-44px, porque vive
+       dentro del input de búsqueda y un círculo de 36px desbordaría el input
+       y taparía el texto. Antes: × gris #94a3b8 sin borde ni fondo.
+       RONDA 9 (QA-82): X SIN círculo: fondo transparente, sin borde y sin
+       border-radius, también en hover (el giro 90° se queda). El × sigue
+       verde #15803d, misma caja de 22px y misma posición. */
     .kardex-clear-search {
         position: absolute;
         right: 12px;
-        background: none;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 22px;
+        height: 22px;
+        min-width: 22px;
+        min-height: 22px;
+        box-sizing: border-box;
+        background: transparent;
         border: none;
-        font-size: 1.2rem;
-        color: #94a3b8;
+        font-size: 14px;
+        color: #15803d;
         cursor: pointer;
         padding: 0;
-        line-height: 1;
+        /* Centrado válido también con display:block (kardex_admin.js:38 muestra
+           el botón con style.display = 'block'): 22px = alto de la caja, ya
+           sin borde que restar (antes 18px = 22px menos el borde 2px). */
+        line-height: 22px;
+        text-align: center;
         display: none;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+    .kardex-clear-search:hover {
+        background: transparent;
+        color: #15803d;
+        transform: translateY(-50%) rotate(90deg);
     }
     .kardex-order-group {
         display: flex;
@@ -926,17 +954,45 @@ html body .kardex-prod-input:focus {
     box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.12);
 }
 
+/* RONDA 5 Ampliación X: X para quitar el producto seleccionado, mismo diseño
+   que la del login (círculo claro #f0fdf4 con X verde #15803d, giro 90° en
+   hover). EXCEPCIÓN JUSTIFICADA DE TAMAÑO: 22px en vez de 36-44px, porque
+   vive dentro del input de producto y un círculo de 36px desbordaría el input.
+   Antes: × gris #94a3b8 sin borde ni fondo.
+   RONDA 9 (QA-82): X SIN círculo: fondo transparente, sin borde y sin
+   border-radius, también en hover (el giro 90° se queda). El × sigue
+   verde #15803d, misma caja de 22px y misma posición. */
 html body .kardex-prod-clear {
     position: absolute;
     right: 10px;
-    background: none;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    min-height: 22px;
+    box-sizing: border-box;
+    background: transparent;
     border: none;
-    color: #94a3b8;
-    font-size: 1.2rem;
-    line-height: 1;
+    color: #15803d;
+    font-size: 14px;
+    /* Centrado válido también con display:block (kardex_admin.js:351 muestra
+       el botón con style.display = 'block'): 22px = alto de la caja, ya sin
+       borde que restar (antes 18px = 22px menos el borde 2px). */
+    line-height: 22px;
+    text-align: center;
     cursor: pointer;
     display: none;
     padding: 0;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+html body .kardex-prod-clear:hover {
+    background: transparent;
+    color: #15803d;
+    transform: translateY(-50%) rotate(90deg);
 }
 
 html body .kardex-prod-result-item {
@@ -1085,4 +1141,11 @@ html body .kardex-table-toolbar .kardex-btn-clear-date {
 html body .kardex-table-toolbar .kardex-search-input {
     height: 42px;
     background: #ffffff;
+}
+
+/* Ronda 9 (QA-82): Hace: oculta la X nativa del navegador en este input type="search" porque ya existe el botón propio #btnClearSelectedProd (× verde, sin círculo); si no, saldrían dos X al escribir. */
+#buscarProductoAjuste::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
 }

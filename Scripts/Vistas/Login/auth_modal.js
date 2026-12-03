@@ -62,17 +62,26 @@ window.ocultarRequisitosPass = function() {
     }, 200);
 };
 
+/* RONDA 83: el icono y el borde del campo confirmar ahora dicen si coincide
+   con la contrasena (gris si esta vacio, verde si coincide, rojo con X si
+   no). Antes el icono era un check verde fijo y parecia valido aunque las
+   contrasenas no coincidieran. */
 window.validarConfirmModal = function() {
     const pass = document.getElementById('modal_reg_pass').value;
     const confirmInput = document.getElementById('modal_reg_confirm');
     const confirmVal = confirmInput ? confirmInput.value : '';
     const feedback = document.getElementById('modalConfirmFeedback');
+    const icon = document.getElementById('modalConfirmIcon');
+    const checkSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>';
+    const xSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>';
 
     if (!feedback) return;
 
     if (confirmVal.length === 0) {
         feedback.style.display = 'none';
         feedback.className = 'auth-confirm-msg';
+        if (icon) { icon.innerHTML = checkSvg; icon.style.color = '#94a3b8'; }
+        if (confirmInput) confirmInput.classList.remove('confirm-ok', 'confirm-bad');
         return;
     }
 
@@ -80,9 +89,13 @@ window.validarConfirmModal = function() {
     if (confirmVal === pass) {
         feedback.className = 'auth-confirm-msg match';
         feedback.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> <span>Las contraseñas coinciden</span>`;
+        if (icon) { icon.innerHTML = checkSvg; icon.style.color = '#15803d'; }
+        if (confirmInput) { confirmInput.classList.add('confirm-ok'); confirmInput.classList.remove('confirm-bad'); }
     } else {
         feedback.className = 'auth-confirm-msg mismatch';
         feedback.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg> <span>Las contraseñas no coinciden</span>`;
+        if (icon) { icon.innerHTML = xSvg; icon.style.color = '#dc2626'; }
+        if (confirmInput) { confirmInput.classList.add('confirm-bad'); confirmInput.classList.remove('confirm-ok'); }
     }
 };
 window.abrirModalAuth = function(modo = 'login') {
@@ -355,9 +368,19 @@ function ejecutarClickGoogle() {
     }
 }
 
+// QA-70 (Ronda 5): errores de Google con el toast del sitio (el mismo
+// que usa el carrito), nunca con el diálogo nativo del navegador.
+function avisarErrorGoogle(mensaje) {
+    if (typeof window.mostrarToast === 'function') {
+        window.mostrarToast(mensaje, 'error');
+        return;
+    }
+    console.error('[Google] ' + mensaje);
+}
+
 function handleModalGoogleCallback(response) {
     if (!response.credential) {
-        alert('No se pudo obtener la credencial de Google.');
+        avisarErrorGoogle('No se pudo obtener la credencial de Google.');
         return;
     }
 
@@ -374,10 +397,10 @@ function handleModalGoogleCallback(response) {
         if (data.ok) {
             window.location.href = data.redirect || 'index.php?action=home_usuario';
         } else {
-            alert(data.mensaje || 'Error al autenticar con Google');
+            avisarErrorGoogle(data.mensaje || 'Error al autenticar con Google');
         }
     })
-    .catch(() => alert('Error de conexión con el servidor al iniciar sesión con Google.'));
+    .catch(() => avisarErrorGoogle('Error de conexión con el servidor al iniciar sesión con Google.'));
 }
 
 // Abrir modal automáticamente si se pasa ?open_auth=1 o ?action=login

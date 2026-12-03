@@ -25,11 +25,15 @@
         .cash-modal-summary[hidden]{display:none}
         .cash-modal-summary dt{color:#64748b;font-size:.72rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase}
         .cash-modal-summary dd{margin:0;color:#0f172a;font-size:.84rem;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+        .cash-modal-summary dd input{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font:inherit;font-size:.84rem;font-weight:700}
+        .cash-modal-summary dd input:focus{outline:2px solid #15803d;outline-offset:1px;border-color:#15803d}
         .cash-modal-actions{display:flex;justify-content:center;gap:9px;margin-top:4px}
         .cash-modal-cancel,.cash-modal-confirm{min-height:42px;display:inline-flex;align-items:center;justify-content:center;padding:0 18px;border-radius:8px;font:inherit;font-size:.84rem;font-weight:800;cursor:pointer}
         .cash-modal-cancel{border:1px solid #cbd5e1;background:#fff;color:#475569}
         .cash-modal-cancel:hover{border-color:#94a3b8;background:#f8fafc;color:#334155}
         .cash-modal-confirm{border:1px solid #15803d;background:#15803d;color:#fff}
         .cash-modal-confirm:hover{background:#166534;border-color:#166534}
+        .cash-modal-confirm.is-danger{border-color:#dc2626;background:#dc2626}
+        .cash-modal-confirm.is-danger:hover{background:#b91c1c;border-color:#b91c1c}
         @media(max-width:560px){.cash-modal{padding:12px}.cash-modal-card{padding:24px 17px 17px;border-radius:14px}.cash-modal-actions{flex-direction:column-reverse}.cash-modal-cancel,.cash-modal-confirm{width:100%}}
 

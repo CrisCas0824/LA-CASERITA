@@ -356,11 +356,10 @@ class PosScannerModel {
                         FROM producto p 
                         LEFT JOIN inventario i ON p.id_producto = i.id_producto 
                         WHERE p.activo = 1 
-                          AND (p.nombre LIKE :like1 OR p.titulo LIKE :like2 OR p.descripcion LIKE :like3)
-                        ORDER BY p.nombre ASC 
+                          AND (p.titulo LIKE :like2 OR p.descripcion LIKE :like3)
+                        ORDER BY p.titulo ASC 
                         LIMIT 1";
         $stmtNombre = $this->conn->prepare($queryNombre);
-        $stmtNombre->bindParam(':like1', $like);
         $stmtNombre->bindParam(':like2', $like);
         $stmtNombre->bindParam(':like3', $like);
         $stmtNombre->execute();
@@ -457,58 +456,11 @@ class PosScannerModel {
             ];
         }
 
-        // Agregar o incrementar en el carrito de sesion_caja
-        $items = json_decode($sesion['items_json'] ?? '[]', true);
-        if (!is_array($items)) {
-            $items = [];
-        }
-
-        $idProd = (int)$producto['id_producto'];
-        $encontrado = false;
-        foreach ($items as &$item) {
-            if ($item['id_producto'] == $idProd) {
-                if ($item['cantidad'] + $cantidad > $stockDisponible) {
-                    return [
-                        'ok'      => false,
-                        'mensaje' => "Stock insuficiente en almacén (Disponible: {$stockDisponible})."
-                    ];
-                }
-                $item['cantidad'] += $cantidad;
-                $item['subtotal'] = round($item['cantidad'] * $item['precio'], 2);
-                $encontrado = true;
-                break;
-            }
-        }
-        unset($item);
-
-        if (!$encontrado) {
-            $precio = (float)$producto['precio'];
-            $items[] = [
-                'id_producto'   => $idProd,
-                'codigo'        => $producto['codigo_barras'] ?: $producto['codigo'],
-                'nombre'        => $producto['nombre'],
-                'precio'        => $precio,
-                'cantidad'      => $cantidad,
-                'subtotal'      => round($precio * $cantidad, 2),
-                'imagen_url'    => $producto['imagen_url'] ?? $producto['imagen'] ?? ''
-            ];
-        }
-
-        // Recalcular total general
-        $totalGeneral = 0;
-        foreach ($items as $it) {
-            $totalGeneral += $it['subtotal'];
-        }
-        $totalGeneral = round($totalGeneral, 2);
-
-        // Actualizar sesión de caja
-        $itemsJson = json_encode($items);
+        // Actualizar estado de conexión de la sesión de caja (los ítems viven en JS en el navegador)
         $updateSes = "UPDATE sesion_caja 
-                      SET items_json = :items, total_venta = :total, estado_conexion = 'conectado' 
+                      SET estado_conexion = 'conectado' 
                       WHERE token_emparejamiento = :token";
         $stmtUp = $this->conn->prepare($updateSes);
-        $stmtUp->bindParam(':items', $itemsJson);
-        $stmtUp->bindParam(':total', $totalGeneral);
         $stmtUp->bindParam(':token', $token);
         $stmtUp->execute();
 
@@ -524,8 +476,6 @@ class PosScannerModel {
                 'codigo_barras' => $producto['codigo_barras'],
                 'stock'         => $stockDisponible
             ],
-            'items'            => $items,
-            'total_venta'      => $totalGeneral,
             'dispositivo'      => $dispositivo
         ];
     }

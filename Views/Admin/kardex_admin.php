@@ -14,15 +14,18 @@ $idProdFiltro = isset($_GET['id_producto']) ? (int)$_GET['id_producto'] : 0;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kardex Valorizado & Movimientos - ERP La Caserita</title>
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
-    <link rel="stylesheet" href="Styles/global.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-home.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/admin-spa.css?v=<?= time(); ?>">
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="Scripts/admin-spa.js?v=<?= time(); ?>" defer></script>
-    <script src="Scripts/pagination.js?v=<?= time(); ?>"></script>
-<link rel="stylesheet" href="Styles/Vistas/Admin/kardex_admin.css?v=<?= filemtime(__DIR__ . '/../../Styles/Vistas/Admin/kardex_admin.css'); ?>">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-home.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=90">
+    <link rel="stylesheet" href="Styles/admin-spa.css?v=90">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
+    <script src="Scripts/admin-spa.js?v=90" defer></script>
+    <!-- QA-70 (Ronda 5): toast compartido para los avisos de error sin diálogo nativo. -->
+    <script src="Scripts/flash-toast.js?v=90"></script>
+    <script src="Scripts/pagination.js?v=90"></script>
+<link rel="stylesheet" href="Styles/Vistas/Admin/kardex_admin.css?v=90">
 </head>
 <body>
     <div class="admin-layout">
@@ -64,7 +67,7 @@ $idProdFiltro = isset($_GET['id_producto']) ? (int)$_GET['id_producto'] : 0;
                 </svg>
                 <span><?= htmlspecialchars($msgFlash); ?></span>
             </div>
-            <button type="button" onclick="document.getElementById('kardexAlertaBanner')?.remove()" aria-label="Cerrar" style="background:none; border:none; cursor:pointer; color:inherit; font-weight:800; font-size:1.3rem; padding:0 6px; line-height:1;">&times;</button>
+            <button type="button" class="btn-close-universal" onclick="document.getElementById('kardexAlertaBanner')?.remove()" aria-label="Cerrar"><span class="x-glyph" aria-hidden="true">&times;</span></button>
         </div>
     <?php endif; ?>
 
@@ -214,7 +217,7 @@ $idProdFiltro = isset($_GET['id_producto']) ? (int)$_GET['id_producto'] : 0;
                                 </td>
                                 <td>
                                     <div class="kardex-prod-cell">
-                                        <img class="kardex-prod-thumb" src="<?= htmlspecialchars($m['imagen'] ?: 'Images/logo.png'); ?>" alt="" loading="lazy" onerror="this.onerror=null;this.src='Images/logo.png';">
+                                        <img class="kardex-prod-thumb" src="<?= htmlspecialchars($m['imagen'] ?: 'Images/logo_backup.png'); ?>" alt="" loading="lazy" onerror="this.onerror=null;this.src='Images/logo_backup.png';">
                                         <div class="kardex-prod-info">
                                             <strong class="kardex-prod-name"><?= htmlspecialchars($m['producto_nombre']); ?></strong>
                                             <div class="kardex-prod-sku">SKU: <?= htmlspecialchars($m['codigo'] ?? '-'); ?></div>
@@ -263,10 +266,11 @@ $idProdFiltro = isset($_GET['id_producto']) ? (int)$_GET['id_producto'] : 0;
     <div class="kardex-modal-card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
             <h3 style="margin:0; font-size:1.25rem; font-weight:800; color:#0f172a;">Movimiento & Ajuste de Stock</h3>
-            <button type="button" class="btn-close-universal" onclick="window.cerrarModalAjuste()" aria-label="Cerrar modal">&times;</button>
+            <button type="button" class="btn-close-universal" onclick="window.cerrarModalAjuste()" aria-label="Cerrar modal"><span class="x-glyph" aria-hidden="true">&times;</span></button>
         </div>
 
         <form action="index.php?action=ajustar_kardex" method="POST" id="formAjusteKardex">
+            <?= Csrf::field() ?>
             <!-- 1. Búsqueda en Tiempo Real de Producto (Sin select estático) -->
             <div style="margin-bottom:16px;">
                 <label style="display:block; font-size:0.80rem; font-weight:800; color:#334155; margin-bottom:6px; text-transform:uppercase;">1. Seleccionar Producto</label>
@@ -286,15 +290,15 @@ $idProdFiltro = isset($_GET['id_producto']) ? (int)$_GET['id_producto'] : 0;
                         <?php foreach ($productos as $p): ?>
                             <div class="kardex-prod-result-item" 
                                  data-id="<?= $p['id_producto']; ?>" 
-                                 data-nombre="<?= htmlspecialchars($p['nombre']); ?>" 
+                                 data-nombre="<?= htmlspecialchars($p['titulo']); ?>" 
                                  data-sku="<?= htmlspecialchars($p['codigo'] ?? '-'); ?>" 
                                  data-barcode="<?= htmlspecialchars($p['codigo_barras'] ?? ''); ?>"
                                  data-stock="<?= (int)$p['stock']; ?>"
-                                 data-imagen="<?= htmlspecialchars($p['imagen'] ?: 'Images/logo.png'); ?>"
-                                 onclick="window.seleccionarProductoModal(<?= $p['id_producto']; ?>, '<?= htmlspecialchars(addslashes($p['nombre'])); ?>', <?= (int)$p['stock']; ?>, '<?= htmlspecialchars(addslashes($p['codigo'] ?? '-')); ?>', '<?= htmlspecialchars(addslashes($p['imagen'] ?: 'Images/logo.png')); ?>')">
-                                <img class="kardex-prod-result-thumb" src="<?= htmlspecialchars($p['imagen'] ?: 'Images/logo.png'); ?>" alt="" loading="lazy" onerror="this.onerror=null;this.src='Images/logo.png';">
+                                 data-imagen="<?= htmlspecialchars($p['imagen'] ?: 'Images/logo_backup.png'); ?>"
+                                 onclick="window.seleccionarProductoModal(<?= $p['id_producto']; ?>, '<?= htmlspecialchars(addslashes($p['titulo'])); ?>', <?= (int)$p['stock']; ?>, '<?= htmlspecialchars(addslashes($p['codigo'] ?? '-')); ?>', '<?= htmlspecialchars(addslashes($p['imagen'] ?: 'Images/logo_backup.png')); ?>')">
+                                <img class="kardex-prod-result-thumb" src="<?= htmlspecialchars($p['imagen'] ?: 'Images/logo_backup.png'); ?>" alt="" loading="lazy" onerror="this.onerror=null;this.src='Images/logo_backup.png';">
                                 <div class="kardex-prod-item-main">
-                                    <div class="kardex-prod-item-name"><?= htmlspecialchars($p['nombre']); ?></div>
+                                    <div class="kardex-prod-item-name"><?= htmlspecialchars($p['titulo']); ?></div>
                                     <div class="kardex-prod-item-sku">SKU: <?= htmlspecialchars($p['codigo'] ?? '-'); ?><?= !empty($p['codigo_barras']) ? ' · Cód: ' . htmlspecialchars($p['codigo_barras']) : ''; ?></div>
                                 </div>
                                 <div class="kardex-prod-item-stock">Stock: <?= $p['stock']; ?></div>
@@ -306,7 +310,7 @@ $idProdFiltro = isset($_GET['id_producto']) ? (int)$_GET['id_producto'] : 0;
                 <!-- Tarjeta informativa de producto seleccionado -->
                 <div id="selectedProdCard" class="kardex-selected-prod-badge">
                     <div class="kardex-selected-prod-info">
-                        <img id="selectedProdThumb" class="kardex-selected-prod-thumb" src="Images/logo.png" alt="" onerror="this.onerror=null;this.src='Images/logo.png';">
+                        <img id="selectedProdThumb" class="kardex-selected-prod-thumb" src="Images/logo_backup.png" alt="" onerror="this.onerror=null;this.src='Images/logo_backup.png';">
                         <span id="selectedProdNameText" class="kardex-selected-prod-name">-</span>
                     </div>
                     <span id="selectedProdStockText" class="kardex-selected-prod-stock">Stock: 0</span>
@@ -364,7 +368,7 @@ $idProdFiltro = isset($_GET['id_producto']) ? (int)$_GET['id_producto'] : 0;
     </div>
 </div>
 
-<script src="Scripts/Admin/kardex_admin.js?v=<?= time(); ?>"></script>
+<script src="Scripts/Admin/kardex_admin.js?v=90"></script>
 
 <?php if (!AjaxHelper::isAjax()): ?>
             </div> 

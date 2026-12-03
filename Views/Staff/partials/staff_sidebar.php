@@ -36,25 +36,24 @@ if (!isset($cantAsignados) || !isset($cantDisponibles) || !isset($cantHistorial)
 
 $rolLabel = ($rolPanelStaff === 'cajero') ? 'Cajero' : 'Repartidor';
 ?>
-<script src="Scripts/pagination.js?v=<?= time(); ?>"></script>
-<script src="Scripts/normalizador-modales.js?v=<?= time(); ?>" defer></script>
-<link rel="stylesheet" href="Styles/Vistas/Staff/partials/staff_sidebar.css?v=<?= time(); ?>">
+<script src="Scripts/pagination.js?v=90"></script>
+<script src="Scripts/normalizador-modales.js?v=90" defer></script>
+<link rel="stylesheet" href="Styles/Vistas/Staff/partials/staff_sidebar.css?v=90">
 
 <div class="staff-sidebar-overlay" id="staffSidebarOverlay"></div>
 
 <aside class="staff-sidebar" id="staffSidebar" aria-label="Navegación del personal">
     <!-- Header Móvil (Imagen 5) -->
+    <!-- RONDA 43 (QA-192): el encabezado movil dice "La Caserita" en todos
+         los roles (antes: el nombre de quien inicio sesion). El fondo con
+         el usuario y "Salir" se mantiene como esta (imagen 152).
+         RONDA 44 (QA-199): el logo de La Caserita (antes el icono de usuario). -->
     <div class="sidebar-header-mobile">
         <div class="sidebar-mobile-heading">
-            <img src="Images/logo_backup.png" alt="" class="sidebar-mobile-brand-img">
+            <img src="Images/logo.png" alt="La Caserita" class="sidebar-mobile-brand-img">
             <span>La Caserita</span>
         </div>
-        <button type="button" class="sidebar-close-btn btn-close-universal" id="staffSidebarClose" aria-label="Cerrar Menú">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="18" y1="6" x2="6" y2="18"></line>
-                <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-        </button>
+        <button type="button" class="sidebar-close-btn btn-close-universal" id="staffSidebarClose" aria-label="Cerrar Menú"><span class="x-glyph" aria-hidden="true">&times;</span></button>
     </div>
 
     <!-- Brand Desktop -->
@@ -93,21 +92,13 @@ $rolLabel = ($rolPanelStaff === 'cajero') ? 'Cajero' : 'Repartidor';
                 </li>
                     <li>
                       <a href="index.php?action=productos_cajero" class="sidebar-link <?= ($paginaPanelStaff === 'productos') ? 'active' : ''; ?>">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <path d="M21 8a2 2 0 0 0-2-2h-3l-2-3h-4L8 6H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z"></path>
-                          <circle cx="12" cy="13" r="3"></circle>
-                        </svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
                         Productos
                       </a>
                     </li>
                     <li>
                       <a href="index.php?action=logistica_cajero" class="sidebar-link <?= ($paginaPanelStaff === 'logistica') ? 'active' : ''; ?>">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <rect x="1" y="3" width="15" height="13"></rect>
-                          <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
-                          <circle cx="5.5" cy="18.5" r="2.5"></circle>
-                          <circle cx="18.5" cy="18.5" r="2.5"></circle>
-                        </svg>
+                        <svg class="icon-fill" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 640 512" fill="currentColor" aria-hidden="true"><path d="M48 0C21.5 0 0 21.5 0 48V368c0 26.5 21.5 48 48 48H64c0 53 43 96 96 96s96-43 96-96H384c0 53 43 96 96 96s96-43 96-96h32c17.7 0 32-14.3 32-32s-14.3-32-32-32V288 256 237.3c0-17-6.7-33.3-18.7-45.3L512 114.7c-12-12-28.3-18.7-45.3-18.7H416V48c0-26.5-21.5-48-48-48H48zM416 160h50.7L544 237.3V256H416V160zM112 416a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zm368-48a48 48 0 1 1 0 96 48 48 0 1 1 0-96z"/></svg>
                         Logística y Despacho
                       </a>
                     </li>
@@ -135,12 +126,7 @@ $rolLabel = ($rolPanelStaff === 'cajero') ? 'Cajero' : 'Repartidor';
             <?php elseif ($rolPanelStaff === 'repartidor'): ?>
                 <li>
                     <a href="index.php?action=panel_repartidor&tab=assigned" class="sidebar-link <?= ($paginaPanelStaff === 'entregas' && ($activeTab === 'assigned' || ($activeTab === 'detail' && ($_GET['origen'] ?? 'assigned') === 'assigned'))) ? 'active' : ''; ?>">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="1" y="3" width="15" height="13"></rect>
-                            <polygon points="16 8 20 8 23 11 23 16 16 16 8"></polygon>
-                            <circle cx="5.5" cy="18.5" r="2.5"></circle>
-                            <circle cx="18.5" cy="18.5" r="2.5"></circle>
-                        </svg>
+                        <svg class="icon-fill" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 640 512" fill="currentColor" aria-hidden="true"><path d="M48 0C21.5 0 0 21.5 0 48V368c0 26.5 21.5 48 48 48H64c0 53 43 96 96 96s96-43 96-96H384c0 53 43 96 96 96s96-43 96-96h32c17.7 0 32-14.3 32-32s-14.3-32-32-32V288 256 237.3c0-17-6.7-33.3-18.7-45.3L512 114.7c-12-12-28.3-18.7-45.3-18.7H416V48c0-26.5-21.5-48-48-48H48zM416 160h50.7L544 237.3V256H416V160zM112 416a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zm368-48a48 48 0 1 1 0 96 48 48 0 1 1 0-96z"/></svg>
                         Asignados
                         <span class="sidebar-badge"><?= $cantAsignados ?></span>
                     </a>
@@ -169,6 +155,15 @@ $rolLabel = ($rolPanelStaff === 'cajero') ? 'Cajero' : 'Repartidor';
         </ul>
     </nav>
 
+    <!-- RONDA 43 (QA-194): boton para plegar el menu (solo iconos) o
+         desplegarlo (iconos + texto). Solo en escritorio; en movil el menu
+         es un cajon. RONDA 62: tambien en el POS (sidebar fijo como las
+         demas vistas, sin hamburguesa en escritorio). -->
+    <button type="button" class="sidebar-collapse-btn" aria-label="Contraer menú" title="Contraer menú">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="11 17 6 12 11 7"></polyline><polyline points="18 17 13 12 18 7"></polyline></svg>
+        <span>Contraer menú</span>
+    </button>
+
     <!-- Footer Sidebar (Estilo Referencia: Avatar, Nombre, Rol, Salir) -->
     <div class="sidebar-footer-user">
         <a href="<?= htmlspecialchars($rutaPerfilPanelStaff) ?>" class="sidebar-user-info" aria-label="Ir a mi perfil" title="Mi perfil">
@@ -191,8 +186,9 @@ $rolLabel = ($rolPanelStaff === 'cajero') ? 'Cajero' : 'Repartidor';
     </div>
 </aside>
 
-<script src="Scripts/Vistas/Staff/partials/staff_sidebar.js?v=<?= time(); ?>"></script>
-<script src="Scripts/table-kebab-menu.js?v=<?= time(); ?>" defer></script>
+<script src="Scripts/Vistas/Staff/partials/staff_sidebar.js?v=90"></script>
+<script src="Scripts/sidebar-collapse.js?v=90"></script>
+<script src="Scripts/table-kebab-menu.js?v=90" defer></script>
 <script>
 // Cierre automático por inactividad para proteger las operaciones del personal.
 (function () {

@@ -1,6 +1,11 @@
 :root {
     --cuenta-primary: #15803D;
-    --cuenta-secondary: #176e76;
+    /* Ronda 4: verde principal #16a34a (antes teal #176e76). Era el
+       segundo color del degradado de TODOS los botones verdes de
+       Cuenta/Direcciones; su único uso real es .cuenta-primary-button. */
+    --cuenta-secondary: #16a34a; /* Ronda 4 Ampl. 3: ya no se usa en
+       ningún degradado del perfil (todos sólidos #15803d); se
+       conserva por compatibilidad. */
     --cuenta-accent: #10b981;
 
     --cuenta-danger: #C62828;
@@ -228,7 +233,7 @@ textarea {
 
 .cuenta-alert-error {
     background: #fee2e2;
-    color: #b91c1c;
+    color: var(--cuenta-danger);
     border: 1px solid #fecaca;
 }
 
@@ -248,10 +253,7 @@ textarea {
     border: 1px solid rgba(226, 232, 240, 0.8);
     border-radius: 16px;
 
-    background:
-        linear-gradient(145deg,
-            #ffffff 0%,
-            #fbfdff 100%);
+    background: #ffffff;
 
     box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
 }
@@ -269,10 +271,7 @@ textarea {
     border: 4px solid rgba(255, 255, 255, 0.85);
     border-radius: 50%;
 
-    background:
-        linear-gradient(135deg,
-            var(--cuenta-primary),
-            var(--cuenta-accent));
+    background: var(--cuenta-primary);
 
     color: #ffffff;
     font-size: 1.6rem;
@@ -441,41 +440,49 @@ textarea {
     transform: translateX(3px);
 }
 
+/* RONDA 14 (QA-98): el ítem activo del perfil vuelve a como estaba: fondo
+   verde oscuro #15803d con letra blanca. La línea naranja solo va en el
+   ecommerce (menú hamburguesa y barra horizontal), no en Mi cuenta. */
 .cuenta-menu-item.active {
     background: #15803D;
     color: #ffffff;
     box-shadow: 0 6px 18px rgba(21, 128, 61, 0.25);
 }
 
+
 .cuenta-menu-item.active small {
     color: rgba(255, 255, 255, 0.8);
 }
 
 /* Botón de Salir / Cerrar Sesión en Sidebar (Rojo Vino #C62828) */
+/* RONDA 13 (QA-95): botón de Salir / Cerrar Sesión en Sidebar: ya NO va relleno
+   de rojo (parecía el ítem activo, igual que "Mi información" en verde).
+   Hace: fondo transparente, letra y borde en rojo vino #C62828, como el
+   botón "Cerrar Sesión" del menú móvil; en hover solo un fondo rojo muy claro. */
 html body .cuenta-logout-sidebar-btn {
-    background: #c62828;
-    border: none;
-    color: #ffffff;
-    box-shadow: 0 4px 12px rgba(198, 40, 40, 0.2);
+    background: transparent;
+    border: 1px solid #C62828;
+    color: #C62828;
+    box-shadow: none;
     transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 html body .cuenta-logout-sidebar-btn:hover {
-    background: #a81e1e;
+    background: #fef2f2;
     transform: translateY(-2px);
-    box-shadow: 0 6px 18px rgba(198, 40, 40, 0.35);
+    box-shadow: 0 6px 18px rgba(198, 40, 40, 0.15);
 }
 
 html body .cuenta-logout-sidebar-btn svg {
-    stroke: #ffffff;
+    stroke: #C62828;
 }
 
 html body .cuenta-logout-sidebar-btn strong {
-    color: #ffffff;
+    color: #C62828;
 }
 
 html body .cuenta-logout-sidebar-btn small {
-    color: rgba(255, 255, 255, 0.85);
+    color: rgba(198, 40, 40, 0.75);
 }
 
 .cuenta-content {
@@ -696,7 +703,7 @@ html body .cuenta-logout-sidebar-btn small {
 
 .pedido-estado-cancelado::before,
 .pedido-estado-fallido::before {
-    background: #dc2626;
+    background: var(--cuenta-danger);
 }
 
 .pedido-view-button {
@@ -838,10 +845,7 @@ html body .cuenta-logout-sidebar-btn small {
 .direccion-card.principal {
     border: 2px solid var(--cuenta-accent);
 
-    background:
-        linear-gradient(145deg,
-            #ffffff,
-            #f0fdf9);
+    background: #ffffff;
 }
 
 .direccion-card-header {
@@ -935,7 +939,7 @@ html body .cuenta-logout-sidebar-btn small {
 }
 
 .direccion-action.danger {
-    color: #dc2626;
+    color: var(--cuenta-danger);
 }
 
 .direccion-action.danger:hover {
@@ -946,6 +950,9 @@ html body .cuenta-logout-sidebar-btn small {
 
 
 
+/* Ronda 4 Ampl. 3: .cuenta-primary-button ya NO usa degradado:
+   fondo sólido var(--cuenta-primary) #15803d (antes #15803d -> #16a34a).
+   Las sombras teal rgba(13,95,110) pasan a rgba(21,128,61). */
 .cuenta-primary-button,
 .cuenta-secondary-button,
 .cuenta-danger-button {
@@ -971,22 +978,19 @@ html body .cuenta-logout-sidebar-btn small {
 }
 
 .cuenta-primary-button {
-    background:
-        linear-gradient(135deg,
-            var(--cuenta-primary),
-            var(--cuenta-secondary));
+    background: var(--cuenta-primary);
 
     color: #ffffff;
 
     box-shadow:
-        0 7px 16px rgba(13, 95, 110, 0.18);
+        0 7px 16px rgba(21, 128, 61, 0.18);
 }
 
 .cuenta-primary-button:hover {
     transform: translateY(-2px);
 
     box-shadow:
-        0 10px 23px rgba(13, 95, 110, 0.26);
+        0 10px 23px rgba(21, 128, 61, 0.26);
 }
 
 .cuenta-secondary-button {
@@ -1070,7 +1074,7 @@ html body .cuenta-logout-sidebar-btn small {
     border-color: var(--cuenta-danger);
 
     box-shadow:
-        0 0 0 4px rgba(239, 68, 68, 0.09);
+        0 0 0 4px rgba(198, 40, 40, 0.09);
 }
 
 .field-error {
@@ -1199,7 +1203,7 @@ html body .cuenta-logout-sidebar-btn small {
 }
 
 .auth-confirm-msg.mismatch {
-    color: #dc2626;
+    color: var(--cuenta-danger);
 }
 
 .password-wrapper {
@@ -1282,21 +1286,13 @@ html body .cuenta-logout-sidebar-btn small {
     }
 }
 
-.cuenta-modal-close {
-    width: 48px;
-    height: 48px;
-}
-
 .security-tips {
     margin-top: 27px;
     padding: 22px;
 
     border-radius: 17px;
 
-    background:
-        linear-gradient(145deg,
-            #ecfeff,
-            #f0fdf4);
+    background: #f0fdf4;
 
     border: 1px solid #ccfbf1;
 }
@@ -1529,7 +1525,92 @@ html body .cuenta-logout-sidebar-btn small {
     background: #f8fafc;
 }
 
+
+
+/* ============================================================
+   FORMULARIO ÚNICO DE DIRECCIÓN — MODAL #modalDireccion
+   (Ronda 3) Mismos campos que el checkout: Calle/Avenida,
+   Número, Lote/Manzana, Distrito (desplegable) y Referencia.
+   Verde del menú principal SOLO en este formulario: el botón
+   "Guardar dirección" usaba el degradado teal
+   var(--cuenta-primary) -> var(--cuenta-secondary) (#176e76)
+   con sombra rgba(13, 95, 110) (= #0d5f6e), el focus llevaba esa
+   misma sombra y el checkbox usaba --cuenta-accent (#10b981).
+   Aquí todo pasa a --lc-primary #15803d sólido (Ronda 4 Ampl. 3:
+   sin degradados en el perfil; antes #15803d -> #16a34a).
+   (Variables de Styles/global.css, cargado antes que esta hoja).
+   No se tocan las variables globales ni ningún otro módulo.
+   Sin prioridad forzada: se gana especificidad con "html body #modalDireccion".
+   La X de cierre NO se toca (la unifica otro técnico).
+   ============================================================ */
+
+html body #modalDireccion .cuenta-primary-button {
+    background: var(--lc-primary, #15803d);
+
+    box-shadow: 0 7px 16px rgba(21, 128, 61, 0.18);
+}
+
+html body #modalDireccion .cuenta-primary-button:hover {
+    box-shadow: 0 10px 23px rgba(21, 128, 61, 0.26);
+}
+
+/* El select de Distrito no estaba contemplado en .cuenta-form-group
+   (solo input/textarea): misma caja que los inputs del modal. */
+html body #modalDireccion .cuenta-form-group select {
+    width: 100%;
+    min-height: 40px;
+    height: 40px;
+    padding: 0 12px;
+
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+
+    background: #ffffff;
+    color: var(--cuenta-text);
+
+    font-size: 0.85rem;
+    font-family: inherit;
+
+    outline: none;
+    cursor: pointer;
+
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+html body #modalDireccion .cuenta-form-group input:focus,
+html body #modalDireccion .cuenta-form-group select:focus,
+html body #modalDireccion .cuenta-form-group textarea:focus {
+    border-color: var(--lc-primary, #15803d);
+
+    box-shadow: 0 0 0 4px rgba(21, 128, 61, 0.10);
+}
+
+html body #modalDireccion .cuenta-form-group select.input-error {
+    border-color: var(--cuenta-danger);
+
+    box-shadow: 0 0 0 4px rgba(198, 40, 40, 0.09);
+}
+
+html body #modalDireccion .principal-checkbox input:checked + .principal-checkmark {
+    border-color: var(--lc-primary, #15803d);
+    background: var(--lc-primary, #15803d);
+}
+
+/* Costo del distrito elegido (lo actualiza Scripts/cuenta.js). */
+html body #modalDireccion .cuenta-distrito-costo {
+    display: block;
+    min-height: 16px;
+
+    color: var(--lc-primary, #15803d);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
 .cuenta-confirm-modal {
+    position: relative;
+
     width: min(400px, 100%);
 
     padding: 26px 24px;
@@ -1771,18 +1852,18 @@ body.cuenta-modal-open {
         white-space: nowrap;
     }
 
-    .cuenta-menu-item.active {
-        background: linear-gradient(135deg, #15803D, #176e76);
+        .cuenta-menu-item.active {
+        background: #15803D;
         border-color: #15803D;
-        box-shadow: 0 4px 12px rgba(13, 95, 110, 0.28);
+        box-shadow: 0 4px 12px rgba(21, 128, 61, 0.28);
     }
 
-    html body .cuenta-menu-item.active svg {
+        html body .cuenta-menu-item.active svg {
         color: #ffffff;
         stroke: #ffffff;
     }
 
-    html body .cuenta-menu-item.active span strong {
+        html body .cuenta-menu-item.active span strong {
         color: #ffffff;
     }
 
@@ -1828,7 +1909,7 @@ body.cuenta-modal-open {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        background: rgba(239, 68, 68, 0.2);
+        background: rgba(198, 40, 40, 0.2);
         border: 1px solid rgba(255, 255, 255, 0.3);
         color: #ffffff;
     }
@@ -2162,13 +2243,13 @@ body.cuenta-modal-open {
         align-items: center;
         justify-content: center;
         padding: 7px 15px;
-        background: linear-gradient(135deg, #15803D, #176e76);
+        background: #15803D;
         color: #ffffff;
         border: none;
         border-radius: 10px;
         font-weight: 750;
         font-size: 0.8rem;
-        box-shadow: 0 3px 10px rgba(13, 95, 110, 0.22);
+        box-shadow: 0 3px 10px rgba(21, 128, 61, 0.22);
         cursor: pointer;
         width: auto;
     }
@@ -2439,8 +2520,8 @@ body.cuenta-modal-open {
 }
 
 .pedidos-search-box input:focus {
-    border-color: #0d9488;
-    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
+    border-color: #15803d;
+    box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.1);
 }
 
 .pedidos-filter-box select {
@@ -2461,7 +2542,7 @@ body.cuenta-modal-open {
 }
 
 .pedidos-filter-box select:focus {
-    border-color: #0d9488;
+    border-color: #15803d;
 }
 
 .table-responsive {
@@ -2545,8 +2626,8 @@ body.cuenta-modal-open {
 }
 
 .date-filter input:focus {
-    border-color: #0d9488;
-    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
+    border-color: #15803d;
+    box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.1);
 }
 
 .btn-limpiar-filtros {
@@ -2576,8 +2657,8 @@ body.cuenta-modal-open {
 
 .btn-limpiar-filtros:focus-visible {
     outline: none;
-    border-color: #0d9488;
-    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
+    border-color: #15803d;
+    box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.1);
 }
 
 .pedido-total {
@@ -2689,17 +2770,9 @@ html body .text-center {
     overflow: hidden;
 }
 
-.profile-hero-card::after {
-    content: '';
-    position: absolute;
-    right: -40px;
-    bottom: -40px;
-    width: 200px;
-    height: 200px;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 70%);
-    border-radius: 50%;
-    pointer-events: none;
-}
+/* Ronda 4 Ampl. 3: sin degradados en el perfil. El ::after con
+   brillo blanco decorativo se elimina: el héroe ya es sólido
+   #15803d y un círculo sólido cambiaría el diseño. */
 
 .profile-hero-content {
     display: flex;
@@ -3000,7 +3073,7 @@ html body .input-field-readonly {
 }
 
 html body .btn-verify-pass {
-    background: linear-gradient(135deg, #15803D 0%, #14b8a6 100%);
+    background: #15803D;
     color: #ffffff;
     border: none;
     padding: 0 18px;
@@ -3010,7 +3083,7 @@ html body .btn-verify-pass {
     min-height: 44px;
     white-space: nowrap;
     cursor: pointer;
-    box-shadow: 0 2px 10px rgba(20, 184, 166, 0.25);
+    box-shadow: 0 2px 10px rgba(21, 128, 61, 0.25);
     transition: all 0.2s ease;
     flex-shrink: 0;
 }
@@ -3018,7 +3091,7 @@ html body .btn-verify-pass {
 html body .btn-verify-pass:hover,
 html body .btn-verify-pass:active {
     transform: translateY(-1px);
-    box-shadow: 0 4px 14px rgba(20, 184, 166, 0.4);
+    box-shadow: 0 4px 14px rgba(21, 128, 61, 0.4);
 }
 
 .toggle-password-btn {
@@ -3038,7 +3111,7 @@ html body .btn-verify-pass:active {
 }
 
 .field-error-msg {
-    color: #C62828;
+    color: var(--cuenta-danger);
     font-size: 12px;
     margin-top: 4px;
     display: block;
@@ -3239,4 +3312,36 @@ html body .btn-verify-pass:active {
     .admin-profile-container .profile-section-header {
         padding: 22px 16px 18px;
     }
+}
+
+/* =============================================================================
+   RONDA 16 (QA-108 / QA-112)
+   QA-108: la X de los modales de Mi cuenta gira SOLO el glifo (x), no el
+   circulo (igual que la X del login, QA-80). Hace: dejar quieto el circulo
+   verde y rotar 90 grados solo la x al pasar el raton.
+   QA-112: el interruptor "Editar" es verde #15803d cuando esta activado
+   (antes quedaba cian porque el color lo ponia el JavaScript en cache): el
+   color lo manda el CSS segun el estado del checkbox, no el JavaScript.
+   ============================================================================= */
+html body .cuenta-modal-close:hover {
+    transform: none;
+}
+
+html body .cuenta-modal-close .modal-close-glyph {
+    display: inline-block;
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html body .cuenta-modal-close:hover .modal-close-glyph {
+    transform: rotate(90deg);
+}
+
+/* Hace: pintar el interruptor "Editar" gris cuando esta apagado. */
+html body #sliderPerfil {
+    background-color: #d1d5db;
+}
+
+/* Hace: pintar el interruptor "Editar" verde cuando esta encendido. */
+html body #toggleEditPerfil:checked ~ #sliderPerfil {
+    background-color: #15803d;
 }

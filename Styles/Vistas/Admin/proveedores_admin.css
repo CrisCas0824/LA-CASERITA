@@ -503,15 +503,29 @@
         gap: 8px;
     }
     .prov-modal-close {
-        background: none;
-        border: none;
-        font-size: 1.3rem;
-        color: #94a3b8;
+        width: clamp(36px, 8vw, 44px);
+        height: clamp(36px, 8vw, 44px);
+        background: #f0fdf4;
+        border: 2px solid #15803d;
+        border-radius: 50%;
+        color: #15803d;
+        font-size: clamp(1.4rem, 4vw, 1.8rem);
+        line-height: 1;
         cursor: pointer;
-        padding: 4px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        padding: 0;
+        transition: background .2s ease, color .2s ease, border-color .2s ease, transform .2s ease;
     }
+    /* RONDA 82 (auditoria): el circulo ya NO gira; solo gira el glifo
+       dentro del <span class="x-glyph"> (regla R75 en global.css). */
     .prov-modal-close:hover {
-        color: #0f172a;
+        background: #f0fdf4;
+        color: #15803d;
+        border-color: #15803d;
+        transform: none;
     }
     .prov-modal-body {
         padding: 22px 24px;

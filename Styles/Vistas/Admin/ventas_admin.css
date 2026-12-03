@@ -393,21 +393,23 @@
         color: #0f172a;
     }
     .va-modal-close-icon {
-        width: 34px;
-        height: 34px;
-        border: none;
+        width: clamp(36px, 8vw, 44px);
+        height: clamp(36px, 8vw, 44px);
+        border: 2px solid #15803d;
         border-radius: 50%;
-        background: #f1f5f9;
-        color: #64748b;
+        background: #f0fdf4;
+        color: #15803d;
         cursor: pointer;
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: background 0.2s, color 0.2s;
+        transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s;
     }
     .va-modal-close-icon:hover {
-        background: #fee2e2;
-        color: #dc2626;
+        background: #f0fdf4;
+        color: #15803d;
+        border-color: #15803d;
+        transform: none;
     }
     .va-modal-body-content {
         padding: 22px 24px;
@@ -523,22 +525,34 @@
         line-height: 1.35;
         word-break: break-word;
     }
+    /* RONDA 5 Ampliación X: X de cierre del toast de Ventas, mismo diseño que
+       la del login (círculo claro #f0fdf4 con X verde #15803d, giro 90° en
+       hover). Antes: × gris #94a3b8 sin borde ni fondo. */
     .toast-close-top {
+        width: 20px;
+        height: 20px;
+        min-width: 20px;
+        min-height: 20px;
+        box-sizing: border-box;
         background: transparent;
         border: none;
-        color: #94a3b8;
+        border-radius: 0;
+        color: #64748b;
+        font-size: 1.15rem;
+        font-family: Arial, sans-serif;
+        line-height: 1;
         cursor: pointer;
-        padding: 4px;
+        padding: 0;
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 6px;
-        transition: color 0.15s, background 0.15s;
+        box-shadow: none;
+        transition: color 0.2s ease;
         flex-shrink: 0;
     }
     .toast-close-top:hover {
+        background: transparent;
         color: #0f172a;
-        background: #f1f5f9;
     }
     .toast-progress-bar {
         position: absolute;

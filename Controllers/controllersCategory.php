@@ -2,7 +2,9 @@
 include_once 'Models/categoryModel.php';
 include_once 'Models/momentConModel.php';
 include_once 'Models/grupoMomentModel.php';
+require_once __DIR__ . '/../Core/UploadHelper.php';
 require_once 'Core/ajaxHelper.php';
+require_once 'Core/Csrf.php';
 
 class ControllerCategory {
     private $model;
@@ -11,9 +13,6 @@ class ControllerCategory {
         $this->model = new CategoryModel();
     }
 
-    public function listaCategorias() {
-        return $this->model->getCategoria();
-    }
 
     public function vistaAdminCategorias() {
         if (session_status() === PHP_SESSION_NONE) { session_start(); }
@@ -305,12 +304,9 @@ class ControllerCategory {
     }
 
     public function createCategoria() {
-        $redirectTo = $_POST['redirect_to'] ?? ($_GET['redirect_to'] ?? 'categorias_admin');
-
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header("Location: index.php?action=$redirectTo");
-            exit();
-        }
+        // QA-08: solo POST + token CSRF; QA-45: redirect_to con whitelist.
+        Csrf::requirePostAndToken('categorias_admin');
+        $redirectTo = Csrf::redirectSeguro($_POST['redirect_to'] ?? 'categorias_admin', ['categorias_admin'], 'categorias_admin');
 
         if (session_status() == PHP_SESSION_NONE) session_start();
         if (!isset($_SESSION['usuario_id']) || $_SESSION['usuario_rol'] !== 'admin') {
@@ -320,35 +316,27 @@ class ControllerCategory {
 
         $nombre = trim(filter_input(INPUT_POST, 'nombre', FILTER_SANITIZE_SPECIAL_CHARS));
         $descripcion = trim(filter_input(INPUT_POST, 'descripcion', FILTER_SANITIZE_SPECIAL_CHARS));
-        $id_momento = filter_input(INPUT_POST, 'id_momento', FILTER_VALIDATE_INT) ?: null;
         $id_grupo   = filter_input(INPUT_POST, 'id_grupo', FILTER_VALIDATE_INT) ?: null;
         $imagen = null;
 
+        // QA-47: MIME real con finfo + getimagesize, extension derivada del
+        // MIME, nombre aleatorio y maximo 2 MB (limite original).
         if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] === UPLOAD_ERR_OK) {
-            $fileTempPath = $_FILES['imagen']['tmp_name'];
-            $fileName     = $_FILES['imagen']['name'];
-            $fileSize     = $_FILES['imagen']['size'];
-            $fileExt      = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
-            $allowedExt   = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-
-            if (in_array($fileExt, $allowedExt) && $fileSize <= 2097152) {
-                $nuevoNombre = md5(time() . $fileName) . '.' . $fileExt;
-                $uploadDir   = './uploads/categorias/';
-                if (!is_dir($uploadDir)) mkdir($uploadDir, 0755, true);
-                $destPath = $uploadDir . $nuevoNombre;
-                if (move_uploaded_file($fileTempPath, $destPath)) {
-                    $imagen = 'uploads/categorias/' . $nuevoNombre;
-                }
+            $subida = UploadHelper::saveImageUpload($_FILES['imagen'], './uploads/categorias/', 'uploads/categorias/', 'cat', 2097152);
+            if ($subida !== null) {
+                $imagen = $subida;
             }
         }
 
         if ($imagen === null) {
             $imagenUrl = trim(filter_input(INPUT_POST, 'imagen_url', FILTER_SANITIZE_URL));
-            if ($imagenUrl !== '') $imagen = $imagenUrl;
+            // QA-47: URL externa solo si pasa la allowlist (sin javascript:/data:).
+            $imagen = UploadHelper::validateImageUrl($imagenUrl);
         }
 
         if ($nombre !== '') {
-            $result = $this->model->createCategory($nombre, $descripcion, $imagen, $id_momento, $id_grupo);
+            // RONDA 25 (QA-144): el momento sale del grupo elegido.
+            $result = $this->model->createCategory($nombre, $descripcion, $imagen, $id_grupo);
             if ($result) {
                 if (AjaxHelper::isAjax()) AjaxHelper::jsonResponse(true, "Subcategoría \"$nombre\" registrada correctamente.");
                 $_SESSION['flash_success'] = "Subcategoría \"$nombre\" registrada correctamente.";
@@ -365,33 +353,12 @@ class ControllerCategory {
         exit();
     }
 
-    public function eliminarCategoria(){
-        if (session_status() == PHP_SESSION_NONE) session_start();
-        $redirectTo = $_POST['redirect_to'] ?? ($_GET['redirect_to'] ?? 'categorias_admin');
-
-        if (!isset($_SESSION['usuario_id']) || $_SESSION['usuario_rol'] !== 'admin') {
-            if (AjaxHelper::isAjax()) AjaxHelper::jsonError("Acceso denegado.", 403);
-            header('Location: index.php?action=login');
-            exit();
-        }
-
-        $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
-        if ($id) {
-            $this->model->deleteCategory($id);
-            if (AjaxHelper::isAjax()) AjaxHelper::jsonResponse(true, "Subcategoría inactivada.");
-            $_SESSION['flash_success'] = "Subcategoría inactivada.";
-        } else {
-            if (AjaxHelper::isAjax()) AjaxHelper::jsonError("ID de subcategoría inválido.", 422);
-            $_SESSION['flash_error'] = "ID de subcategoría inválido.";
-        }
-
-        header("Location: index.php?action=$redirectTo");
-        exit();
-    }
 
     public function toggleStatus(){
         if (session_status() == PHP_SESSION_NONE) session_start();
-        $redirectTo = $_POST['redirect_to'] ?? ($_GET['redirect_to'] ?? 'categorias_admin');
+        // QA-08: antes se podia cambiar el estado por GET sin token CSRF.
+        Csrf::requirePostAndToken('categorias_admin');
+        $redirectTo = Csrf::redirectSeguro($_POST['redirect_to'] ?? 'categorias_admin', ['categorias_admin'], 'categorias_admin');
 
         if (!isset($_SESSION['usuario_id']) || $_SESSION['usuario_rol'] !== 'admin') {
             if (AjaxHelper::isAjax()) AjaxHelper::jsonError("Acceso denegado.", 403);
@@ -399,8 +366,8 @@ class ControllerCategory {
             exit();
         }
 
-        $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
-        $estado = isset($_GET['estado']) ? (int)$_GET['estado'] : (isset($_POST['estado']) ? (int)$_POST['estado'] : null);
+        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+        $estado = isset($_POST['estado']) ? (int)$_POST['estado'] : null;
         $avisoAccion = 'estado_error';
         if ($id) {
             $actualizado = $this->model->toggleStatus($id, $estado);
@@ -422,12 +389,9 @@ class ControllerCategory {
     }
 
     public function actualizarCategoria() {
-        $redirectTo = $_POST['redirect_to'] ?? ($_GET['redirect_to'] ?? 'categorias_admin');
-
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header("Location: index.php?action=$redirectTo");
-            exit();
-        }
+        // QA-08: solo POST + token CSRF; QA-45: redirect_to con whitelist.
+        Csrf::requirePostAndToken('categorias_admin');
+        $redirectTo = Csrf::redirectSeguro($_POST['redirect_to'] ?? 'categorias_admin', ['categorias_admin'], 'categorias_admin');
 
         if (session_status() == PHP_SESSION_NONE) session_start();
         if (!isset($_SESSION['usuario_id']) || $_SESSION['usuario_rol'] !== 'admin') {
@@ -439,35 +403,26 @@ class ControllerCategory {
         $id = filter_input(INPUT_POST, 'id_categoria', FILTER_VALIDATE_INT);
         $nombre = trim(filter_input(INPUT_POST, 'nombre', FILTER_SANITIZE_SPECIAL_CHARS));
         $descripcion = trim(filter_input(INPUT_POST, 'descripcion', FILTER_SANITIZE_SPECIAL_CHARS));
-        $id_momento = filter_input(INPUT_POST, 'id_momento', FILTER_VALIDATE_INT) ?: null;
         $id_grupo   = filter_input(INPUT_POST, 'id_grupo', FILTER_VALIDATE_INT) ?: null;
         $imagen = null;
 
+        // QA-47: MIME real con finfo + getimagesize, extension derivada del
+        // MIME, nombre aleatorio y maximo 2 MB (limite original).
         if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] === UPLOAD_ERR_OK) {
-            $fileTempPath = $_FILES['imagen']['tmp_name'];
-            $fileName     = $_FILES['imagen']['name'];
-            $fileSize     = $_FILES['imagen']['size'];
-            $fileExt      = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
-            $allowedExt   = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-
-            if (in_array($fileExt, $allowedExt) && $fileSize <= 2097152) {
-                $nuevoNombre = md5(time() . $fileName) . '.' . $fileExt;
-                $uploadDir   = './uploads/categorias/';
-                if (!is_dir($uploadDir)) mkdir($uploadDir, 0755, true);
-                $destPath = $uploadDir . $nuevoNombre;
-                if (move_uploaded_file($fileTempPath, $destPath)) {
-                    $imagen = 'uploads/categorias/' . $nuevoNombre;
-                }
+            $subida = UploadHelper::saveImageUpload($_FILES['imagen'], './uploads/categorias/', 'uploads/categorias/', 'cat', 2097152);
+            if ($subida !== null) {
+                $imagen = $subida;
             }
         }
 
         if ($imagen === null) {
             $imagenUrl = trim(filter_input(INPUT_POST, 'imagen_url', FILTER_SANITIZE_URL));
-            if ($imagenUrl !== '') $imagen = $imagenUrl;
+            // QA-47: URL externa solo si pasa la allowlist (sin javascript:/data:).
+            $imagen = UploadHelper::validateImageUrl($imagenUrl);
         }
 
         if ($id && $nombre !== '') {
-            $result = $this->model->updateCategory($id, $nombre, $descripcion, $imagen, $id_momento, $id_grupo);
+            $result = $this->model->updateCategory($id, $nombre, $descripcion, $imagen, $id_grupo);
             if ($result) {
                 if (AjaxHelper::isAjax()) AjaxHelper::jsonResponse(true, "Subcategoría \"$nombre\" actualizada correctamente.");
                 $_SESSION['flash_success'] = "Subcategoría \"$nombre\" actualizada correctamente.";

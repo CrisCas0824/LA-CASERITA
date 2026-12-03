@@ -2,6 +2,7 @@
 include_once 'Models/inventoryModel.php';
 include_once 'Models/categoryModel.php';
 require_once 'Core/ajaxHelper.php';
+require_once 'Core/Csrf.php';
 
 class ControllerInventario {
     private $model;
@@ -56,10 +57,8 @@ class ControllerInventario {
     public function reponerStock() {
         $this->validarAdmin();
 
-        if($_SERVER['REQUEST_METHOD'] !== 'POST'){
-            header('Location: index.php?action=inventario');
-            exit();
-        }
+        // QA-08: antes solo se exigia POST; ahora tambien token CSRF.
+        Csrf::requirePostAndToken('inventario');
 
         $id_producto = filter_input(INPUT_POST, 'id_producto', FILTER_VALIDATE_INT);
         $cantidad = filter_input(INPUT_POST, 'cantidad', FILTER_VALIDATE_FLOAT);

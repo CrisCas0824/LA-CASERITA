@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../Core/dataBase.php';
+require_once __DIR__ . '/../Core/Cache.php';
 
 class ConfiguracionModel {
     private $conn;
@@ -32,11 +33,16 @@ class ConfiguracionModel {
     }
 
     public function obtenerTienda() {
+        // RONDA 46 (QA-202): cache del servidor.
+        $cached = Cache::get('cfg:tienda');
+        if ($cached !== null) {
+            return $cached;
+        }
         $stmt = $this->conn->query("SELECT * FROM configuracion_correo ORDER BY activo DESC, id_config DESC LIMIT 1");
         $config = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if (!$config) {
-            return [
+            $resultado = [
                 'id_config' => 0,
                 'nombre_empresa' => 'La Caserita',
                 'logo_url' => 'Images/logo.png',
@@ -47,24 +53,27 @@ class ConfiguracionModel {
                 'direccion_fisica' => '',
                 'color_primario' => '#0d5f6e',
                 'color_secundario' => '#ff7f00',
-                'smtp_host' => '',
-                'smtp_port' => 587,
-                'smtp_user' => '',
-                'smtp_pass' => '',
-                'smtp_seguridad' => 'tls',
+                // RONDA 25 (QA-138): sin smtp_* (el SMTP vive solo en .env).
                 'activo' => 1
             ];
+        } else {
+            $resultado = $config;
         }
-
-        return $config;
+        Cache::set('cfg:tienda', $resultado, Cache::TTL_CONFIG);
+        return $resultado;
     }
 
     public function obtenerOperativa() {
+        // RONDA 46 (QA-202): cache del servidor.
+        $cached = Cache::get('cfg:operativa');
+        if ($cached !== null) {
+            return $cached;
+        }
         $this->asegurarTablaOperativa();
         $stmt = $this->conn->query("SELECT * FROM configuracion_tienda ORDER BY id_config ASC LIMIT 1");
         $config = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        return $config ?: [
+        $resultado = $config ?: [
             'id_config' => 0,
             'horario_apertura' => '08:00:00',
             'horario_cierre' => '21:00:00',
@@ -74,15 +83,16 @@ class ConfiguracionModel {
             'impuesto_porcentaje' => 0,
             'stock_minimo_global' => 5
         ];
+        Cache::set('cfg:operativa', $resultado, Cache::TTL_CONFIG);
+        return $resultado;
     }
 
     public function guardarTienda(array $datos) {
+        // RONDA 25 (QA-138): el SMTP ya no esta en la base de datos (las
+        // columnas smtp_* se eliminaron; las credenciales viven solo en
+        // .env, QA-20). Aqui solo se guardan los datos de la tienda.
         $actual = $this->obtenerTienda();
         $idConfig = (int)($actual['id_config'] ?? 0);
-        $password = trim((string)($datos['smtp_pass'] ?? ''));
-        if ($password === '') {
-            $password = (string)($actual['smtp_pass'] ?? '');
-        }
 
         $tomar = function ($clave, $default = '') use ($datos, $actual) {
             if (array_key_exists($clave, $datos)) {
@@ -90,7 +100,6 @@ class ConfiguracionModel {
             }
             return (string)($actual[$clave] ?? $default);
         };
-        $seguridad = $tomar('smtp_seguridad', 'tls');
 
         $valores = [
             'nombre_empresa' => $tomar('nombre_empresa', 'La Caserita'),
@@ -102,11 +111,6 @@ class ConfiguracionModel {
             'direccion_fisica' => $tomar('direccion_fisica'),
             'color_primario' => $tomar('color_primario', '#0d5f6e'),
             'color_secundario' => $tomar('color_secundario', '#ff7f00'),
-            'smtp_host' => $tomar('smtp_host'),
-            'smtp_port' => max(1, (int)$tomar('smtp_port', '587')),
-            'smtp_user' => $tomar('smtp_user'),
-            'smtp_pass' => $password,
-            'smtp_seguridad' => in_array($seguridad, ['tls', 'ssl', 'none'], true) ? $seguridad : 'tls',
             'activo' => array_key_exists('activo', $datos) ? (!empty($datos['activo']) ? 1 : 0) : (int)($actual['activo'] ?? 0)
         ];
 
@@ -121,26 +125,26 @@ class ConfiguracionModel {
                 direccion_fisica = :direccion_fisica,
                 color_primario = :color_primario,
                 color_secundario = :color_secundario,
-                smtp_host = :smtp_host,
-                smtp_port = :smtp_port,
-                smtp_user = :smtp_user,
-                smtp_pass = :smtp_pass,
-                smtp_seguridad = :smtp_seguridad,
                 activo = :activo
                 WHERE id_config = :id_config";
             $valores['id_config'] = $idConfig;
         } else {
             $sql = "INSERT INTO configuracion_correo
-                (nombre_empresa, logo_url, cabecera_correo_url, telefono_whatsapp, correo_soporte, enlace_seguimiento, direccion_fisica, color_primario, color_secundario, smtp_host, smtp_port, smtp_user, smtp_pass, smtp_seguridad, activo)
+                (nombre_empresa, logo_url, cabecera_correo_url, telefono_whatsapp, correo_soporte, enlace_seguimiento, direccion_fisica, color_primario, color_secundario, activo)
                 VALUES
-                (:nombre_empresa, :logo_url, :cabecera_correo_url, :telefono_whatsapp, :correo_soporte, :enlace_seguimiento, :direccion_fisica, :color_primario, :color_secundario, :smtp_host, :smtp_port, :smtp_user, :smtp_pass, :smtp_seguridad, :activo)";
+                (:nombre_empresa, :logo_url, :cabecera_correo_url, :telefono_whatsapp, :correo_soporte, :enlace_seguimiento, :direccion_fisica, :color_primario, :color_secundario, :activo)";
         }
 
         $stmt = $this->conn->prepare($sql);
         foreach ($valores as $clave => $valor) {
             $stmt->bindValue(':' . $clave, $valor);
         }
-        return $stmt->execute();
+        $ok = $stmt->execute();
+        if ($ok) {
+            // RONDA 46 (QA-202): la config cambia los datos cacheados.
+            Cache::invalidarConfig();
+        }
+        return $ok;
     }
 
     public function guardarOperativa(array $datos) {
@@ -180,6 +184,11 @@ class ConfiguracionModel {
         foreach ($valores as $clave => $valor) {
             $stmt->bindValue(':' . $clave, $valor);
         }
-        return $stmt->execute();
+        $ok = $stmt->execute();
+        if ($ok) {
+            // RONDA 46 (QA-202): la config cambia los datos cacheados.
+            Cache::invalidarConfig();
+        }
+        return $ok;
     }
 }

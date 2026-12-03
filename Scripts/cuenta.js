@@ -17,9 +17,14 @@ document.addEventListener('DOMContentLoaded', function () {
     const formPassword = document.getElementById('formCambiarPassword');
     const formDireccion = document.getElementById('formDireccion');
     const direccionId = document.getElementById('direccionId');
-    const direccionDepartamento = document.getElementById('direccionDepartamento');
-    const direccionProvincia = document.getElementById('direccionProvincia');
+    // Ronda 3 (formulario unico): mismos campos que el checkout.
+    // RONDA 25 (QA-140): sin departamento/provincia (columnas eliminadas;
+    // la tienda solo reparte en Chiclayo, Lambayeque).
+    const direccionNumero = document.getElementById('direccionNumero');
+    const direccionLote = document.getElementById('direccionLote');
     const direccionDistrito = document.getElementById('direccionDistrito');
+    const direccionIdDistrito = document.getElementById('direccionIdDistrito');
+    const direccionCostoHint = document.getElementById('direccionCostoHint');
     const direccionCalle = document.getElementById('direccionCalle');
     const direccionReferencia = document.getElementById('direccionReferencia');
     const direccionPrincipal = document.getElementById('direccionPrincipal');
@@ -44,7 +49,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const isEditing = this.checked;
             
             if (isEditing) {
-                sliderPerfil.style.backgroundColor = '#0d9488';
+                sliderPerfil.style.backgroundColor = '#15803d';
                 sliderCirclePerfil.style.transform = 'translateX(20px)';
             } else {
                 sliderPerfil.style.backgroundColor = '#d1d5db';
@@ -341,8 +346,33 @@ document.addEventListener('DOMContentLoaded', function () {
             });
     });
 
+    // Ronda 3: al cambiar el distrito, fija el hidden id_distrito con el
+    // data-id de la opcion y muestra su costo de delivery. Sin el hidden
+    // el servidor lo resuelve por nombre, pero asi va siempre el id exacto.
+    function sincronizarDistritoDireccion() {
+        if (!direccionDistrito) {
+            return;
+        }
+
+        const opcion = direccionDistrito.options[direccionDistrito.selectedIndex];
+
+        if (direccionIdDistrito) {
+            direccionIdDistrito.value = opcion && opcion.dataset.id ? opcion.dataset.id : '';
+        }
+
+        if (direccionCostoHint) {
+            const costo = opcion && opcion.dataset.costo ? parseFloat(opcion.dataset.costo) : NaN;
+
+            direccionCostoHint.textContent = (opcion && opcion.value && !isNaN(costo))
+                ? 'Costo de delivery: S/ ' + costo.toFixed(2)
+                : '';
+        }
+    }
+
     function limpiarFormularioDireccion() {
         formDireccion?.reset();
+
+        sincronizarDistritoDireccion();
 
         if (direccionId) {
             direccionId.value = '';
@@ -385,6 +415,11 @@ document.addEventListener('DOMContentLoaded', function () {
             abrirNuevaDireccion
         );
 
+    direccionDistrito?.addEventListener(
+        'change',
+        sincronizarDistritoDireccion
+    );
+
     document.addEventListener('click', function (event) {
         const editarButton =
             event.target.closest(
@@ -424,17 +459,38 @@ document.addEventListener('DOMContentLoaded', function () {
         direccionId.value =
             direccion.id_direccion || '';
 
-        direccionDepartamento.value =
-            direccion.departamento || '';
-
-        direccionProvincia.value =
-            direccion.provincia || '';
-
-        direccionDistrito.value =
-            direccion.distrito || '';
-
         direccionCalle.value =
             direccion.calle || '';
+
+        if (direccionNumero) {
+            direccionNumero.value =
+                direccion.numero || '';
+        }
+
+        if (direccionLote) {
+            direccionLote.value =
+                direccion.lote_manzana || '';
+        }
+
+        if (direccionDistrito) {
+            const nombreDistrito =
+                (direccion.distrito || '').toLowerCase();
+            let encontrado = false;
+
+            for (let i = 0; i < direccionDistrito.options.length; i++) {
+                if (direccionDistrito.options[i].value.toLowerCase() === nombreDistrito) {
+                    direccionDistrito.selectedIndex = i;
+                    encontrado = true;
+                    break;
+                }
+            }
+
+            if (!encontrado) {
+                direccionDistrito.selectedIndex = 0;
+            }
+        }
+
+        sincronizarDistritoDireccion();
 
         direccionReferencia.value =
             direccion.referencia || '';

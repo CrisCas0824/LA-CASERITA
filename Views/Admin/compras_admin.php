@@ -36,17 +36,18 @@ $cantProveedoresConCompras = count($proveedoresDistintos);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Compras & Reposición - ERP La Caserita</title>
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
-    <link rel="stylesheet" href="Styles/global.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-home.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/admin-spa.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="Scripts/admin-spa.js?v=<?= time(); ?>" defer></script>
-    <script src="Scripts/pagination.js?v=<?= time(); ?>"></script>
-    <script src="Scripts/scanner-camara.js?v=<?= filemtime(__DIR__ . '/../../Scripts/scanner-camara.js') ?>"></script>
-<link rel="stylesheet" href="Styles/Vistas/Admin/compras_admin.css?v=<?= filemtime(__DIR__ . '/../../Styles/Vistas/Admin/compras_admin.css'); ?>">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-home.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=90">
+    <link rel="stylesheet" href="Styles/admin-spa.css?v=90">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
+    <script src="Scripts/admin-spa.js?v=90" defer></script>
+    <script src="Scripts/pagination.js?v=90"></script>
+    <script src="Scripts/scanner-camara.js?v=90"></script>
+<link rel="stylesheet" href="Styles/Vistas/Admin/compras_admin.css?v=90">
 </head>
 <body>
     <div class="admin-layout">
@@ -83,7 +84,7 @@ $cantProveedoresConCompras = count($proveedoresDistintos);
                 <i class="fa-solid <?= $esError ? 'fa-circle-exclamation' : 'fa-circle-check'; ?>" style="font-size:1.2rem;"></i>
                 <span><?= htmlspecialchars($msgFlash); ?></span>
             </div>
-            <button type="button" onclick="document.getElementById('comprasAlertaBanner').remove()" aria-label="Cerrar" style="background:none; border:none; cursor:pointer; color:inherit; font-size:1.2rem;">&times;</button>
+            <button type="button" class="btn-close-universal" onclick="document.getElementById('comprasAlertaBanner').remove()" aria-label="Cerrar"><span class="x-glyph" aria-hidden="true">&times;</span></button>
         </div>
     <?php endif; ?>
 
@@ -161,7 +162,7 @@ $cantProveedoresConCompras = count($proveedoresDistintos);
                             $cant = (int)$item['cantidad'];
                             $costo = (float)$item['costo_unitario'];
                             $subtotal = round($cant * $costo, 2);
-                            $provNombre = $item['proveedor_razon_social'] ?: ($item['proveedor'] ?: 'Proveedor General');
+                            $provNombre = $item['proveedor_nombre'] ?? 'Proveedor General';
                             $userResp = trim(($item['usuario_nombre'] ?? '') . ' ' . ($item['usuario_apellido'] ?? '')) ?: 'Administrador';
                         ?>
                             <tr class="fila-compra" 
@@ -226,9 +227,10 @@ $cantProveedoresConCompras = count($proveedoresDistintos);
     <div class="comp-modal-card">
         <div class="comp-modal-header">
             <h2><i class="fa-solid fa-boxes-stacked" style="margin-right:8px;"></i> Registrar Compra / Reposición</h2>
-            <button type="button" class="comp-modal-close" onclick="cerrarModalCompra()">&times;</button>
+            <button type="button" class="btn-close-universal comp-modal-close" onclick="cerrarModalCompra()" aria-label="Cerrar modal"><span class="x-glyph" aria-hidden="true">&times;</span></button>
         </div>
-        <form action="index.php?action=guardar_compra" method="POST" id="formCompra">
+        <form action="index.php?action=guardar_compra" method="POST" id="formCompra" enctype="multipart/form-data">
+            <?= Csrf::field() ?>
             <input type="hidden" name="redirect_to" value="compras_admin">
             <div class="comp-modal-body">
                 <div>
@@ -291,7 +293,7 @@ $cantProveedoresConCompras = count($proveedoresDistintos);
                                     <input type="text" name="nombre_nuevo_producto" id="nuevo_nombre" class="comp-input" placeholder="Ej: Aceite Vegetal 1L">
                                 </div>
                                 <div>
-                                    <label class="comp-label">Código SKU</label>
+                                    <label class="comp-label">Código SKU / Referencia</label>
                                     <input type="text" name="sku_nuevo_producto" id="nuevo_sku" class="comp-input" placeholder="Auto-generado si vacío">
                                 </div>
                                 <div>
@@ -311,14 +313,94 @@ $cantProveedoresConCompras = count($proveedoresDistintos);
                                         </button>
                                     </div>
                                 </div>
+                                <!-- RONDA 80: la Subcategoria ya no es un desplegable
+                                     simple: es el mismo buscador con ruta que
+                                     en Editar Producto (imagen 3). Se escribe
+                                     para buscar y se elige de la lista, con
+                                     el nombre y la ruta (MOMENTO > GRUPO).
+                                     El id elegido va en el campo oculto
+                                     id_categoria_nuevo, igual que antes. -->
                                 <div>
-                                    <label class="comp-label required">Categoría</label>
-                                    <select name="id_categoria_nuevo" id="nuevo_categoria" class="comp-select">
-                                        <option value="">-- Seleccionar Categoría --</option>
-                                        <?php foreach ($categorias as $cat): ?>
-                                            <option value="<?= htmlspecialchars($cat['id_categoria']) ?>"><?= htmlspecialchars($cat['nombre']) ?></option>
-                                        <?php endforeach; ?>
+                                    <label class="comp-label required">Subcategoría</label>
+                                    <div class="subcat-combo">
+                                        <input type="text" class="subcat-input" id="compraSubcatInput" placeholder="Escribe para buscar la subcategoría..." autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list">
+                                        <div class="subcat-dropdown" id="compraSubcatDropdown" role="listbox">
+                                            <?php foreach ($categorias as $cat): ?>
+                                                <div class="subcat-option" role="option" data-id="<?= htmlspecialchars($cat['id_categoria']) ?>" data-nombre="<?= htmlspecialchars($cat['nombre']) ?>">
+                                                    <span class="subcat-opt-name"><?= htmlspecialchars($cat['nombre']) ?></span>
+                                                    <?php $__grpNom = $cat['grupo_nombre'] ?? ''; ?>
+                                                    <?php $__macroNom = $cat['momento_nombre'] ?? ''; ?>
+                                                    <?php if ($__grpNom !== ''): ?><span class="subcat-opt-path"><?= htmlspecialchars(($__macroNom !== '' ? $__macroNom . ' > ' : '') . $__grpNom) ?></span><?php endif; ?>
+                                                </div>
+                                            <?php endforeach; ?>
+                                            <div class="subcat-empty" style="display:none;">Sin resultados para tu búsqueda.</div>
+                                        </div>
+                                        <input type="hidden" name="id_categoria_nuevo" id="nuevo_categoria" value="">
+                                    </div>
+                                </div>
+                                <!-- RONDA 74: estos dos campos faltaban y el
+                                     producto nuevo quedaba siempre en UND y
+                                     stock minimo 5. Ahora son iguales que en
+                                     el modal Registrar Nuevo Producto. -->
+                                <div>
+                                    <label class="comp-label">Unidad de Medida</label>
+                                    <select name="unidad_medida_nuevo" id="nuevo_unidad_medida" class="comp-select">
+                                        <option value="UND">Unidad (UND)</option>
+                                        <option value="KG">Kilogramo (KG)</option>
                                     </select>
+                                </div>
+                                <div>
+                                    <label class="comp-label">Stock Mínimo Alerta</label>
+                                    <input type="number" step="0.01" name="stock_minimo_nuevo" id="nuevo_stock_minimo" class="comp-input" value="5" placeholder="Ej: 5">
+                                </div>
+                            </div>
+                            <!-- RONDA 69: imagenes del producto nuevo. Antes el
+                                 formulario de compra no tenia donde subirlas y el
+                                 producto quedaba con la imagen por defecto. Son
+                                 las mismas 4 imagenes del modal Nuevo Producto. -->
+                            <div style="margin-top: 12px;">
+                                <label class="comp-label" style="display: block; font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; margin-bottom: 8px;">Imágenes del Producto (hasta 4 imágenes)</label>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                                    <div style="border: 1.5px dashed #cbd5e1; border-radius: 10px; padding: 10px; background: #f8fafc; text-align: center;">
+                                        <span style="display:block; font-size: 0.72rem; font-weight: 800; color: #15803d; text-transform: uppercase; margin-bottom: 4px;">1. Imagen Principal</span>
+                                        <label for="compraFile1" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #15803d; color: #fff; font-size: 0.75rem; font-weight: 700; border-radius: 6px; cursor: pointer;">
+                                            <span>Subir archivo</span>
+                                            <input type="file" id="compraFile1" name="imagen" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="previewImgCompra(this, 'prevCompra1', 'lblCompra1')">
+                                        </label>
+                                        <span id="lblCompra1" style="display:block; font-size: 0.72rem; color: #64748b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Principal</span>
+                                        <img id="prevCompra1" src="" style="display:none; max-height: 48px; border-radius: 6px; margin: 4px auto 0 auto; border: 1px solid #cbd5e1;" alt="">
+                                        <input type="text" name="imagen_url" placeholder="o URL directo..." style="width:100%; margin-top: 6px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.78rem; box-sizing: border-box;" oninput="document.getElementById('prevCompra1').src = this.value; document.getElementById('prevCompra1').style.display = 'block';">
+                                    </div>
+                                    <div style="border: 1.5px dashed #cbd5e1; border-radius: 10px; padding: 10px; background: #f8fafc; text-align: center;">
+                                        <span style="display:block; font-size: 0.72rem; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 4px;">2. Imagen 2 (Galería)</span>
+                                        <label for="compraFile2" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #475569; color: #fff; font-size: 0.75rem; font-weight: 700; border-radius: 6px; cursor: pointer;">
+                                            <span>Subir archivo</span>
+                                            <input type="file" id="compraFile2" name="imagen_2" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="previewImgCompra(this, 'prevCompra2', 'lblCompra2')">
+                                        </label>
+                                        <span id="lblCompra2" style="display:block; font-size: 0.72rem; color: #64748b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Galería 2</span>
+                                        <img id="prevCompra2" src="" style="display:none; max-height: 48px; border-radius: 6px; margin: 4px auto 0 auto; border: 1px solid #cbd5e1;" alt="">
+                                        <input type="text" name="imagen_url_2" placeholder="o URL directo..." style="width:100%; margin-top: 6px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.78rem; box-sizing: border-box;" oninput="document.getElementById('prevCompra2').src = this.value; document.getElementById('prevCompra2').style.display = 'block';">
+                                    </div>
+                                    <div style="border: 1.5px dashed #cbd5e1; border-radius: 10px; padding: 10px; background: #f8fafc; text-align: center;">
+                                        <span style="display:block; font-size: 0.72rem; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 4px;">3. Imagen 3 (Galería)</span>
+                                        <label for="compraFile3" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #475569; color: #fff; font-size: 0.75rem; font-weight: 700; border-radius: 6px; cursor: pointer;">
+                                            <span>Subir archivo</span>
+                                            <input type="file" id="compraFile3" name="imagen_3" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="previewImgCompra(this, 'prevCompra3', 'lblCompra3')">
+                                        </label>
+                                        <span id="lblCompra3" style="display:block; font-size: 0.72rem; color: #64748b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Galería 3</span>
+                                        <img id="prevCompra3" src="" style="display:none; max-height: 48px; border-radius: 6px; margin: 4px auto 0 auto; border: 1px solid #cbd5e1;" alt="">
+                                        <input type="text" name="imagen_url_3" placeholder="o URL directo..." style="width:100%; margin-top: 6px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.78rem; box-sizing: border-box;" oninput="document.getElementById('prevCompra3').src = this.value; document.getElementById('prevCompra3').style.display = 'block';">
+                                    </div>
+                                    <div style="border: 1.5px dashed #cbd5e1; border-radius: 10px; padding: 10px; background: #f8fafc; text-align: center;">
+                                        <span style="display:block; font-size: 0.72rem; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 4px;">4. Imagen 4 (Galería)</span>
+                                        <label for="compraFile4" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #475569; color: #fff; font-size: 0.75rem; font-weight: 700; border-radius: 6px; cursor: pointer;">
+                                            <span>Subir archivo</span>
+                                            <input type="file" id="compraFile4" name="imagen_4" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="previewImgCompra(this, 'prevCompra4', 'lblCompra4')">
+                                        </label>
+                                        <span id="lblCompra4" style="display:block; font-size: 0.72rem; color: #64748b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Galería 4</span>
+                                        <img id="prevCompra4" src="" style="display:none; max-height: 48px; border-radius: 6px; margin: 4px auto 0 auto; border: 1px solid #cbd5e1;" alt="">
+                                        <input type="text" name="imagen_url_4" placeholder="o URL directo..." style="width:100%; margin-top: 6px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.78rem; box-sizing: border-box;" oninput="document.getElementById('prevCompra4').src = this.value; document.getElementById('prevCompra4').style.display = 'block';">
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -393,7 +475,9 @@ $cantProveedoresConCompras = count($proveedoresDistintos);
             </div>
             <div class="comp-modal-footer">
                 <button type="submit" class="btn btn-primary" id="btnGuardarCompra" style="background:#15803d; color:#fff; padding:9px 20px; border-radius:8px; border:none; font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(21,128,61,0.25);">
-                    <i class="fa-solid fa-check"></i> Registrar Compra en Kardex
+                    <!-- RONDA 80: solo "Registrar Compra". Ya se sabe que va al
+                         Kardex, no hace falta decirlo en el boton. -->
+                    <i class="fa-solid fa-check"></i> Registrar Compra
                 </button>
             </div>
         </form>
@@ -401,7 +485,110 @@ $cantProveedoresConCompras = count($proveedoresDistintos);
 </div>
 
 <script>
-    const listaProductos = <?= json_encode($productos) ?>;
+    // Ronda 4 (QA-64): JSON_INVALID_UTF8_SUBSTITUTE para que un byte no
+    // UTF-8 en un dato vivo no devuelva false y deje el script en blanco.
+    const listaProductos = <?= json_encode($productos, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE) ?: '[]' ?>;
+
+    // RONDA 69: vista previa de la imagen elegida en el Nuevo Producto de
+    // la compra. Igual que previewImgModal del inventario, pero con los ids
+    // de este modal (la pagina de compras no carga inventario.js).
+    function previewImgCompra(input, imgId, labelId) {
+        if (input.files && input.files[0]) {
+            var file = input.files[0];
+            var allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+            var ext = (file.name.split('.').pop() || '').toLowerCase();
+            var lbl = document.getElementById(labelId);
+            if (allowedTypes.indexOf(file.type) === -1 && ['jpg', 'jpeg', 'png', 'webp'].indexOf(ext) === -1) {
+                input.value = '';
+                if (lbl) { lbl.textContent = 'Formato no permitido. Solo JPG, PNG o WebP.'; lbl.style.color = '#dc2626'; }
+                return;
+            }
+            if (file.size > 3145728) {
+                input.value = '';
+                if (lbl) { lbl.textContent = 'La imagen supera los 3 MB.'; lbl.style.color = '#dc2626'; }
+                return;
+            }
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                var img = document.getElementById(imgId);
+                if (img) { img.src = e.target.result; img.style.display = 'block'; }
+                if (lbl) { lbl.textContent = file.name; lbl.style.color = '#64748b'; }
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    // RONDA 80: buscador de subcategorias del modal de compra. Igual que
+    // el de Editar Producto (inventario.js::initSubcatCombo): filtra por
+    // nombre y por ruta, se abre hacia arriba si no cabe abajo y guarda
+    // el id elegido en el campo oculto id_categoria_nuevo.
+    function initSubcatComboCompra() {
+        const input = document.getElementById('compraSubcatInput');
+        const dd = document.getElementById('compraSubcatDropdown');
+        const idField = document.getElementById('nuevo_categoria');
+        if (!input || !dd || !idField) return;
+        if (input.dataset.subcatReady === '1') return;
+        input.dataset.subcatReady = '1';
+        const opciones = Array.from(dd.querySelectorAll('.subcat-option'));
+        const vacio = dd.querySelector('.subcat-empty');
+        const normaliza = function(txt) {
+            return String(txt || '').toLowerCase()
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        };
+        const filtrar = function() {
+            const q = normaliza(input.value);
+            let visibles = 0;
+            opciones.forEach(function(opt) {
+                const pathEl = opt.querySelector('.subcat-opt-path');
+                const texto = normaliza((opt.dataset.nombre || '') + ' ' + (pathEl ? pathEl.textContent : ''));
+                const coincide = !q || texto.indexOf(q) !== -1;
+                opt.style.display = coincide ? '' : 'none';
+                if (coincide) visibles++;
+            });
+            if (vacio) vacio.style.display = visibles === 0 ? 'block' : 'none';
+        };
+        const abrir = function() {
+            dd.classList.add('open');
+            dd.classList.remove('open-up');
+            input.setAttribute('aria-expanded', 'true');
+            var rect = input.getBoundingClientRect();
+            var alto = dd.offsetHeight || 220;
+            if (window.innerHeight - rect.bottom < alto + 8) dd.classList.add('open-up');
+        };
+        const cerrar = function() {
+            dd.classList.remove('open');
+            input.setAttribute('aria-expanded', 'false');
+        };
+        const mostrarTodas = function() {
+            opciones.forEach(function(opt) { opt.style.display = ''; });
+            if (vacio) vacio.style.display = 'none';
+        };
+        input.addEventListener('focus', function() { mostrarTodas(); abrir(); });
+        input.addEventListener('click', function() { mostrarTodas(); abrir(); });
+        input.addEventListener('input', function() {
+            idField.value = '';
+            input.classList.remove('subcat-invalid');
+            input.setCustomValidity('Selecciona una subcategoría de la lista.');
+            filtrar();
+            abrir();
+        });
+        input.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') cerrar();
+        });
+        dd.addEventListener('mousedown', function(e) {
+            const opt = e.target.closest('.subcat-option');
+            if (!opt) return;
+            e.preventDefault();
+            idField.value = opt.dataset.id || '';
+            input.value = opt.dataset.nombre || '';
+            input.classList.remove('subcat-invalid');
+            input.setCustomValidity('');
+            cerrar();
+        });
+        document.addEventListener('click', function(e) {
+            if (!input.parentElement.contains(e.target)) cerrar();
+        });
+    }
 
     function abrirModalCompra() {
         document.getElementById('modalCompra').classList.add('active');
@@ -411,6 +598,7 @@ $cantProveedoresConCompras = count($proveedoresDistintos);
         document.getElementById('actualizar_oferta').value = '0';
         cambiarTipoIngreso('existente');
         toggleOfertaCompra(false);
+        initSubcatComboCompra();
     }
 
     function cerrarModalCompra() {
@@ -431,6 +619,10 @@ $cantProveedoresConCompras = count($proveedoresDistintos);
             boxEx.style.display = 'none';
             document.getElementById('nuevo_nombre').required = true;
             document.getElementById('buscadorProductoCompra').required = false;
+            // RONDA 80: el buscador de subcategoria solo es obligatorio
+            // en la pestaña Nuevo Producto.
+            var subcatCompraInput = document.getElementById('compraSubcatInput');
+            if (subcatCompraInput) subcatCompraInput.required = true;
         } else {
             btnEx.classList.add('active');
             btnNv.classList.remove('active');
@@ -438,6 +630,8 @@ $cantProveedoresConCompras = count($proveedoresDistintos);
             boxNv.style.display = 'none';
             document.getElementById('nuevo_nombre').required = false;
             document.getElementById('buscadorProductoCompra').required = true;
+            var subcatCompraInput2 = document.getElementById('compraSubcatInput');
+            if (subcatCompraInput2) subcatCompraInput2.required = false;
         }
     }
 
@@ -461,7 +655,7 @@ $cantProveedoresConCompras = count($proveedoresDistintos);
             dd.innerHTML = matches.map(p => `
                 <div class="prod-dropdown-item" onclick="seleccionarProductoCompra(${JSON.stringify(p).replace(/"/g, '&quot;')})">
                     <div>
-                        <strong style="color:#0f172a; font-size:0.88rem;">${p.nombre}</strong>
+                        <strong style="color:#0f172a; font-size:0.88rem;">${p.titulo || p.nombre || ''}</strong>
                         <div style="font-size:0.75rem; color:#64748b;">
                             SKU: <strong style="color:#0284c7;">${p.sku || p.codigo || 'S/SKU'}</strong> &bull; Cód: ${p.codigo_barras || 'S/C'}
                         </div>

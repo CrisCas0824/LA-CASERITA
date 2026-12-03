@@ -35,15 +35,16 @@ foreach ($verificaciones as $v) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Auditoría de Pagos Yape & Plin — ERP La Caserita</title>
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
-    <link rel="stylesheet" href="Styles/global.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-home.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/admin-spa.css?v=<?= time(); ?>">
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="Scripts/admin-spa.js?v=<?= time(); ?>" defer></script>
-    <script src="Scripts/pagination.js?v=<?= time(); ?>"></script>
-<link rel="stylesheet" href="Styles/Vistas/Admin/verificacion_pagos.css?v=<?= filemtime(__DIR__ . '/../../Styles/Vistas/Admin/verificacion_pagos.css'); ?>">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-home.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=90">
+    <link rel="stylesheet" href="Styles/admin-spa.css?v=90">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
+    <script src="Scripts/admin-spa.js?v=90" defer></script>
+    <script src="Scripts/pagination.js?v=90"></script>
+<link rel="stylesheet" href="Styles/Vistas/Admin/verificacion_pagos.css?v=90">
 </head>
 <body>
     <div class="admin-layout">
@@ -85,7 +86,7 @@ foreach ($verificaciones as $v) {
 <!-- Modal Confirmación Reutilizable (Imagen 3 / Ventas) -->
 <div class="verif-modal-overlay" id="verifConfirmModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.60); z-index: 999999; backdrop-filter: blur(3px); align-items: center; justify-content: center; padding: 16px;">
     <div style="background: #ffffff; border-radius: 18px; width: min(440px, 94vw); padding: 28px 24px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.25); margin: auto; position: relative;">
-        <button type="button" class="btn-close-universal" onclick="window.cerrarVerifConfirmacion()" aria-label="Cerrar modal" style="position: absolute; top: 14px; right: 14px;">&times;</button>
+        <button type="button" class="btn-close-universal" onclick="window.cerrarVerifConfirmacion()" aria-label="Cerrar modal" style="position: absolute; top: 14px; right: 14px;"><span class="x-glyph" aria-hidden="true">&times;</span></button>
         <div id="verifConfirmIconBox" style="width: 56px; height: 56px; border-radius: 50%; background: #dcfce7; color: #15803d; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 16px;">
             <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
         </div>
@@ -164,20 +165,14 @@ foreach ($verificaciones as $v) {
     </div>
 </main>
 
-<!-- Modal Zoom Voucher Lightbox -->
-<div id="modalZoom" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 99999; justify-content: center; align-items: center; padding: 20px;" onclick="window.cerrarZoom()">
-    <div style="max-width: 90%; max-height: 90%; position: relative;" onclick="event.stopPropagation()">
-        <button type="button" class="btn-close-universal" onclick="window.cerrarZoom()" aria-label="Cerrar" style="position: absolute; top: -14px; right: -14px;">&times;</button>
-        <img id="imgZoomVoucher" src="" style="max-width: 100%; max-height: 85vh; border-radius: 12px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);">
-    </div>
-</div>
-
+<!-- RONDA 25 (QA-137): lightbox del voucher eliminado con la columna
+     captura_voucher (nada lo llamaba: la tabla muestra codigo + celular). -->
 <!-- Modal Rechazo -->
 <div id="modalRechazo" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99999; justify-content: center; align-items: center; padding: 20px;">
     <div style="background: #ffffff; border-radius: 16px; width: 100%; max-width: 460px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.15);">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
             <h3 style="margin: 0; font-size: 1.2rem; font-weight: 800; color: #dc2626;">Rechazar Comprobante de Pago</h3>
-            <button type="button" class="btn-close-universal" onclick="window.cerrarModalRechazo()" aria-label="Cerrar modal">&times;</button>
+            <button type="button" class="btn-close-universal" onclick="window.cerrarModalRechazo()" aria-label="Cerrar modal"><span class="x-glyph" aria-hidden="true">&times;</span></button>
         </div>
         <p style="margin: 0 0 16px; font-size: 0.85rem; color: #64748b;">Indique el motivo por el cual no coincide el comprobante. El pedido quedará cancelado en el sistema.</p>
         <form id="formRechazoModal" onsubmit="window.enviarRechazoAjax(event)">
@@ -194,7 +189,9 @@ foreach ($verificaciones as $v) {
 </div>
 
 <script>
-    let listaVerificaciones = <?= json_encode($verificaciones); ?>;
+    let listaVerificaciones = <?= json_encode($verificaciones, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE); ?>;
+    // QA-08: token CSRF para aprobar/rechazar (los endpoints lo exigen).
+    const CSRF_TOKEN_VERIF = "<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8') ?>";
     let filtroEstado = '<?= $filtro; ?>';
     let busquedaTexto = '';
     let paginaActual = 1;
@@ -323,6 +320,7 @@ foreach ($verificaciones as $v) {
             function() {
                 const formData = new FormData();
                 formData.append('id_verificacion', idVerif);
+                formData.append('csrf_token', CSRF_TOKEN_VERIF);
 
                 fetch('index.php?action=aprobar_verificacion_pago', {
                     method: 'POST',
@@ -349,6 +347,7 @@ foreach ($verificaciones as $v) {
         );
     };
 
+
     // ACCIÓN RECHAZAR PAGO (CON MODAL DE CONFIRMACIÓN Y NOTIFICACIÓN ARRIBA)
     window.enviarRechazoAjax = function(e) {
         e.preventDefault();
@@ -364,6 +363,7 @@ foreach ($verificaciones as $v) {
                 const formData = new FormData();
                 formData.append('id_verificacion', idVerif);
                 formData.append('motivo_rechazo', motivo);
+                formData.append('csrf_token', CSRF_TOKEN_VERIF);
 
                 fetch('index.php?action=rechazar_verificacion_pago', {
                     method: 'POST',
@@ -507,19 +507,6 @@ foreach ($verificaciones as $v) {
     window.cambiarPagina = function(p) {
         paginaActual = p;
         renderizarTabla();
-    };
-
-    window.verVoucherZoom = function(src) {
-        const img = document.getElementById('imgZoomVoucher');
-        const modal = document.getElementById('modalZoom');
-        if (img && modal) {
-            img.src = src;
-            modal.style.display = 'flex';
-        }
-    };
-    window.cerrarZoom = function() {
-        const modal = document.getElementById('modalZoom');
-        if (modal) modal.style.display = 'none';
     };
 
     window.abrirModalRechazo = function(id) {

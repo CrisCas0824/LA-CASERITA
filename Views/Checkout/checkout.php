@@ -44,12 +44,18 @@ $direccionTexto = static function (?array $d) use ($escapar): string {
 
 $idMetodoInicial = !empty($metodosPago) ? (int)$metodosPago[0]['id_metodo'] : 0;
 $tieneDireccion  = !empty($direccionSeleccionada);
-$puedeContinuar  = !empty($productosCheckout) && $carritoValido && !empty($metodosPago) && $tieneDireccion;
+// QA-55: el botón "Hacer pedido" NO depende de tener una dirección principal
+// guardada: la dirección puede escribirse directamente en el checkout aunque
+// el usuario no tenga ninguna en su perfil. La validación de la dirección de
+// delivery la hacen goNext1() en cliente y crearPedido() en servidor, que
+// crea la dirección de la venta si no existe. Bloquear aquí era el bug que
+// impedía comprar a usuarios nuevos.
+$puedeContinuar  = !empty($productosCheckout) && $carritoValido && !empty($metodosPago);
 
 // Build distritos JS array for JS cost update
 $distritosJson = json_encode(array_map(function($d) {
     return ['id' => (int)$d['id_distrito'], 'nombre' => $d['nombre'], 'costo' => (float)$d['costo_delivery']];
-}, $distritos));
+}, $distritos), JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -58,13 +64,14 @@ $distritosJson = json_encode(array_map(function($d) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Checkout &mdash; La Caserita</title>
     <meta name="description" content="Completa tu pedido. Selecciona modalidad de entrega, m&eacute;todo de pago y confirma tu orden.">
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="Styles/global.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-checkout.css?v=<?= time(); ?>">
-    <script src="Scripts/normalizador-modales.js?v=<?= filemtime(__DIR__ . '/../../Scripts/normalizador-modales.js'); ?>" defer></script>
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-checkout.css?v=90">
+    <script src="Scripts/normalizador-modales.js?v=90" defer></script>
 </head>
 <body>
 
@@ -120,6 +127,8 @@ $distritosJson = json_encode(array_map(function($d) {
     <input type="hidden" name="id_direccion" id="checkoutDireccionId" value="<?= $direccionSeleccionada ? (int)$direccionSeleccionada['id_direccion'] : ''; ?>">
     <input type="hidden" name="tipo_entrega" id="checkoutTipoEntrega" value="delivery">
     <input type="hidden" name="id_metodo" id="checkoutMetodoId" value="<?= $idMetodoInicial; ?>">
+    <!-- QA-17: solo viaja el token de MercadoPago; PAN/CVV nunca se envían al servidor propio. -->
+    <input type="hidden" name="mp_card_token" id="mp_card_token" value="">
 
     <!-- ================================
          PANEL 1: MODALIDAD DE ENTREGA
@@ -283,7 +292,7 @@ $distritosJson = json_encode(array_map(function($d) {
                                 </option>
                                 <?php endforeach; ?>
                             </select>
-                            <input type="hidden" name="id_distrito" id="checkoutIdDistrito" value="<?= (int)($direccionSeleccionada['id_distrito'] ?? 1); ?>">
+                            <input type="hidden" name="id_distrito" id="checkoutIdDistrito" value="<?= (int)($direccionSeleccionada['id_distrito'] ?? 0) ?: ''; ?>">
                         </div>
 
                         <!-- Fila 3: Referencia (Imagen 2) -->
@@ -329,7 +338,7 @@ $distritosJson = json_encode(array_map(function($d) {
                     <div class="co-products-list">
                         <?php foreach ($productosCheckout as $prod): ?>
                         <div class="co-product-row <?= empty($prod['tiene_stock']) ? 'co-stock-err' : ''; ?>">
-                            <div class="co-product-img"><img src="<?= $escapar($prod['imagen'] ?? ''); ?>" alt="<?= $escapar($prod['titulo'] ?? ''); ?>"></div>
+                            <div class="co-product-img"><img src="<?= $escapar($prod['imagen'] ?? ''); ?>" alt="<?= $escapar($prod['titulo'] ?? ''); ?>" decoding="async" onerror="this.onerror=null;this.src='Images/logo_backup.png';"></div>
                             <div class="co-product-data">
                                 <span><?= $escapar($prod['titulo'] ?? ''); ?></span>
                                 <small><?= $escapar($prod['cantidad']); ?> <?= $obtenerUnidad($prod['unidad_medida'] ?? 'UND'); ?> &times; <?= $formatearMoneda($prod['precio'] ?? 0); ?></small>
@@ -386,18 +395,20 @@ $distritosJson = json_encode(array_map(function($d) {
                         $esTarjeta = strpos($nombreM, 'tarjeta') !== false;
                         
                         if ($esYapePlin) {
-                            $iconoM = '<img src="public/images/yape-plin-icon.png" alt="Yape Plin" style="height:24px;">'; // Fallback text icon if img not there
-                            $iconoM = '<div style="display:flex; gap:4px;"><span style="color:#6A1B9A; font-weight:bold; background:#e1bee7; padding:2px 4px; border-radius:4px; font-size:10px;">Yape</span><span style="color:#00BFA5; font-weight:bold; background:#b2dfdb; padding:2px 4px; border-radius:4px; font-size:10px;">Plin</span></div>';
+                            $iconoM = '<span style="color:#6A1B9A; font-weight:bold; background:#e1bee7; padding:2px 4px; border-radius:4px; font-size:10px;">Yape</span>';
                         } elseif ($esTarjeta) {
                             $iconoM = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d32f2f" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>';
                         } else {
                             $iconoM = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#388e3c" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>';
                         }
                         ?>
+                        <!-- RONDA 25 (QA-136): data-qr eliminado con la columna codigo_qr. -->
+                        <!-- RONDA 27 (QA-156): este comentario estaba DENTRO de la etiqueta
+                             <label> y la rompia: los data-* se veian como texto en la pagina.
+                             Un comentario HTML nunca va dentro de una etiqueta. -->
                         <label class="co-option <?= $idx === 0 ? 'active' : ''; ?>"
                             data-payment-option="<?= (int)$metodo['id_metodo']; ?>"
                             data-nombre-metodo="<?= htmlspecialchars(strtolower($metodo['nombre'])); ?>"
-                            data-qr="<?= htmlspecialchars($metodo['codigo_qr'] ?? ''); ?>"
                             data-cuenta="<?= htmlspecialchars($metodo['numero_cuenta'] ?? '999-111-222'); ?>"
                             data-titular="<?= htmlspecialchars($metodo['titular'] ?? 'La Caserita S.A.C.'); ?>"
                             data-requiere-comprobante="<?= !empty($metodo['requiere_comprobante']) ? '1' : '0'; ?>">
@@ -420,7 +431,7 @@ $distritosJson = json_encode(array_map(function($d) {
                                     <div style="font-family:'Inter', sans-serif; font-size:1.6rem; font-weight:800; letter-spacing:-0.5px; line-height:1.2; margin-bottom:4px;">
                                         Pago en Efectivo
                                     </div>
-                                    <div style="font-size:0.85rem; opacity:0.95; font-weight:500;">
+                                    <div id="efectivoSubtitulo" style="font-size:0.85rem; opacity:0.95; font-weight:500;">
                                         Pagas contra entrega al recibir tu pedido
                                     </div>
                                 </div>
@@ -441,7 +452,7 @@ $distritosJson = json_encode(array_map(function($d) {
                                             <span style="background:#f1f5f9; color:#475569; font-weight:700; font-size:1rem; padding:12px 14px; border-right:1px solid #cbd5e1; user-select:none;">
                                                 S/
                                             </span>
-                                            <input type="number" step="0.10" name="monto_efectivo" id="monto_efectivo" placeholder="Ej. <?= number_format($total, 2, '.', ''); ?>" style="flex:1; border:none; padding:12px 14px; font-size:1.05rem; font-weight:600; font-family:monospace; outline:none; color:#0f172a;">
+                                            <input type="number" step="0.10" min="0" name="monto_efectivo" id="monto_efectivo" placeholder="Ej. <?= number_format($total, 2, '.', ''); ?>" style="flex:1; border:none; padding:12px 14px; font-size:1.05rem; font-weight:600; font-family:monospace; outline:none; color:#0f172a;">
                                         </div>
                                         <small id="efectivoError" style="color:#d32f2f; display:none; margin-top:6px; font-size:0.85rem; font-weight:500;">El monto ingresado debe ser mayor o igual al total a pagar.</small>
                                     </div>
@@ -460,10 +471,10 @@ $distritosJson = json_encode(array_map(function($d) {
                                         <strong id="textoVueltoEfectivo" style="color:#047857; font-size:1.15rem; font-weight:800;">S/ 0.00</strong>
                                     </div>
 
-                                    <!-- Nota informativa repartidor -->
+                                    <!-- Nota informativa repartidor (RONDA 39 QA-179: con recojo en tienda no hay repartidor ni entrega a domicilio; el texto cambia por JS segun el tipo de entrega) -->
                                     <div style="display:flex; align-items:center; gap:8px; font-size:0.82rem; color:#64748b; line-height:1.4;">
-                                        <span style="font-size:1.1rem;">🛵</span>
-                                        <span>El repartidor llevará el cambio indicado al entregar tu pedido en tu puerta.</span>
+                                        <span id="efectivoIconoRepartidor" style="font-size:1.1rem;">🛵</span>
+                                        <span id="efectivoNotaRepartidor">El repartidor llevará el cambio indicado al entregar tu pedido en tu puerta.</span>
                                     </div>
                                 </div>
                             </div>
@@ -500,6 +511,8 @@ $distritosJson = json_encode(array_map(function($d) {
                                             </span>
                                             <input type="tel" name="celular_yape_plin" id="celular_yape_plin" placeholder="987 654 321" maxlength="11" inputmode="numeric" style="flex:1; border:none; padding:12px 14px; font-size:1.05rem; font-weight:600; font-family:monospace; outline:none; color:#0f172a;">
                                         </div>
+                                        <!-- RONDA 17 (QA-116): el error se muestra aqui mismo, en el campo. -->
+                                        <small class="co-field-error" id="errCelularYape"></small>
                                     </div>
 
                                     <!-- Campo: Código de aprobación (6 casillas OTP) -->
@@ -515,6 +528,8 @@ $distritosJson = json_encode(array_map(function($d) {
                                             <input type="text" class="yape-otp-box" maxlength="1" data-idx="4" inputmode="numeric" pattern="[0-9]*" placeholder="0" style="flex:1; min-width:0; height:52px; text-align:center; font-size:1.4rem; font-weight:800; border:1.5px solid #cbd5e1; border-radius:8px; outline:none; color:#73228B; transition:all 0.2s; background:#fff;">
                                             <input type="text" class="yape-otp-box" maxlength="1" data-idx="5" inputmode="numeric" pattern="[0-9]*" placeholder="0" style="flex:1; min-width:0; height:52px; text-align:center; font-size:1.4rem; font-weight:800; border:1.5px solid #cbd5e1; border-radius:8px; outline:none; color:#73228B; transition:all 0.2s; background:#fff;">
                                         </div>
+                                        <!-- RONDA 17 (QA-116): el error se muestra aqui mismo, en el campo. -->
+                                        <small class="co-field-error" id="errCodigoYape"></small>
                                         <input type="hidden" name="codigo_yape_plin" id="codigo_yape_plin" value="">
                                         <input type="hidden" name="billetera_seleccionada" id="billetera_seleccionada" value="Yape">
                                     </div>
@@ -579,29 +594,46 @@ $distritosJson = json_encode(array_map(function($d) {
                                     </div>
                                 </div>
 
+                                <!-- RONDA 30 (QA-164): el distintivo de sandbox se quito del
+                                     checkout por pedido del usuario. El modo sandbox se sigue
+                                     validando en el servidor (QA-160) y el aviso de claves vive
+                                     en el panel del administrador (QA-163). -->
+
                                 <!-- Formulario Tarjeta con Detección en Tiempo Real -->
                                 <div class="co-form-group" style="margin-bottom:16px;">
-                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                                        <label style="font-weight:600; font-size:0.9rem; margin:0;">Número de tarjeta <span class="co-required">*</span></label>
-                                        <span id="ccBadgeMarca" style="font-size:0.75rem; font-weight:700; padding:2px 8px; border-radius:6px; background:#e2e8f0; color:#475569; display:inline-flex; align-items:center; gap:4px;">
-                                            💳 Tarjeta
-                                        </span>
-                                    </div>
-                                    <input type="text" name="cc_numero" id="cc_numero" placeholder="1234 5678 9012 3456" maxlength="19" style="width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:8px; font-size:1rem; box-sizing:border-box;">
+                                    <!-- RONDA 16 (QA-106): se quito el distintivo "Tarjeta" junto al
+                                     titulo: la marca ya se ve en la tarjeta visual de arriba. -->
+                                <label style="font-weight:600; font-size:0.9rem; margin:0 0 6px; display:block;">Número de tarjeta <span class="co-required">*</span></label>
+                                    <!-- RONDA 28 (QA-161): autocompletado con los valores de tarjeta
+                                         (cc-number/cc-exp/cc-csc/cc-name) en vez de "off": asi el
+                                         navegador puede autocompletar de forma segura cuando la pagina
+                                         es HTTPS. En localhost (HTTP) el navegador lo deshabilita igual
+                                         y avisa: es proteccion del navegador, no un error de la tienda.
+                                         El numero nunca viaja al servidor propio: lo tokeniza el SDK de
+                                         MercadoPago por HTTPS (QA-17). -->
+                                    <input type="text" id="cc_numero" autocomplete="cc-number" placeholder="1234 5678 9012 3456" maxlength="19" style="width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:8px; font-size:1rem; box-sizing:border-box;">
+                                    <!-- RONDA 17 (QA-116): el error se muestra aqui mismo, en el campo. -->
+                                    <small class="co-field-error" id="errCcNumero"></small>
                                 </div>
                                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
                                     <div class="co-form-group">
                                         <label style="font-weight:600; font-size:0.9rem;">Vencimiento <span class="co-required">*</span></label>
-                                        <input type="text" name="cc_vencimiento" id="cc_vencimiento" placeholder="MM/AA" maxlength="5" style="width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:8px; font-size:1rem; box-sizing:border-box;">
+                                        <input type="text" id="cc_vencimiento" autocomplete="cc-exp" placeholder="MM/AA" maxlength="5" style="width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:8px; font-size:1rem; box-sizing:border-box;">
+                                        <!-- RONDA 17 (QA-116): el error se muestra aqui mismo, en el campo. -->
+                                        <small class="co-field-error" id="errCcVencimiento"></small>
                                     </div>
                                     <div class="co-form-group">
                                         <label style="font-weight:600; font-size:0.9rem;">CVV <span class="co-required">*</span></label>
-                                        <input type="password" name="cc_cvv" id="cc_cvv" placeholder="•••" maxlength="4" oninput="this.value = this.value.replace(/[^0-9]/g, '');" style="width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:8px; font-size:1rem; box-sizing:border-box;">
+                                        <input type="password" id="cc_cvv" autocomplete="cc-csc" placeholder="•••" maxlength="4" oninput="this.value = this.value.replace(/[^0-9]/g, '');" style="width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:8px; font-size:1rem; box-sizing:border-box;">
+                                        <!-- RONDA 17 (QA-116): el error se muestra aqui mismo, en el campo. -->
+                                        <small class="co-field-error" id="errCcCvv"></small>
                                     </div>
                                 </div>
                                 <div class="co-form-group">
                                     <label style="font-weight:600; font-size:0.9rem;">Nombre en la tarjeta <span class="co-required">*</span></label>
-                                    <input type="text" name="cc_nombre" id="cc_nombre" placeholder="JUAN PÉREZ" oninput="this.value = this.value.replace(/[^a-zA-Z\s]/g, '');" style="width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:8px; font-size:1rem; box-sizing:border-box; text-transform:uppercase;">
+                                    <input type="text" id="cc_nombre" autocomplete="cc-name" placeholder="JUAN PÉREZ" oninput="this.value = this.value.replace(/[^a-zA-Z\s]/g, '');" style="width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:8px; font-size:1rem; box-sizing:border-box; text-transform:uppercase;">
+                                    <!-- RONDA 17 (QA-116): el error se muestra aqui mismo, en el campo. -->
+                                    <small class="co-field-error" id="errCcNombre"></small>
                                 </div>
                             </div>
                         <?php endif; ?>
@@ -625,7 +657,7 @@ $distritosJson = json_encode(array_map(function($d) {
                     <div class="co-products-list">
                         <?php foreach ($productosCheckout as $prod): ?>
                         <div class="co-product-row <?= empty($prod['tiene_stock']) ? 'co-stock-err' : ''; ?>">
-                            <div class="co-product-img"><img src="<?= $escapar($prod['imagen'] ?? ''); ?>" alt="<?= $escapar($prod['titulo'] ?? ''); ?>"></div>
+                            <div class="co-product-img"><img src="<?= $escapar($prod['imagen'] ?? ''); ?>" alt="<?= $escapar($prod['titulo'] ?? ''); ?>" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='Images/logo_backup.png';"></div>
                             <div class="co-product-data">
                                 <span><?= $escapar($prod['titulo'] ?? ''); ?></span>
                                 <small><?= $escapar($prod['cantidad']); ?> <?= $obtenerUnidad($prod['unidad_medida'] ?? 'UND'); ?> &times; <?= $formatearMoneda($prod['precio'] ?? 0); ?></small>
@@ -711,8 +743,6 @@ $distritosJson = json_encode(array_map(function($d) {
                         Revisa los productos que no tienen stock suficiente.
                     <?php elseif (empty($metodosPago)): ?>
                         No existen m&eacute;todos de pago disponibles.
-                    <?php elseif (!$tieneDireccion): ?>
-                        Selecciona o registra una direcci&oacute;n para delivery.
                     <?php endif; ?>
                 </div>
 
@@ -728,7 +758,7 @@ $distritosJson = json_encode(array_map(function($d) {
                     <div class="co-products-list">
                         <?php foreach ($productosCheckout as $prod): ?>
                         <div class="co-product-row <?= empty($prod['tiene_stock']) ? 'co-stock-err' : ''; ?>">
-                            <div class="co-product-img"><img src="<?= $escapar($prod['imagen'] ?? ''); ?>" alt="<?= $escapar($prod['titulo'] ?? ''); ?>"></div>
+                            <div class="co-product-img"><img src="<?= $escapar($prod['imagen'] ?? ''); ?>" alt="<?= $escapar($prod['titulo'] ?? ''); ?>" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='Images/logo_backup.png';"></div>
                             <div class="co-product-data">
                                 <span><?= $escapar($prod['titulo'] ?? ''); ?></span>
                                 <small><?= $escapar($prod['cantidad']); ?> <?= $obtenerUnidad($prod['unidad_medida'] ?? 'UND'); ?> &times; <?= $formatearMoneda($prod['precio'] ?? 0); ?></small>
@@ -763,9 +793,11 @@ $distritosJson = json_encode(array_map(function($d) {
 </form>
 
 <div class="co-modal-overlay" id="modalConfirmarPedido" aria-hidden="true">
-    <div class="co-modal" role="dialog" aria-modal="true" aria-labelledby="tituloConfirmarPedido">
+    <!-- RONDA 20 (QA-128): como el modal de eliminar del carrito: icono centrado, titulo y texto centrados. -->
+    <div class="co-modal co-modal-centered" role="dialog" aria-modal="true" aria-labelledby="tituloConfirmarPedido">
         <div class="co-modal-head">
             <div>
+                <span class="co-modal-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
                 <span class="co-eyebrow">Revisión final</span>
                 <h2 id="tituloConfirmarPedido">¿Confirmas tu pedido?</h2>
                 <p>Se enviará la orden con los productos y datos que revisaste.</p>
@@ -777,8 +809,31 @@ $distritosJson = json_encode(array_map(function($d) {
             </div>
         </div>
         <div class="co-modal-foot">
-            <button type="button" class="co-btn-secondary" data-close-modal="modalConfirmarPedido">Seguir revisando</button>
+            <!-- RONDA 18 (QA-124): el cierre es el boton Cancelar, no la X (se quito el circulo). -->
+            <button type="button" class="co-btn-secondary" data-close-modal="modalConfirmarPedido">Cancelar</button>
             <button type="button" class="co-btn-submit" id="btnConfirmarPedidoFinal">Sí, hacer pedido</button>
+        </div>
+    </div>
+</div>
+
+<!-- RONDA 16 (QA-110): modal de error de pago (antes era un toast que se
+     borraba solo a los 5 s): mismo diseno que el modal de confirmacion, con
+     un solo boton "Entendido" que lo cierra. Sin X (QA-82: el boton es el
+     cierre). El texto lo pone Scripts/checkout.js (mostrarModalError). -->
+<div class="co-modal-overlay" id="modalErrorCheckout" aria-hidden="true">
+    <!-- RONDA 20 (QA-128): cabecera centrada como los demas modales del checkout (el icono rojo ya estaba centrado). -->
+    <div class="co-modal co-modal-error co-modal-centered" role="dialog" aria-modal="true" aria-labelledby="tituloErrorCheckout">
+        <div class="co-modal-head">
+            <div>
+                <!-- RONDA 17 (QA-115): icono de error rojo (es un error). -->
+                <span class="co-modal-error-icon" aria-hidden="true"><svg width="48" height="48" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#C62828"/><line x1="12" y1="7.5" x2="12" y2="13.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17" r="1.4" fill="#fff"/></svg></span>
+                <span class="co-eyebrow">Error</span>
+                <h2 id="tituloErrorCheckout">No pudimos procesar tu pago</h2>
+                <p class="co-modal-desc" id="mensajeErrorCheckout"></p>
+            </div>
+        </div>
+        <div class="co-modal-foot">
+            <button type="button" class="co-btn-submit co-btn-danger" data-close-modal="modalErrorCheckout">Entendido</button>
         </div>
     </div>
 </div>
@@ -789,14 +844,15 @@ $distritosJson = json_encode(array_map(function($d) {
 
 <!-- MODAL: LISTA DE DIRECCIONES -->
 <div class="co-modal-overlay" id="modalDireccionesCheckout" aria-hidden="true">
-    <div class="co-modal">
+    <!-- RONDA 20 (QA-128): como el modal de eliminar del carrito: icono centrado, titulo y texto centrados. -->
+    <div class="co-modal co-modal-centered">
         <div class="co-modal-head">
             <div>
+                <span class="co-modal-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
                 <span class="co-eyebrow">Entrega</span>
                 <h2>Mis direcciones</h2>
                 <p>Selecciona d&oacute;nde deseas recibir el pedido.</p>
             </div>
-            <button type="button" class="co-modal-close" data-close-modal="modalDireccionesCheckout">&#215;</button>
         </div>
         <div class="co-modal-body">
             <div id="checkoutAddressList" class="co-address-list">
@@ -830,6 +886,7 @@ $distritosJson = json_encode(array_map(function($d) {
             </div>
         </div>
         <div class="co-modal-foot">
+            <!-- RONDA 18 (QA-124): el cierre es el boton Cancelar, no la X (se quito el circulo). -->
             <button type="button" class="co-btn-secondary" data-close-modal="modalDireccionesCheckout">Cancelar</button>
             <button type="button" class="co-btn-primary" id="btnAbrirNuevaDireccion">+ Nueva direcci&oacute;n</button>
         </div>
@@ -838,42 +895,43 @@ $distritosJson = json_encode(array_map(function($d) {
 
 <!-- MODAL: NUEVA DIRECCIÓN (campos Chiclayo) -->
 <div class="co-modal-overlay" id="modalNuevaDireccionCheckout" aria-hidden="true">
-    <div class="co-modal">
+    <!-- RONDA 20 (QA-128): como el modal de eliminar del carrito: icono centrado, titulo y texto centrados. -->
+    <div class="co-modal co-modal-centered">
         <div class="co-modal-head">
             <div>
+                <span class="co-modal-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
                 <span class="co-eyebrow">Direcci&oacute;n</span>
                 <h2>Registrar nueva direcci&oacute;n</h2>
                 <p>Esta direcci&oacute;n tambi&eacute;n se guardar&aacute; en tu cuenta.</p>
             </div>
-            <button type="button" class="co-modal-close" data-close-modal="modalNuevaDireccionCheckout">&#215;</button>
         </div>
         <form id="formNuevaDireccionCheckout" action="index.php?action=crear_direccion" method="POST" autocomplete="off">
             <input type="hidden" name="csrf_token" value="<?= $escapar($csrf_token); ?>">
-            <input type="hidden" name="departamento" value="Lambayeque">
-            <input type="hidden" name="provincia" value="Chiclayo">
+            <!-- RONDA 25 (QA-140): sin inputs ocultos de departamento/provincia
+                 (columnas eliminadas: la tienda solo reparte en Chiclayo, Lambayeque). -->
             <div class="co-modal-body">
                 <div class="co-form-grid">
                     <!-- Calle / Avenida -->
                     <div class="co-form-group">
-                        <label for="checkoutCalle">Calle / Avenida <span class="co-required">*</span></label>
-                        <input type="text" name="calle" id="checkoutCalle" maxlength="150" placeholder="Ej. Av. Jos&eacute; Balta" required>
+                        <label for="mdCalle">Calle / Avenida <span class="co-required">*</span></label>
+                        <input type="text" name="calle" id="mdCalle" maxlength="150" placeholder="Ej. Av. Jos&eacute; Balta" required>
                         <small class="co-field-error" data-error-for="calle"></small>
                     </div>
                     <!-- Número -->
                     <div class="co-form-group">
-                        <label for="checkoutNumero">N&uacute;mero <span class="co-required">*</span></label>
-                        <input type="text" name="numero" id="checkoutNumero" maxlength="20" placeholder="Ej. 456" required>
+                        <label for="mdNumero">N&uacute;mero <span class="co-required">*</span></label>
+                        <input type="text" name="numero" id="mdNumero" maxlength="20" placeholder="Ej. 456" required>
                         <small class="co-field-error" data-error-for="numero"></small>
                     </div>
                     <!-- Lote / Manzana -->
                     <div class="co-form-group">
-                        <label for="checkoutLote">Lote / Manzana <small style="color:#94a3b8;">(opcional)</small></label>
-                        <input type="text" name="lote_manzana" id="checkoutLote" maxlength="30" placeholder="Ej. Lote 12">
+                        <label for="mdLote">Lote / Manzana <small style="color:#94a3b8;">(opcional)</small></label>
+                        <input type="text" name="lote_manzana" id="mdLote" maxlength="30" placeholder="Ej. Lote 12">
                     </div>
                     <!-- Distrito dropdown -->
                     <div class="co-form-group">
-                        <label for="checkoutDistrito">Distrito <span class="co-required">*</span></label>
-                        <select name="distrito" id="checkoutDistrito" required class="co-select">
+                        <label for="mdDistrito">Distrito <span class="co-required">*</span></label>
+                        <select name="distrito" id="mdDistrito" required class="co-select">
                             <option value="">Selecciona...</option>
                             <?php foreach ($distritos as $dist): ?>
                             <option value="<?= $escapar($dist['nombre']); ?>"
@@ -883,13 +941,13 @@ $distritosJson = json_encode(array_map(function($d) {
                             </option>
                             <?php endforeach; ?>
                         </select>
-                        <input type="hidden" name="id_distrito" id="checkoutIdDistrito" value="">
+                        <input type="hidden" name="id_distrito" id="mdIdDistrito" value="">
                         <small class="co-field-error" data-error-for="distrito"></small>
                     </div>
                     <!-- Referencia -->
                     <div class="co-form-group co-form-full">
-                        <label for="checkoutReferencia">Referencia <small style="color:#94a3b8;">(opcional)</small></label>
-                        <textarea name="referencia" id="checkoutReferencia" rows="3" maxlength="200" placeholder="Ej. Casa color amarilla, frente al parque..."></textarea>
+                        <label for="mdReferencia">Referencia <small style="color:#94a3b8;">(opcional)</small></label>
+                        <textarea name="referencia" id="mdReferencia" rows="3" maxlength="200" placeholder="Ej. Casa color amarilla, frente al parque..."></textarea>
                     </div>
                     <label class="co-checkbox co-form-full">
                         <input type="checkbox" name="es_principal" value="1">
@@ -902,6 +960,7 @@ $distritosJson = json_encode(array_map(function($d) {
                 </div>
             </div>
             <div class="co-modal-foot">
+                <!-- RONDA 18 (QA-124): el cierre es el boton Cancelar, no la X (se quito el circulo). -->
                 <button type="button" class="co-btn-secondary" data-close-modal="modalNuevaDireccionCheckout">Cancelar</button>
                 <button type="submit" class="co-btn-primary" id="btnGuardarDireccionCheckout">Guardar direcci&oacute;n</button>
             </div>
@@ -915,24 +974,13 @@ $distritosJson = json_encode(array_map(function($d) {
 <script>
 var DISTRITOS_DATA = <?= $distritosJson; ?>;
 
-function previewVoucherImage(input) {
-    if (input.files && input.files[0]) {
-        var reader = new FileReader();
-        reader.onload = function(e) {
-            document.getElementById('voucherPreviewImg').src = e.target.result;
-            document.getElementById('voucherPreviewContainer').style.display = 'block';
-            document.getElementById('voucherDropContent').style.display = 'none';
-        };
-        reader.readAsDataURL(input.files[0]);
-    }
-}
-function removeVoucherImage() {
-    var input = document.getElementById('captura_voucher');
-    if (input) input.value = '';
-    document.getElementById('voucherPreviewContainer').style.display = 'none';
-    document.getElementById('voucherDropContent').style.display = 'block';
-}
-
+// RONDA 25 (QA-137): previewVoucherImage/removeVoucherImage eliminadas
+// con la columna captura_voucher (la subida del comprobante ya no existe;
+// el input ya no estaba en el markup, solo quedaban estas funciones).
+// RONDA 26 (QA-151): este comentario era un comentario HTML dentro de <script>:
+// solo se comentaba la primera linea y la segunda se interpretaba como
+// codigo, asi que TODO el script (goToStep, goNext1, goNext2 y los botones)
+// moria y "Continuar al pago" no hacia nada. Ahora es comentario JS.
 var currentStep = 1;
 
 function goToStep(n) {
@@ -1164,6 +1212,12 @@ document.addEventListener('DOMContentLoaded', function() {
             var dist = document.getElementById('checkoutDistrito');
 
             if (!calle || !calle.value.trim() || !num || !num.value.trim() || !dist || !dist.value.trim()) {
+                // RONDA 26 (QA-152): el aviso sale tambien como modal de error
+                // (mostrarToast con 'error' abre el modal, mismo patron que
+                // goNext2): antes solo quedaba el texto en linea y no se veia.
+                if (typeof window.mostrarToast === 'function') {
+                    window.mostrarToast('Por favor completa la direcci\u00f3n de entrega: Calle / Avenida, N\u00famero y Distrito.', 'error');
+                }
                 if (addrReq) {
                     addrReq.textContent = 'Por favor completa la direcci\u00f3n de entrega: Calle / Avenida, N\u00famero y Distrito.';
                     addrReq.removeAttribute('hidden');
@@ -1181,7 +1235,9 @@ document.addEventListener('DOMContentLoaded', function() {
         var hFecha = document.getElementById('checkoutFechaProgramada');
         if (hTipo && hTipo.value === 'programado') {
             if (!hFecha || !hFecha.value) {
-                alert('Por favor selecciona la fecha y hora programada.');
+                if (typeof window.mostrarToast === 'function') {
+                    window.mostrarToast('Por favor selecciona la fecha y hora programada.', 'error');
+                }
                 if (hFecha) hFecha.focus();
                 return;
             }
@@ -1202,8 +1258,6 @@ document.addEventListener('DOMContentLoaded', function() {
         function avisar(msg) {
             if (typeof window.mostrarToast === 'function') {
                 window.mostrarToast(msg, 'error');
-            } else {
-                alert(msg);
             }
         }
 
@@ -1264,6 +1318,29 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (ccName) ccName.focus();
                 return;
             }
+            // RONDA 18 (QA-123): la tarjeta se valida AHORA (antes de pasar
+            // a la confirmacion), no al final. Si falla, el error sale aqui
+            // y no se avanza al paso 3.
+            if (typeof window.validarTarjetaAntesDeConfirmar === 'function') {
+                var b2nsHtml = b2ns ? b2ns.innerHTML : '';
+                if (b2ns) {
+                    b2ns.disabled = true;
+                    b2ns.innerHTML = 'Validando tarjeta...';
+                }
+                window.validarTarjetaAntesDeConfirmar(function (ok, msg, el) {
+                    if (b2ns) {
+                        b2ns.disabled = false;
+                        b2ns.innerHTML = b2nsHtml;
+                    }
+                    if (!ok) {
+                        avisar(msg);
+                        if (el) el.focus();
+                        return;
+                    }
+                    goToStep(3);
+                });
+                return;
+            }
         }
 
         goToStep(3);
@@ -1277,7 +1354,13 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
 <div id="checkoutToastContainer" class="co-toast-container" aria-live="polite"></div>
-<script src="Scripts/checkout.js?v=<?= time(); ?>"></script>
+<!-- QA-17: SDK de MercadoPago para tokenizar la tarjeta en cliente. Sin
+     integrity: MercadoPago no publica hash SRI para el bundle js/v2. -->
+<script src="https://sdk.mercadopago.com/js/v2" defer></script>
+<script>window.MP_PUBLIC_KEY = <?= json_encode($mpPublicKey ?? '', JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE); ?>;</script>
+<!-- RONDA 34 (QA-172): documento del cliente para tokenizar la tarjeta en MercadoPago. -->
+<script>window.MP_DOC_TYPE = <?= json_encode($mpDocType ?? 'DNI', JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE); ?>; window.MP_DOC_NUMBER = <?= json_encode($mpDocNumber ?? '123456789', JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE); ?>;</script>
+<script src="Scripts/checkout.js?v=90" defer></script>
 
 </body>
 </html>

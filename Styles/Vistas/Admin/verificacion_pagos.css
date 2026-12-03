@@ -53,17 +53,36 @@
             font-size: 0.78rem;
             color: #64748b;
         }
+        /* RONDA 5 Ampliación X: X de cierre del toast superior, mismo diseño que
+           la del login (círculo claro #f0fdf4 con X verde #15803d, giro 90° en
+           hover). Antes: × gris #94a3b8 sin borde ni fondo. */
         .top-toast-close {
-            background: none;
-            border: none;
-            font-size: 1.15rem;
-            color: #94a3b8;
-            cursor: pointer;
+            width: 20px;
+            height: 20px;
+            min-width: 20px;
+            min-height: 20px;
+            box-sizing: border-box;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
             padding: 0;
             margin-left: 4px;
+            border: none;
+            border-radius: 0;
+            background: transparent;
+            color: #64748b;
+            font-size: 1.15rem;
+            font-family: Arial, sans-serif;
             line-height: 1;
+            cursor: pointer;
+            box-shadow: none;
+            transition: color 0.2s ease;
         }
-        .top-toast-close:hover { color: #0f172a; }
+        .top-toast-close:hover {
+            background: transparent;
+            color: #0f172a;
+        }
         .top-toast-progress {
             position: absolute;
             bottom: 0;
@@ -96,12 +115,12 @@
             user-select: none;
         }
         .verif-stat-card:hover {
-            border-color: #16a34a;
+            border-color: #15803d;
             transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(22, 163, 74, 0.10);
+            box-shadow: 0 4px 12px rgba(21, 128, 61, 0.10);
         }
         .verif-stat-card.active-card {
-            border: 2px solid #16a34a;
+            border: 2px solid #15803d;
             background: #ffffff;
         }
         .verif-stat-card.active-card .verif-stat-title {

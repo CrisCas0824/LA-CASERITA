@@ -10,21 +10,22 @@ $adminNombre = htmlspecialchars($_SESSION['usuario_nombre'] ?? 'Administrador');
 $adminInicial = strtoupper(substr($adminNombre, 0, 1));
 ?>
 
-<script src="Scripts/normalizador-modales.js?v=<?= time(); ?>" defer></script>
-<script src="Scripts/table-kebab-menu.js?v=<?= time(); ?>" defer></script>
+<script src="Scripts/normalizador-modales.js?v=90" defer></script>
+<script src="Scripts/table-kebab-menu.js?v=90" defer></script>
 
 <div class="admin-sidebar-overlay" id="adminSidebarOverlay"></div>
 
 <aside class="admin-sidebar" id="adminSidebar">
     <!-- Header Móvil -->
+    <!-- RONDA 43 (QA-192): dice "La Caserita" en todos los roles (antes:
+         "Panel ERP (Admin)"). RONDA 44 (QA-199): el logo de La Caserita
+         (antes el icono de usuario). -->
     <div class="sidebar-header-mobile hide-on-desktop">
         <div class="sidebar-mobile-heading">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-            <span>Panel ERP (Admin)</span>
+            <img src="Images/logo.png" alt="La Caserita" class="sidebar-mobile-brand-img">
+            <span>La Caserita</span>
         </div>
-        <button type="button" class="sidebar-close-btn" id="closeAdminSidebar" aria-label="Cerrar Menú">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-        </button>
+        <button type="button" class="sidebar-close-btn" id="closeAdminSidebar" aria-label="Cerrar Menú"><span class="x-glyph" aria-hidden="true">&times;</span></button>
     </div>
     <!-- Brand Desktop -->
     <a href="index.php?action=dashboard_ganancias" class="sidebar-brand hide-on-mobile">
@@ -62,7 +63,7 @@ $adminInicial = strtoupper(substr($adminNombre, 0, 1));
             </li>
             <li>
                 <a href="index.php?action=caja_admin" class="sidebar-link <?= $currentPage === 'caja_admin' ? 'active' : ''; ?>">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
                     Supervisión de caja
                 </a>
             </li>
@@ -74,7 +75,7 @@ $adminInicial = strtoupper(substr($adminNombre, 0, 1));
             </li>
             <li>
                 <a href="index.php?action=delivery_admin" class="sidebar-link <?= $currentPage === 'delivery_admin' ? 'active' : ''; ?>">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="17" r="2"></circle><circle cx="17" cy="17" r="2"></circle><path d="M5 17h-2v-4l2-5h9l4 5h1v4h-2"></path></svg>
+                    <svg class="icon-fill" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 640 512" fill="currentColor" aria-hidden="true"><path d="M48 0C21.5 0 0 21.5 0 48V368c0 26.5 21.5 48 48 48H64c0 53 43 96 96 96s96-43 96-96H384c0 53 43 96 96 96s96-43 96-96h32c17.7 0 32-14.3 32-32s-14.3-32-32-32V288 256 237.3c0-17-6.7-33.3-18.7-45.3L512 114.7c-12-12-28.3-18.7-45.3-18.7H416V48c0-26.5-21.5-48-48-48H48zM416 160h50.7L544 237.3V256H416V160zM112 416a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zm368-48a48 48 0 1 1 0 96 48 48 0 1 1 0-96z"/></svg>
                     Logística y Despacho
                 </a>
             </li>
@@ -90,7 +91,7 @@ $adminInicial = strtoupper(substr($adminNombre, 0, 1));
             <li>
                 <a href="index.php?action=categorias_admin" class="sidebar-link sidebar-link-subitem <?= $currentPage === 'categorias_admin' ? 'active' : ''; ?>">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-                    Categorías
+                    Subcategorías
                 </a>
             </li>
             <li>
@@ -129,6 +130,14 @@ $adminInicial = strtoupper(substr($adminNombre, 0, 1));
         </ul>
 </nav>
 
+    <!-- RONDA 43 (QA-194): boton para plegar el menu (solo iconos) o
+         desplegarlo (iconos + texto). Solo en escritorio; en movil el menu
+         es un cajon y en el POS se abre/cierra con la hamburguesa. -->
+    <button type="button" class="sidebar-collapse-btn" aria-label="Contraer menú" title="Contraer menú">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="11 17 6 12 11 7"></polyline><polyline points="18 17 13 12 18 7"></polyline></svg>
+        <span>Contraer menú</span>
+    </button>
+
     <!-- Footer Sidebar (Estilo Referencia: Avatar, Nombre, Rol y Salir) -->
     <div class="sidebar-footer-user">
         <a href="index.php?action=mi_perfil_admin" class="sidebar-user-info" title="Mi Perfil">
@@ -150,3 +159,4 @@ $adminInicial = strtoupper(substr($adminNombre, 0, 1));
         </a>
     </div>
 </aside>
+<script src="Scripts/sidebar-collapse.js?v=90"></script>

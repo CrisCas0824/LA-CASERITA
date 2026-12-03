@@ -1,0 +1,110 @@
+/**
+ * La Caserita — Términos y Condiciones (Ronda 5, Trabajo 3)
+ * Hoja pequeña y propia de la vista Views/Home/terminos_condiciones.php.
+ * Reutiliza el layout del sitio (main.categoria-vista-main y
+ * .categoria-vista-container de Styles/styles-home.css).
+ * Colores sólidos del sitio: verde #15803d. Sin degradados.
+ */
+
+html body .terminos-pagina {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 28px 32px 36px;
+}
+
+html body .terminos-volver {
+    display: inline-block;
+    margin-bottom: 18px;
+    color: #15803d;
+    font-weight: 600;
+    font-size: 0.95rem;
+    text-decoration: none;
+}
+
+html body .terminos-volver:hover {
+    text-decoration: underline;
+}
+
+html body .terminos-pagina h1 {
+    margin: 0 0 6px;
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.25;
+}
+
+html body .terminos-fecha {
+    margin: 0 0 8px;
+    color: #64748b;
+    font-size: 0.9rem;
+}
+
+html body .terminos-intro {
+    margin: 0;
+    color: #334155;
+    font-size: 0.98rem;
+    line-height: 1.7;
+}
+
+html body .terminos-pagina h2 {
+    margin: 28px 0 10px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #dcfce7;
+    color: #15803d;
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+html body .terminos-pagina p {
+    margin: 0 0 12px;
+    color: #334155;
+    font-size: 0.98rem;
+    line-height: 1.7;
+}
+
+html body .terminos-pagina ul {
+    margin: 0 0 12px;
+    padding-left: 22px;
+    color: #334155;
+    font-size: 0.98rem;
+    line-height: 1.7;
+}
+
+html body .terminos-pagina li {
+    margin-bottom: 6px;
+}
+
+html body .terminos-pagina strong {
+    color: #0f172a;
+}
+
+html body .terminos-contacto {
+    margin-top: 28px;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 12px;
+    padding: 16px 20px;
+}
+
+html body .terminos-contacto p {
+    margin: 0 0 4px;
+}
+
+html body .terminos-contacto p:last-child {
+    margin-bottom: 0;
+}
+
+@media (max-width: 640px) {
+    html body .terminos-pagina {
+        padding: 20px 18px 28px;
+    }
+
+    html body .terminos-pagina h1 {
+        font-size: 1.45rem;
+    }
+}

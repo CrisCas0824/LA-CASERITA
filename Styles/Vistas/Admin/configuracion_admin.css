@@ -84,6 +84,12 @@
     white-space: nowrap;
 }
 .cfg-btn-edit,
+/* RONDA 39 (QA-182): Guardar al final del formulario, a la derecha. */
+.cfg-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 18px;
+}
 .cfg-btn-save {
     background: #15803d;
     color: #fff;

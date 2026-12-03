@@ -217,8 +217,26 @@ document.addEventListener('DOMContentLoaded', function () {
             if (secDir) secDir.style.display = '';
         }
 
+        // RONDA 39 (QA-179): con recojo en tienda no hay repartidor ni
+        // entrega a domicilio: el panel de efectivo no debe hablar de
+        // "contra entrega" ni del repartidor llevando el cambio.
+        actualizarTextosEfectivo();
         actualizarTotales();
     });
+
+    // RONDA 39 (QA-179): textos del panel de efectivo segun el tipo de
+    // entrega. Delivery: "contra entrega" + repartidor llevando el cambio.
+    // Recojo en tienda: pago en tienda al recoger, sin repartidor.
+    function actualizarTextosEfectivo() {
+        const tipo = tipoEntregaInput ? tipoEntregaInput.value : 'delivery';
+        const esRecojo = tipo === 'recojo';
+        const subtitulo = document.getElementById('efectivoSubtitulo');
+        const nota = document.getElementById('efectivoNotaRepartidor');
+        const icono = document.getElementById('efectivoIconoRepartidor');
+        if (subtitulo) subtitulo.textContent = esRecojo ? 'Pagas en tienda al recoger tu pedido' : 'Pagas contra entrega al recibir tu pedido';
+        if (nota) nota.textContent = esRecojo ? 'Pagas en efectivo en la tienda al recoger tu pedido.' : 'El repartidor llevará el cambio indicado al entregar tu pedido en tu puerta.';
+        if (icono) icono.style.display = esRecojo ? 'none' : '';
+    }
 
     /* ════════════════════════════════════
        PAYMENT OPTION SELECTION
@@ -374,7 +392,8 @@ document.addEventListener('DOMContentLoaded', function () {
         formNuevaDireccion.addEventListener('submit', function (e) {
             e.preventDefault();
 
-            const fields = ['departamento', 'provincia', 'distrito', 'calle'];
+            // RONDA 25 (QA-140): sin departamento/provincia (fijos).
+            const fields = ['distrito', 'calle'];
             let valid = true;
 
             fields.forEach(function (field) {
@@ -389,6 +408,15 @@ document.addEventListener('DOMContentLoaded', function () {
             });
 
             if (!valid) return;
+
+            // QA-55: el select del modal tiene su propio id (mdDistrito);
+            // sincronizar el id_distrito elegido antes de enviar.
+            const mdDistSel = formNuevaDireccion.querySelector('[name="distrito"]');
+            const mdIdDist = formNuevaDireccion.querySelector('[name="id_distrito"]');
+            if (mdDistSel && mdIdDist) {
+                const mdOpt = mdDistSel.options[mdDistSel.selectedIndex];
+                mdIdDist.value = mdOpt ? (mdOpt.dataset.id || '') : '';
+            }
 
             btnGuardarDir.disabled = true;
             btnGuardarDir.textContent = 'Guardando...';
@@ -407,8 +435,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     const calle  = formNuevaDireccion.querySelector('[name="calle"]').value.trim();
                     const dist   = formNuevaDireccion.querySelector('[name="distrito"]').value.trim();
-                    const prov   = formNuevaDireccion.querySelector('[name="provincia"]').value.trim();
-                    const depto  = formNuevaDireccion.querySelector('[name="departamento"]').value.trim();
+                    // RONDA 25 (QA-140): provincia/departamento fijos.
+                    const prov   = 'Chiclayo';
+                    const depto  = 'Lambayeque';
                     const ref    = formNuevaDireccion.querySelector('[name="referencia"]').value.trim();
 
                     if (idNueva && direccionIdInput) direccionIdInput.value = idNueva;
@@ -441,6 +470,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const btnConfirmarPedidoFinal = document.getElementById('btnConfirmarPedidoFinal');
     const totalConfirmacionPedido = document.getElementById('checkoutModalConfirmTotal');
     let pedidoConfirmado = false;
+    let btnStep2HtmlOriginal = '';
     // Credit Card Visual Updates & Real-time Brand Detection
     const ccNum = document.getElementById('cc_numero');
     const ccName = document.getElementById('cc_nombre');
@@ -454,7 +484,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const ccFrontCard = document.getElementById('ccFrontCard');
     const ccBackCard = document.getElementById('ccBackCard');
     const ccBrandVis = document.getElementById('ccBrandVisual');
-    const ccBadgeMarca = document.getElementById('ccBadgeMarca');
 
     const brandBadges = {
         visa: document.getElementById('badgeCardVisa'),
@@ -594,11 +623,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // Actualizar visualización de marca en tiempo real
         if (ccBrandVis) ccBrandVis.innerHTML = brand.brandHtml;
-        if (ccBadgeMarca) {
-            ccBadgeMarca.textContent = brand.badgeText;
-            ccBadgeMarca.style.background = brand.badgeBg;
-            ccBadgeMarca.style.color = brand.badgeColor;
-        }
         if (ccFrontCard) ccFrontCard.style.background = brand.bg;
         if (ccBackCard) ccBackCard.style.background = brand.bg;
 
@@ -801,6 +825,166 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    // RONDA 17 (QA-116): validacion EN EL CAMPO (no solo al dar "Hacer
+    // pedido"): cada campo muestra su error debajo, en rojo, al salir del
+    // campo (blur) y se limpia solo al corregirlo (input). La validacion del
+    // envio (goNext2 y procesarEnvioPedido) sigue como respaldo.
+    // mostrar=true (blur): muestra el error si es invalido. mostrar=false
+    // (input): solo limpia el error cuando ya es valido, no molesta al teclear.
+    function ponerErrorCampo(bordeEl, errEl, mensaje) {
+        if (errEl) errEl.textContent = mensaje || '';
+        if (bordeEl) bordeEl.style.borderColor = mensaje ? '#C62828' : '';
+    }
+
+    function luhnValido(num) {
+        const d = (num || '').replace(/\D/g, '');
+        if (d.length < 13) return false;
+        let suma = 0, doble = false;
+        for (let i = d.length - 1; i >= 0; i--) {
+            let n = parseInt(d[i], 10);
+            if (doble) { n *= 2; if (n > 9) n -= 9; }
+            suma += n;
+            doble = !doble;
+        }
+        return suma % 10 === 0;
+    }
+
+    function validarCelularYape(mostrar) {
+        const cel = document.getElementById('celular_yape_plin');
+        const err = document.getElementById('errCelularYape');
+        const box = document.getElementById('boxCelularYape');
+        if (!cel) return true;
+        const limpio = cel.value.replace(/\D/g, '');
+        const msg = (limpio.length !== 9 || !limpio.startsWith('9'))
+            ? 'Ingresa un número de celular válido (9 dígitos). Debe empezar con 9.' : '';
+        if (!mostrar && msg) return false;
+        ponerErrorCampo(box, err, msg);
+        return !msg;
+    }
+
+    function validarCodigoYape(mostrar) {
+        const cod = document.getElementById('codigo_yape_plin');
+        const err = document.getElementById('errCodigoYape');
+        if (!cod) return true;
+        const limpio = cod.value.replace(/\D/g, '');
+        const msg = (limpio.length > 0 && limpio.length < 6)
+            ? 'Ingresa el código de aprobación de 6 dígitos.' : '';
+        if (!mostrar && msg) return false;
+        ponerErrorCampo(null, err, msg);
+        document.querySelectorAll('.yape-otp-box').forEach(function (b) {
+            b.style.borderColor = msg ? '#C62828' : '';
+        });
+        return !msg;
+    }
+
+    function validarNumeroTarjeta(mostrar) {
+        const numEl = document.getElementById('cc_numero');
+        const err = document.getElementById('errCcNumero');
+        if (!numEl) return true;
+        const num = numEl.value.replace(/\D/g, '');
+        const brand = detectarMarcaTarjeta(num);
+        const minDigits = brand.isAmex ? 15 : 16;
+        const msg = (num.length < minDigits || !luhnValido(num))
+            ? 'Por favor ingresa un número de tarjeta válido.' : '';
+        if (!mostrar && msg) return false;
+        ponerErrorCampo(numEl, err, msg);
+        return !msg;
+    }
+
+    function validarVencimientoTarjeta(mostrar) {
+        const expEl = document.getElementById('cc_vencimiento');
+        const err = document.getElementById('errCcVencimiento');
+        if (!expEl) return true;
+        const exp = expEl.value.replace(/\D/g, '');
+        let msg = '';
+        if (exp.length < 4) {
+            msg = 'Ingresa una fecha de vencimiento válida (MM/AA).';
+        } else {
+            const mes = parseInt(exp.slice(0, 2), 10);
+            const anio = 2000 + parseInt(exp.slice(2, 4), 10);
+            const ahora = new Date();
+            if (mes < 1 || mes > 12 || anio < ahora.getFullYear() || (anio === ahora.getFullYear() && mes < ahora.getMonth() + 1)) {
+                msg = 'La fecha de vencimiento es incorrecta o la tarjeta ya venció.';
+            }
+        }
+        if (!mostrar && msg) return false;
+        ponerErrorCampo(expEl, err, msg);
+        return !msg;
+    }
+
+    function validarCvvTarjeta(mostrar) {
+        const cvvEl = document.getElementById('cc_cvv');
+        const err = document.getElementById('errCcCvv');
+        const numEl = document.getElementById('cc_numero');
+        if (!cvvEl) return true;
+        const brand = detectarMarcaTarjeta(numEl ? numEl.value : '');
+        const minCvv = brand.isAmex ? 4 : 3;
+        const cvv = cvvEl.value.replace(/\D/g, '');
+        const msg = (cvv.length < minCvv)
+            ? 'Ingresa el código de seguridad (CVV) de ' + minCvv + ' dígitos.' : '';
+        if (!mostrar && msg) return false;
+        ponerErrorCampo(cvvEl, err, msg);
+        return !msg;
+    }
+
+    function validarNombreTarjeta(mostrar) {
+        const nomEl = document.getElementById('cc_nombre');
+        const err = document.getElementById('errCcNombre');
+        if (!nomEl) return true;
+        const msg = (nomEl.value.trim().length < 3)
+            ? 'Ingresa el nombre del titular de la tarjeta.' : '';
+        if (!mostrar && msg) return false;
+        ponerErrorCampo(nomEl, err, msg);
+        return !msg;
+    }
+
+    function validarMontoEfectivo(mostrar) {
+        const inp = document.getElementById('monto_efectivo');
+        const err = document.getElementById('efectivoError');
+        const box = document.getElementById('boxMontoEfectivo');
+        if (!inp) return true;
+        let val = parseFloat(inp.value);
+        // RONDA 17 (QA-117): no se permiten montos negativos: se corrige a 0.
+        if (!isNaN(val) && val < 0) { inp.value = '0'; val = 0; }
+        const totalEl2 = document.getElementById('checkoutTotal2');
+        const total = totalEl2 ? (parseFloat(totalEl2.textContent.replace('S/', '').trim()) || 0) : 0;
+        const msg = (isNaN(val) || val < total)
+            ? 'El monto ingresado debe ser mayor o igual al total a pagar.' : '';
+        if (!mostrar && msg) return false;
+        if (err) err.style.display = msg ? 'block' : 'none';
+        if (box) box.style.borderColor = msg ? '#C62828' : '';
+        return !msg;
+    }
+
+    // Cableado: blur valida (muestra el error) e input limpia (al corregir).
+    (function cablearValidacionCamposPago() {
+        const pares = [
+            ['celular_yape_plin', validarCelularYape],
+            ['cc_numero', validarNumeroTarjeta],
+            ['cc_vencimiento', validarVencimientoTarjeta],
+            ['cc_cvv', validarCvvTarjeta],
+            ['cc_nombre', validarNombreTarjeta],
+            ['monto_efectivo', validarMontoEfectivo]
+        ];
+        pares.forEach(function (par) {
+            const el = document.getElementById(par[0]);
+            if (!el) return;
+            el.addEventListener('blur', function () { par[1](true); });
+            el.addEventListener('input', function () { par[1](false); });
+        });
+        document.querySelectorAll('.yape-otp-box').forEach(function (box) {
+            box.addEventListener('blur', function () { validarCodigoYape(true); });
+            box.addEventListener('input', function () { validarCodigoYape(false); });
+        });
+    })();
+
+    // RONDA 18 (QA-123): si se edita la tarjeta tras validarla, el token
+    // guardado ya no vale: se borra y se vuelve a validar al confirmar.
+    ['cc_numero', 'cc_vencimiento', 'cc_cvv', 'cc_nombre'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', function () { window.mpCardTokenData = null; });
+    });
+
     const btnConfYape = document.getElementById('btnConfirmarYape');
     if (btnConfYape) {
         btnConfYape.addEventListener('click', function() {
@@ -895,6 +1079,43 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function procesarEnvioPedido() {
+        // QA-55: la dirección escrita en el checkout es la dirección de la
+        // venta (una sola fuente). Si hay una guardada seleccionada pero lo
+        // escrito difiere, se descarta su id para que el servidor cree la
+        // dirección escrita. Si es delivery y falta calle/distrito, no se envía.
+        if (tipoEntregaInput && tipoEntregaInput.value === 'delivery') {
+            const calleEl = document.getElementById('checkoutCalle');
+            const numEl = document.getElementById('checkoutNumero');
+            const loteEl = document.getElementById('checkoutLote');
+            const distEl = document.getElementById('checkoutDistrito');
+            const refEl = document.getElementById('checkoutReferencia');
+            const calle = calleEl ? calleEl.value.trim() : '';
+            const distrito = distEl ? distEl.value.trim() : '';
+            if (!calle || !distrito) {
+                const addrReq = document.getElementById('checkoutAddressRequirement');
+                if (addrReq) {
+                    addrReq.textContent = 'Por favor completa la dirección de entrega: Calle / Avenida, Número y Distrito.';
+                    addrReq.removeAttribute('hidden');
+                }
+                mostrarToast('Completa la dirección de entrega para continuar.', 'error');
+                if (!calle && calleEl) calleEl.focus();
+                else if (distEl) distEl.focus();
+                return;
+            }
+            const selGuardada = document.getElementById('selectDireccionGuardada');
+            const optSel = (selGuardada && selGuardada.selectedIndex > 0)
+                ? selGuardada.options[selGuardada.selectedIndex] : null;
+            const norm = function(v) { return String(v || '').trim().toLowerCase(); };
+            if (optSel && direccionIdInput && direccionIdInput.value) {
+                const difiere = norm(calle) !== norm(optSel.dataset.calle)
+                    || norm(numEl ? numEl.value : '') !== norm(optSel.dataset.numero)
+                    || norm(loteEl ? loteEl.value : '') !== norm(optSel.dataset.lote)
+                    || norm(distrito) !== norm(optSel.dataset.distrito)
+                    || norm(refEl ? refEl.value : '') !== norm(optSel.dataset.referencia);
+                if (difiere) direccionIdInput.value = '';
+            }
+        }
+
         const submits = formCheckout.querySelectorAll('[type="submit"]');
         submits.forEach(function (btn) {
             const def = btn.querySelector('.co-submit-default');
@@ -906,6 +1127,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const btnStep2 = document.getElementById('btnNextStep2Sidebar');
         if (btnStep2) {
+            if (!btnStep2HtmlOriginal) btnStep2HtmlOriginal = btnStep2.innerHTML;
             btnStep2.disabled = true;
             btnStep2.innerHTML = '<span style="display:inline-flex; align-items:center; gap:8px;">Procesando pago...</span>';
         }
@@ -923,15 +1145,196 @@ document.addEventListener('DOMContentLoaded', function () {
             formData.set('codigo_operacion', codYP.value.replace(/\D/g, ''));
         }
 
-        const ccNumEl = document.getElementById('cc_numero');
-        const ccNomEl = document.getElementById('cc_nombre');
-        const ccExpEl = document.getElementById('cc_vencimiento');
-        const ccCvvEl = document.getElementById('cc_cvv');
-        if (ccNumEl && ccNumEl.value) formData.set('cc_numero', ccNumEl.value);
-        if (ccNomEl && ccNomEl.value) formData.set('cc_nombre', ccNomEl.value);
-        if (ccExpEl && ccExpEl.value) formData.set('cc_vencimiento', ccExpEl.value);
-        if (ccCvvEl && ccCvvEl.value) formData.set('cc_cvv', ccCvvEl.value);
+        // QA-17: PAN/CVV nunca viajan al servidor propio. Los campos de la
+        // tarjeta ya no tienen atributo name (no entran en el FormData) y
+        // aquí NO se reinyectan. Con tarjeta se tokeniza con MercadoPago en
+        // cliente y solo viaja mp_card_token (+ últimos 4 y marca, no sensibles).
+        const metodoOption = document.querySelector('[data-payment-option].active');
+        const nombreMetodo = (metodoOption && metodoOption.dataset.nombreMetodo ? metodoOption.dataset.nombreMetodo : '').toLowerCase();
+        const esTarjeta = nombreMetodo.includes('tarjeta') || nombreMetodo.includes('crédito') || nombreMetodo.includes('credito') || nombreMetodo.includes('débito') || nombreMetodo.includes('debito') || nombreMetodo.includes('card');
+        if (esTarjeta) {
+            tokenizarTarjetaYEnviar(formData, submits, btnStep2);
+            return;
+        }
+        enviarPedido(formData, submits, btnStep2);
+    }
 
+    // RONDA 18 (QA-123): valida la tarjeta y crea el token de MercadoPago.
+    // Es la misma validacion que se hacia al enviar el pedido, pero ahora
+    // tambien se usa ANTES de pasar a la confirmacion (al dar "Ver
+    // confirmación"), para que el error salga en el paso 2 y no al final.
+    // Toma: un callback cb(ok, mensaje, elemento, datos). Devuelve: nada
+    // (asincrono). Los datos son {token, last4, marca} cuando ok=true.
+    function tokenizarTarjeta(cb) {
+        const numEl = document.getElementById('cc_numero');
+        const nomEl = document.getElementById('cc_nombre');
+        const expEl = document.getElementById('cc_vencimiento');
+        const cvvEl = document.getElementById('cc_cvv');
+        const num = numEl ? numEl.value.replace(/\D/g, '') : '';
+        const exp = expEl ? expEl.value.replace(/\D/g, '') : '';
+        const cvv = cvvEl ? cvvEl.value.replace(/\D/g, '') : '';
+        const nom = nomEl ? nomEl.value.trim() : '';
+        const brand = detectarMarcaTarjeta(num);
+        const minDigits = brand.isAmex ? 15 : 14;
+        const minCvv = brand.isAmex ? 4 : 3;
+
+        if (num.length < minDigits || !luhnValido(num)) { cb(false, 'Por favor ingresa un número de tarjeta válido.', numEl, null); return; }
+        if (exp.length < 4) { cb(false, 'Ingresa una fecha de vencimiento válida (MM/AA).', expEl, null); return; }
+        if (cvv.length < minCvv) { cb(false, 'Ingresa el código de seguridad (CVV) de ' + minCvv + ' dígitos.', cvvEl, null); return; }
+        if (nom.length < 3) { cb(false, 'Ingresa el nombre del titular de la tarjeta.', nomEl, null); return; }
+        const mes = parseInt(exp.slice(0, 2), 10);
+        const anio = 2000 + parseInt(exp.slice(2, 4), 10);
+        const ahora = new Date();
+        if (mes < 1 || mes > 12 || anio < ahora.getFullYear() || (anio === ahora.getFullYear() && mes < ahora.getMonth() + 1)) {
+            cb(false, 'La fecha de vencimiento es incorrecta o la tarjeta ya venció.', expEl, null);
+            return;
+        }
+        // RONDA 35 (QA-173): MercadoPago.js exige una conexion segura
+        // (HTTPS) para tokenizar los datos de la tarjeta. En localhost
+        // (HTTP) el SDK rechaza createCardToken con el error "SSL
+        // certificate is required to operate". En ese caso se omite la
+        // tokenizacion local y el pago se hace en la pagina segura de
+        // MercadoPago (Checkout Pro), donde la tarjeta se valida y se cobra
+        // con cualquier estado (APRO, OTHE, etc.). La tarjeta NUNCA se
+        // envia al servidor propio.
+        if (window.location.protocol !== 'https:') {
+            cb(true, null, null, null);
+            return;
+        }
+        if (typeof MercadoPago === 'undefined' || !window.MP_PUBLIC_KEY) {
+            cb(false, 'El pago con tarjeta no está disponible en este momento. Intenta con Yape o recarga la página.', null, null);
+            return;
+        }
+        let mp;
+        try {
+            mp = new MercadoPago(window.MP_PUBLIC_KEY, { locale: 'es-PE' });
+        } catch (err) {
+            cb(false, 'El pago con tarjeta no está disponible en este momento.', null, null);
+            return;
+        }
+        // RONDA 34 (QA-172): el documento de identidad es obligatorio
+        // para tokenizar en Peru. MercadoPago valida los estados de la
+        // tarjeta (APRO, OTHE, etc.) segun el titular y su documento; sin
+        // el documento, createCardToken rechaza la tarjeta. El documento
+        // viene del cliente (DNI de su cuenta) o del documento de prueba
+        // de MercadoPago (123456789) si no tiene DNI registrado.
+        var docType = (typeof window.MP_DOC_TYPE === 'string' && window.MP_DOC_TYPE) ? window.MP_DOC_TYPE : 'DNI';
+        var docNumber = (typeof window.MP_DOC_NUMBER === 'string' && window.MP_DOC_NUMBER) ? window.MP_DOC_NUMBER : '123456789';
+        mp.createCardToken({
+            cardNumber: num,
+            cardholderName: nom,
+            cardExpirationMonth: String(mes).padStart(2, '0'),
+            cardExpirationYear: String(anio),
+            securityCode: cvv,
+            identificationType: docType,
+            identificationNumber: docNumber
+        }).then(function(token) {
+            if (!token || !token.id) throw new Error('Token vacío');
+            cb(true, '', null, { token: token.id, last4: num.slice(-4), marca: brand.nombre || 'Tarjeta' });
+        }).catch(function(err) {
+            console.error('Error tokenizando tarjeta:', err);
+            // RONDA 31 (QA-167): mostrar el motivo real que devuelve el SDK
+            // de MercadoPago (antes solo salia el mensaje generico y no se
+            // sabia si era la clave, la tarjeta o la red). El detalle viene
+            // en err.cause[0].description o en err.message.
+            var detalle = '';
+            try {
+                if (err && err.cause && err.cause.length && err.cause[0] && err.cause[0].description) {
+                    detalle = String(err.cause[0].description);
+                } else if (err && err.message) {
+                    detalle = String(err.message);
+                } else if (typeof err === 'string' && err) {
+                    detalle = err;
+                } else if (err) {
+                    // RONDA 34 (QA-172): si el error no trae cause ni
+                    // message, mostrarlo como JSON para diagnosticarlo.
+                    var txt = '';
+                    try { txt = JSON.stringify(err); } catch (e2) { txt = String(err); }
+                    if (txt && txt !== '{}') detalle = txt;
+                }
+            } catch (e) {}
+            var msg = 'No se pudo validar la tarjeta. Revisa los datos e inténtalo de nuevo.';
+            if (detalle) {
+                msg += ' (MercadoPago: ' + detalle + ')';
+            }
+            cb(false, msg, numEl, null);
+        });
+    }
+
+    // RONDA 18 (QA-123): valida la tarjeta ANTES de pasar a la confirmacion
+    // (la llama goNext2). Si la tarjeta es valida, guarda el token para el
+    // envio: al confirmar ya no se vuelve a validar. Toma: un callback
+    // cb(ok, mensaje, elemento). Devuelve: nada (asincrono).
+    window.validarTarjetaAntesDeConfirmar = function (cb) {
+        tokenizarTarjeta(function (ok, msg, el, datos) {
+            window.mpCardTokenData = ok ? datos : null;
+            cb(ok, msg, el);
+        });
+    };
+
+    // QA-17: tokeniza la tarjeta con el SDK de MercadoPago (v2) y solo envía
+    // el token. Si el SDK o la clave pública no están disponibles, o la
+    // tokenización falla, NO se envía el pedido (fail-closed: el PAN no sale
+    // del navegador). Requiere que el servidor consuma mp_card_token
+    // (ver checklist QA-17 en el informe).
+    function tokenizarTarjetaYEnviar(formData, submits, btnStep2) {
+        // RONDA 18 (QA-123): si la tarjeta ya se valido al pasar a la
+        // confirmacion, se usa ese token y no se vuelve a validar.
+        if (window.mpCardTokenData && window.mpCardTokenData.token) {
+            formData.set('mp_card_token', window.mpCardTokenData.token);
+            formData.set('cc_ultimos4', window.mpCardTokenData.last4);
+            formData.set('cc_marca', window.mpCardTokenData.marca);
+            const numEl = document.getElementById('cc_numero');
+            const cvvEl = document.getElementById('cc_cvv');
+            const expEl = document.getElementById('cc_vencimiento');
+            // Limpiar PAN/CVV/vencimiento del DOM tras tokenizar.
+            if (numEl) numEl.value = '';
+            if (cvvEl) cvvEl.value = '';
+            if (expEl) expEl.value = '';
+            enviarPedido(formData, submits, btnStep2);
+            return;
+        }
+
+        const fallar = function(msg, el) {
+            mostrarToast(msg, 'error');
+            if (el) el.focus();
+            pedidoConfirmado = false;
+            window.pedidoDirectoSinModal = false;
+            submits.forEach(function (btn) {
+                const def = btn.querySelector('.co-submit-default');
+                const loading = btn.querySelector('.co-submit-loading');
+                if (def) def.hidden = false;
+                if (loading) loading.hidden = true;
+                btn.disabled = false;
+            });
+            if (btnStep2) {
+                btnStep2.disabled = false;
+                if (btnStep2HtmlOriginal) btnStep2.innerHTML = btnStep2HtmlOriginal;
+            }
+        };
+
+        tokenizarTarjeta(function (ok, msg, el, datos) {
+            if (!ok) { fallar(msg, el); return; }
+            // RONDA 35 (QA-173): en HTTP no hay token (se omitio la
+            // tokenizacion local); el pago se hace en Checkout Pro, asi
+            // que no se ponen los campos del token.
+            if (datos && datos.token) {
+                formData.set('mp_card_token', datos.token);
+                formData.set('cc_ultimos4', datos.last4);
+                formData.set('cc_marca', datos.marca);
+            }
+            const numEl = document.getElementById('cc_numero');
+            const cvvEl = document.getElementById('cc_cvv');
+            const expEl = document.getElementById('cc_vencimiento');
+            // Limpiar PAN/CVV/vencimiento del DOM tras tokenizar.
+            if (numEl) numEl.value = '';
+            if (cvvEl) cvvEl.value = '';
+            if (expEl) expEl.value = '';
+            enviarPedido(formData, submits, btnStep2);
+        });
+    }
+
+    function enviarPedido(formData, submits, btnStep2) {
         fetch('index.php?action=crear_pedido', {
             method: 'POST',
             body: formData,
@@ -1059,7 +1462,26 @@ document.addEventListener('DOMContentLoaded', function () {
         return limpio;
     }
 
+    // RONDA 16 (QA-110): muestra el error de pago en un modal (mismo diseno
+    // que el de confirmacion) con un solo boton "Entendido". Recibe el
+    // mensaje crudo y lo traduce al texto amigable que antes mostraba el toast.
+    // Entrada: mensaje (string del servidor o de la validacion).
+    // Devuelve: nada (abre el modal modalErrorCheckout).
+    function mostrarModalError(mensaje) {
+        const texto = document.getElementById('mensajeErrorCheckout');
+        if (texto) texto.textContent = traducirMensajeAmigable(mensaje);
+        abrirModal('modalErrorCheckout');
+    }
+
     function mostrarToast(mensaje, tipo = 'info') {
+        // RONDA 16 (QA-110): los errores ya NO van en un toast (desaparecia
+        // solo a los 5 s): van en el modal de error, con un solo boton.
+        // Exito e info siguen siendo toasts.
+        if (tipo === 'error') {
+            mostrarModalError(mensaje);
+            return;
+        }
+
         let container = document.getElementById('checkoutToastContainer');
         if (!container) {
             container = document.createElement('div');
@@ -1122,6 +1544,7 @@ document.addEventListener('DOMContentLoaded', function () {
     ════════════════════════════════════ */
     // Init totals
     actualizarTotales();
+    actualizarTextosEfectivo();
 
     // Init voucher panel for initially selected payment
     const initPayment = document.querySelector('[data-payment-option].active');

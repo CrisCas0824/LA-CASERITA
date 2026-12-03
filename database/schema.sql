@@ -1,6 +1,22 @@
--- La Caserita: esquema vacío (sin datos ni credenciales).
--- Importar en una base nueva; este archivo hace DROP TABLE antes de crear.
--- Los datos reales deben restaurarse desde un respaldo privado fuera de Git.
+-- ============================================================================
+-- La Caserita - database/schema.sql (CORREGIDO - solo estructura, sin datos)
+-- ----------------------------------------------------------------------------
+-- * SIN DROP TABLE: usa CREATE TABLE IF NOT EXISTS. Importar este archivo
+--   sobre una base con datos NO borra nada, pero tampoco debe hacerse sin
+--   respaldo: vease docs/DESPLIEGUE.md. Para instalaciones nuevas usar
+--   database/import_db.php --confirm (CLI) o lacaserita_db_CORREGIDA.sql.
+-- * Incluye la FK venta.id_pedido -> pedido.id_pedido ON DELETE RESTRICT
+--   (QA-25) y elimina los indices redundantes idx_usuario_correo e
+--   idx_producto_codigo_barras (QA-53: ya cubiertos por los UNIQUE).
+-- * QA-55 (direccion unica): `direccion.usuario_principal` (columna generada)
+--   + UNIQUE `uq_direccion_principal_usuario` garantizan una sola direccion
+--   principal por usuario; `envio_delivery.id_direccion` referencia la misma
+--   direccion del pedido (FK `fk_envio_direccion`), sin texto duplicado
+--   divergente. Los textos `pedido.direccion_envio` y
+--   `envio_delivery.direccion_destino` son snapshots derivados de esa fila.
+-- * Motor: InnoDB + utf8mb4 / utf8mb4_unicode_ci. Dinero: DECIMAL(10,2).
+-- * NO contiene INSERT, credenciales ni datos personales.
+-- ============================================================================
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -12,10 +28,9 @@
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
-DROP TABLE IF EXISTS `categoria`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `categoria` (
+CREATE TABLE IF NOT EXISTS `categoria` (
   `id_categoria` int(11) NOT NULL AUTO_INCREMENT,
   `id_momento` int(11) DEFAULT NULL,
   `id_grupo` int(11) DEFAULT NULL,
@@ -31,10 +46,9 @@ CREATE TABLE `categoria` (
   CONSTRAINT `fk_cat_momento` FOREIGN KEY (`id_momento`) REFERENCES `momento_consumo` (`id_momento`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=37 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `configuracion_correo`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `configuracion_correo` (
+CREATE TABLE IF NOT EXISTS `configuracion_correo` (
   `id_config` int(11) NOT NULL AUTO_INCREMENT,
   `nombre_empresa` varchar(150) NOT NULL DEFAULT 'La Caserita',
   `logo_url` varchar(255) DEFAULT 'Images/logo.png',
@@ -54,10 +68,9 @@ CREATE TABLE `configuracion_correo` (
   PRIMARY KEY (`id_config`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `configuracion_tienda`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `configuracion_tienda` (
+CREATE TABLE IF NOT EXISTS `configuracion_tienda` (
   `id_config` int(11) NOT NULL AUTO_INCREMENT,
   `horario_apertura` time DEFAULT NULL,
   `horario_cierre` time DEFAULT NULL,
@@ -70,10 +83,9 @@ CREATE TABLE `configuracion_tienda` (
   PRIMARY KEY (`id_config`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `detalle_pedido`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `detalle_pedido` (
+CREATE TABLE IF NOT EXISTS `detalle_pedido` (
   `id_detalle` int(11) NOT NULL AUTO_INCREMENT,
   `id_pedido` int(11) NOT NULL,
   `id_producto` int(11) NOT NULL,
@@ -90,10 +102,9 @@ CREATE TABLE `detalle_pedido` (
   CONSTRAINT `fk_det_producto` FOREIGN KEY (`id_producto`) REFERENCES `producto` (`id_producto`)
 ) ENGINE=InnoDB AUTO_INCREMENT=36 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `direccion`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `direccion` (
+CREATE TABLE IF NOT EXISTS `direccion` (
   `id_direccion` int(11) NOT NULL AUTO_INCREMENT,
   `id_usuario` int(11) NOT NULL,
   `departamento` varchar(50) NOT NULL DEFAULT 'Lambayeque',
@@ -106,19 +117,20 @@ CREATE TABLE `direccion` (
   `referencia` text DEFAULT NULL,
   `telefono_contacto` varchar(20) DEFAULT NULL,
   `es_principal` tinyint(1) NOT NULL DEFAULT 0,
+  `usuario_principal` int(11) GENERATED ALWAYS AS (case when `es_principal` = 1 then `id_usuario` else NULL end) STORED,
   `activo` tinyint(1) NOT NULL DEFAULT 1,
   `fecha_registro` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id_direccion`),
+  UNIQUE KEY `uq_direccion_principal_usuario` (`usuario_principal`),
   KEY `fk_dir_usuario` (`id_usuario`),
   KEY `fk_dir_distrito` (`id_distrito`),
   CONSTRAINT `fk_dir_distrito` FOREIGN KEY (`id_distrito`) REFERENCES `distrito_delivery` (`id_distrito`) ON DELETE SET NULL,
   CONSTRAINT `fk_dir_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `distrito_delivery`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `distrito_delivery` (
+CREATE TABLE IF NOT EXISTS `distrito_delivery` (
   `id_distrito` int(11) NOT NULL AUTO_INCREMENT,
   `nombre` varchar(80) NOT NULL,
   `costo_delivery` decimal(10,2) NOT NULL DEFAULT 5.00,
@@ -127,13 +139,13 @@ CREATE TABLE `distrito_delivery` (
   PRIMARY KEY (`id_distrito`)
 ) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `envio_delivery`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `envio_delivery` (
+CREATE TABLE IF NOT EXISTS `envio_delivery` (
   `id_envio` int(11) NOT NULL AUTO_INCREMENT,
   `id_pedido` int(11) NOT NULL,
   `id_repartidor` int(11) DEFAULT NULL,
+  `id_direccion` int(11) DEFAULT NULL,
   `nombre_destinatario` varchar(100) NOT NULL,
   `celular_contacto` varchar(20) NOT NULL,
   `direccion_destino` text NOT NULL,
@@ -148,14 +160,15 @@ CREATE TABLE `envio_delivery` (
   PRIMARY KEY (`id_envio`),
   UNIQUE KEY `id_pedido` (`id_pedido`),
   KEY `fk_envio_repartidor` (`id_repartidor`),
+  KEY `fk_envio_direccion` (`id_direccion`),
   CONSTRAINT `fk_envio_pedido` FOREIGN KEY (`id_pedido`) REFERENCES `pedido` (`id_pedido`) ON DELETE CASCADE,
+  CONSTRAINT `fk_envio_direccion` FOREIGN KEY (`id_direccion`) REFERENCES `direccion` (`id_direccion`) ON DELETE SET NULL,
   CONSTRAINT `fk_envio_repartidor` FOREIGN KEY (`id_repartidor`) REFERENCES `usuario` (`id_usuario`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `grupo_momento`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `grupo_momento` (
+CREATE TABLE IF NOT EXISTS `grupo_momento` (
   `id_grupo` int(11) NOT NULL AUTO_INCREMENT,
   `id_momento` int(11) NOT NULL,
   `nombre` varchar(100) NOT NULL,
@@ -168,10 +181,9 @@ CREATE TABLE `grupo_momento` (
   CONSTRAINT `fk_gm_momento` FOREIGN KEY (`id_momento`) REFERENCES `momento_consumo` (`id_momento`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `inventario`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `inventario` (
+CREATE TABLE IF NOT EXISTS `inventario` (
   `id_inventario` int(11) NOT NULL AUTO_INCREMENT,
   `id_producto` int(11) NOT NULL,
   `stock_actual` int(11) NOT NULL DEFAULT 0,
@@ -183,10 +195,9 @@ CREATE TABLE `inventario` (
   CONSTRAINT `fk_inv_producto` FOREIGN KEY (`id_producto`) REFERENCES `producto` (`id_producto`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=42 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `kardex`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `kardex` (
+CREATE TABLE IF NOT EXISTS `kardex` (
   `id_kardex` int(11) NOT NULL AUTO_INCREMENT,
   `id_producto` int(11) NOT NULL,
   `id_usuario` int(11) NOT NULL,
@@ -207,10 +218,9 @@ CREATE TABLE `kardex` (
   CONSTRAINT `fk_kardex_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`)
 ) ENGINE=InnoDB AUTO_INCREMENT=38 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `metodo_pago`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `metodo_pago` (
+CREATE TABLE IF NOT EXISTS `metodo_pago` (
   `id_metodo` int(11) NOT NULL AUTO_INCREMENT,
   `nombre` varchar(50) NOT NULL,
   `descripcion` varchar(150) DEFAULT NULL,
@@ -222,10 +232,9 @@ CREATE TABLE `metodo_pago` (
   PRIMARY KEY (`id_metodo`)
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `momento_consumo`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `momento_consumo` (
+CREATE TABLE IF NOT EXISTS `momento_consumo` (
   `id_momento` int(11) NOT NULL AUTO_INCREMENT,
   `nombre` varchar(100) NOT NULL,
   `descripcion` text DEFAULT NULL,
@@ -234,10 +243,9 @@ CREATE TABLE `momento_consumo` (
   PRIMARY KEY (`id_momento`)
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `movimiento_caja`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `movimiento_caja` (
+CREATE TABLE IF NOT EXISTS `movimiento_caja` (
   `id_movimiento` int(11) NOT NULL AUTO_INCREMENT,
   `id_sesion` int(11) NOT NULL,
   `id_usuario` int(11) NOT NULL,
@@ -254,10 +262,9 @@ CREATE TABLE `movimiento_caja` (
   CONSTRAINT `fk_mov_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `pago_verificacion`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `pago_verificacion` (
+CREATE TABLE IF NOT EXISTS `pago_verificacion` (
   `id_verificacion` int(11) NOT NULL AUTO_INCREMENT,
   `id_pedido` int(11) NOT NULL,
   `id_metodo` int(11) NOT NULL,
@@ -281,10 +288,9 @@ CREATE TABLE `pago_verificacion` (
   CONSTRAINT `fk_verif_usuario` FOREIGN KEY (`id_usuario_verificador`) REFERENCES `usuario` (`id_usuario`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `pedido`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `pedido` (
+CREATE TABLE IF NOT EXISTS `pedido` (
   `id_pedido` int(11) NOT NULL AUTO_INCREMENT,
   `codigo_pedido` varchar(30) NOT NULL,
   `id_usuario` int(11) NOT NULL,
@@ -333,10 +339,9 @@ CREATE TABLE `pedido` (
   CONSTRAINT `fk_ped_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`)
 ) ENGINE=InnoDB AUTO_INCREMENT=34 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `pedido_pago`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `pedido_pago` (
+CREATE TABLE IF NOT EXISTS `pedido_pago` (
   `id_pago` int(11) NOT NULL AUTO_INCREMENT,
   `id_pedido` int(11) NOT NULL,
   `metodo` varchar(20) NOT NULL,
@@ -347,10 +352,9 @@ CREATE TABLE `pedido_pago` (
   CONSTRAINT `fk_pago_pedido` FOREIGN KEY (`id_pedido`) REFERENCES `pedido` (`id_pedido`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `producto`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `producto` (
+CREATE TABLE IF NOT EXISTS `producto` (
   `id_producto` int(11) NOT NULL AUTO_INCREMENT,
   `id_categoria` int(11) DEFAULT NULL,
   `id_grupo` int(11) DEFAULT NULL,
@@ -378,16 +382,14 @@ CREATE TABLE `producto` (
   UNIQUE KEY `codigo_barras` (`codigo_barras`),
   KEY `fk_prod_categoria` (`id_categoria`),
   KEY `fk_prod_grupo` (`id_grupo`),
-  KEY `idx_producto_codigo_barras` (`codigo_barras`),
   KEY `idx_producto_titulo` (`titulo`),
   CONSTRAINT `fk_prod_categoria` FOREIGN KEY (`id_categoria`) REFERENCES `categoria` (`id_categoria`) ON DELETE SET NULL,
   CONSTRAINT `fk_prod_grupo` FOREIGN KEY (`id_grupo`) REFERENCES `grupo_momento` (`id_grupo`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=40 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `proveedor`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `proveedor` (
+CREATE TABLE IF NOT EXISTS `proveedor` (
   `id_proveedor` int(11) NOT NULL AUTO_INCREMENT,
   `ruc` varchar(20) DEFAULT NULL,
   `razon_social` varchar(150) NOT NULL,
@@ -401,10 +403,9 @@ CREATE TABLE `proveedor` (
   UNIQUE KEY `ruc` (`ruc`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `reposicion`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `reposicion` (
+CREATE TABLE IF NOT EXISTS `reposicion` (
   `id_reposicion` int(11) NOT NULL AUTO_INCREMENT,
   `id_producto` int(11) NOT NULL,
   `id_proveedor` int(11) DEFAULT NULL,
@@ -427,10 +428,9 @@ CREATE TABLE `reposicion` (
   CONSTRAINT `fk_repo_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`)
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `sesion_caja`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `sesion_caja` (
+CREATE TABLE IF NOT EXISTS `sesion_caja` (
   `id_sesion` int(11) NOT NULL AUTO_INCREMENT,
   `caja_id` varchar(50) NOT NULL DEFAULT 'CAJA-01',
   `id_usuario` int(11) NOT NULL,
@@ -461,10 +461,9 @@ CREATE TABLE `sesion_caja` (
   CONSTRAINT `fk_caja_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`)
 ) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `sys_sessions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `sys_sessions` (
+CREATE TABLE IF NOT EXISTS `sys_sessions` (
   `id` varchar(255) NOT NULL,
   `data` longtext NOT NULL,
   `last_accessed` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
@@ -472,10 +471,9 @@ CREATE TABLE `sys_sessions` (
   KEY `idx_session_access` (`last_accessed`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `usuario`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `usuario` (
+CREATE TABLE IF NOT EXISTS `usuario` (
   `id_usuario` int(11) NOT NULL AUTO_INCREMENT,
   `nombre` varchar(100) NOT NULL,
   `apellido` varchar(100) DEFAULT NULL,
@@ -496,14 +494,12 @@ CREATE TABLE `usuario` (
   UNIQUE KEY `correo` (`correo`),
   UNIQUE KEY `dni` (`dni`),
   UNIQUE KEY `google_id` (`google_id`),
-  KEY `idx_usuario_correo` (`correo`),
   KEY `idx_usuario_rol` (`rol`)
 ) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `venta`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `venta` (
+CREATE TABLE IF NOT EXISTS `venta` (
   `id_venta` int(11) NOT NULL AUTO_INCREMENT,
   `id_pedido` int(11) NOT NULL,
   `id_usuario` int(11) NOT NULL,
@@ -519,7 +515,8 @@ CREATE TABLE `venta` (
   PRIMARY KEY (`id_venta`),
   KEY `idx_venta_pedido` (`id_pedido`),
   KEY `idx_venta_usuario_fecha` (`id_usuario`,`fecha`),
-  CONSTRAINT `fk_venta_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`)
+  CONSTRAINT `fk_venta_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`),
+  CONSTRAINT `fk_venta_pedido` FOREIGN KEY (`id_pedido`) REFERENCES `pedido` (`id_pedido`) ON DELETE RESTRICT
 ) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

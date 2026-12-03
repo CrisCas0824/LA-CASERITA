@@ -36,13 +36,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestión de Usuarios — Admin</title>
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
-    <link rel="stylesheet" href="Styles/global.css?v=<?php echo time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-home.css?v=<?php echo time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=<?php echo time(); ?>">
-    <link rel="stylesheet" href="Styles/admin-spa.css?v=<?php echo time(); ?>">
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="Scripts/admin-spa.js?v=<?php echo time(); ?>" defer></script>
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-home.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=90">
+    <link rel="stylesheet" href="Styles/admin-spa.css?v=90">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
+    <script src="Scripts/admin-spa.js?v=90" defer></script>
 </head>
 <body>
     
@@ -82,25 +83,9 @@
                 $esError = !empty($flash_error);
                 $msgFlash = $flash_error ?: $flash_success;
             ?>
-                <script>
-                    (function() {
-                        const tipo = <?= json_encode($esError ? 'error' : 'success'); ?>;
-                        const mensaje = <?= json_encode($msgFlash, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
-                        function lanzarUserToast() {
-                            if (typeof window.mostrarAvisoToast === 'function') {
-                                window.mostrarAvisoToast(tipo, tipo === 'error' ? 'Error' : 'Éxito', mensaje);
-                            } else if (typeof SPA !== 'undefined' && typeof SPA.toast === 'function') {
-                                if (typeof SPA.createToastContainer === 'function') SPA.createToastContainer();
-                                SPA.toast(tipo, tipo === 'error' ? 'Error' : 'Éxito', mensaje, 4000);
-                            }
-                        }
-                        if (document.readyState === 'loading') {
-                            document.addEventListener('DOMContentLoaded', lanzarUserToast, { once: true });
-                        } else {
-                            lanzarUserToast();
-                        }
-                    })();
-                </script>
+                <!-- QA-19/QA-38: datos flash para Scripts/flash-toast.js (sin JS inline). -->
+                <div id="flashToastData" hidden data-tipo="<?= $esError ? 'error' : 'success'; ?>" data-mensaje="<?= htmlspecialchars($msgFlash, ENT_QUOTES, 'UTF-8'); ?>"></div>
+                <script src="Scripts/flash-toast.js?v=90"></script>
             <?php endif; ?>
 
             <!-- TARJETAS FUNCIONALES SIN ICONOS: TOTAL, ACTIVOS, INACTIVOS, ADMINS, CAJA POS, REPARTIDOR, CLIENTE -->
@@ -154,7 +139,7 @@
                     <h2>Lista de Usuarios</h2>
                     <div class="panel-filters" style="display: flex; gap: 10px; align-items: center;">
                         <input type="text" id="searchUser" class="search-input" placeholder="Buscar por nombre o correo...">
-                        <button class="btn btn-primary" onclick="abrirModalUsuario('nuevo')" style="background: #15803d; color: #ffffff; border: none; font-weight: 700; padding: 8px 16px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 0.88rem; box-shadow: 0 2px 8px rgba(21,128,61,0.25); white-space: nowrap;">
+                        <button type="button" class="btn btn-primary" onclick="abrirModalUsuario('nuevo')" style="background: #15803d; color: #ffffff; border: none; font-weight: 700; padding: 8px 16px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 0.88rem; box-shadow: 0 2px 8px rgba(21,128,61,0.25); white-space: nowrap;">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
                             <span>Crear Usuario</span>
                         </button>
@@ -187,6 +172,18 @@
                                 $esPropiaCuenta = ((int)$_SESSION['usuario_id'] === (int)$u['id_usuario']);
                                 $nombreCompleto = trim($u['nombre'] . ' ' . $u['apellido']);
                                 $searchData = strtolower($nombreCompleto . ' ' . $u['correo'] . ' ' . ($u['telefono'] ?? '') . ' #' . $u['id_usuario']);
+                                // QA-18: solo los campos que usa el modal de edición. $u viene de
+                                // SELECT u.* e incluye el hash de contraseña: nunca se incrusta
+                                // el registro completo en el HTML.
+                                $uSeguro = [
+                                    'id_usuario' => (int)$u['id_usuario'],
+                                    'nombre' => $u['nombre'] ?? '',
+                                    'apellido' => $u['apellido'] ?? '',
+                                    'correo' => $u['correo'] ?? '',
+                                    'telefono' => $u['telefono'] ?? '',
+                                    'rol' => $rol,
+                                    'activo' => $activo,
+                                ];
                             ?>
                             <tr class="user-row" 
                                 data-id="<?= $u['id_usuario']; ?>" 
@@ -220,25 +217,32 @@
                                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
                                         </button>
                                         <div class="table-kebab-menu">
-                                            <button type="button" class="table-kebab-item" onclick='editarUsuario(<?php echo json_encode($u); ?>)'>
+                                            <button type="button" class="table-kebab-item" data-accion-usuario="editar" data-usuario='<?= htmlspecialchars(json_encode($uSeguro, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, 'UTF-8'); ?>'>
                                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                                                 Editar
                                             </button>
                                             <?php if (!$esPropiaCuenta): ?>
-                                                <?php if ($tieneActividad): ?>
-                                                    <?php if ($activo === 1): ?>
-                                                        <button type="button" class="table-kebab-item" onclick='confirmarToggleUsuario(<?= (int)$u['id_usuario']; ?>, 0, <?= json_encode($nombreCompleto); ?>)'>
-                                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
-                                                            Desactivar
-                                                        </button>
-                                                    <?php else: ?>
-                                                        <button type="button" class="table-kebab-item" onclick='confirmarToggleUsuario(<?= (int)$u['id_usuario']; ?>, 1, <?= json_encode($nombreCompleto); ?>)'>
-                                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="16 9 10 15 8 13"/></svg>
-                                                            Activar
-                                                        </button>
-                                                    <?php endif; ?>
+                                                <!-- RONDA 74: Desactivar/Activar sale siempre (antes
+                                                     solo salia si el usuario tenia actividad, y si
+                                                     no la tenia solo salia Eliminar). Ahora se puede
+                                                     desactivar a cualquiera, y Eliminar solo sale
+                                                     si no tiene actividad (no se puede borrar a
+                                                     alguien con historial). -->
+                                                <?php if ($activo === 1): ?>
+                                                    <!-- RONDA 77: Desactivar en rojo (danger),
+                                                         igual que en Proveedores y Productos. -->
+                                                    <button type="button" class="table-kebab-item danger" data-accion-usuario="toggle" data-id-usuario="<?= (int)$u['id_usuario']; ?>" data-nuevo-estado="0" data-nombre="<?= htmlspecialchars($nombreCompleto, ENT_QUOTES, 'UTF-8'); ?>">
+                                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                                                        Desactivar
+                                                    </button>
                                                 <?php else: ?>
-                                                    <button type="button" class="table-kebab-item danger" onclick='confirmarEliminarUsuario(<?= (int)$u['id_usuario']; ?>, <?= json_encode($nombreCompleto); ?>)'>
+                                                    <button type="button" class="table-kebab-item" data-accion-usuario="toggle" data-id-usuario="<?= (int)$u['id_usuario']; ?>" data-nuevo-estado="1" data-nombre="<?= htmlspecialchars($nombreCompleto, ENT_QUOTES, 'UTF-8'); ?>">
+                                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="16 9 10 15 8 13"/></svg>
+                                                        Activar
+                                                    </button>
+                                                <?php endif; ?>
+                                                <?php if (!$tieneActividad): ?>
+                                                    <button type="button" class="table-kebab-item danger" data-accion-usuario="eliminar" data-id-usuario="<?= (int)$u['id_usuario']; ?>" data-nombre="<?= htmlspecialchars($nombreCompleto, ENT_QUOTES, 'UTF-8'); ?>">
                                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
                                                         Eliminar
                                                     </button>
@@ -269,8 +273,11 @@
                     </button>
                     <h3 id="modalUsuarioTitle" style="margin: 0;">Crear Administrador</h3>
                 </div>
+                <!-- RONDA 75: la X es igual a la del login: el × va en un
+                     <span class="x-glyph">; en hover solo gira el glifo, el
+                     círculo queda quieto. Antes era un SVG. -->
                 <button type="button" class="modal-close" onclick="cerrarModalUsuario()" aria-label="Cerrar">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    <span class="x-glyph" aria-hidden="true">&times;</span>
                 </button>
             </div>
             <div class="modal-body">
@@ -319,15 +326,68 @@
                         </div>
                     </div>
 
+                    <!-- RONDA 74: al editar, la contraseña no se muestra (esta
+                         cifrada y no se puede ver). Si el admin necesita
+                         cambiarla, marca esta casilla y aparecen los campos
+                         con la misma validacion que al crear. Sin marcarla,
+                         la contraseña no cambia. -->
+                    <div class="grupo" id="cambiarPassGroup" style="display: none;">
+                        <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; color: #334155; font-size: 0.9rem; cursor: pointer;">
+                            <input type="checkbox" id="chkCambiarPass" onchange="toggleCambiarPassUsuario(this.checked)" style="width: 18px; height: 18px; accent-color: #15803d;">
+                            Cambiar contraseña
+                        </label>
+                    </div>
                     <div id="passwordSection">
                         <div class="grupo">
                             <label class="label" id="passwordLabel">Contraseña *</label>
-                            <input type="password" name="password" id="formPassword" class="input-modern" required>
+                            <!-- RONDA 84: el candado a la izquierda de la contrasena,
+                                 igual que en el registro desde el login. -->
+                            <div class="user-pass-wrap">
+                                <span class="user-pass-lock" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span>
+                                <input type="password" name="password" id="formPassword" class="input-modern" required autocomplete="new-password" oninput="validarPasswordUsuario(this.value)" onfocus="mostrarRequisitosPassUsuario()" onblur="ocultarRequisitosPassUsuario()">
+                                <button type="button" class="user-pass-toggle" onclick="toggleUserPass('formPassword', this)" aria-label="Mostrar u ocultar contraseña">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                                </button>
+                            </div>
+                            <!-- RONDA 71: la lista de requisitos de la contraseña.
+                                 Antes el modal Crear Usuario no validaba nada:
+                                 aceptaba cualquier contraseña. Ahora es igual
+                                 que el registro desde el login. -->
+                            <div class="user-pass-checklist-card" id="userPassChecklist" style="display: none;">
+                                <div class="user-pass-checklist-title">La contraseña debe tener:</div>
+                                <div class="user-pass-checklist-item" id="userChkMinChar">
+                                    <span class="user-chk-icon"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                                    <span class="user-chk-text">Mínimo 8 caracteres</span>
+                                </div>
+                                <div class="user-pass-checklist-item" id="userChkUpper">
+                                    <span class="user-chk-icon"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                                    <span class="user-chk-text">Al menos 1 letra mayúscula</span>
+                                </div>
+                                <div class="user-pass-checklist-item" id="userChkNum">
+                                    <span class="user-chk-icon"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                                    <span class="user-chk-text">Al menos 1 número</span>
+                                </div>
+                                <div class="user-pass-checklist-item" id="userChkSpecial">
+                                    <span class="user-chk-icon"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                                    <span class="user-chk-text">Al menos 1 carácter especial (@, #, $, %, etc.)</span>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="grupo" id="confirmPasswordGroup">
                             <label class="label">Confirmar Contraseña *</label>
-                            <input type="password" name="confirm_password" id="formConfirmPassword" class="input-modern" required>
+                            <!-- RONDA 85: Confirmar lleva un icono de estado a la
+                                 izquierda (igual que el registro): check gris si
+                                 esta vacio, check verde si coincide, X roja si
+                                 no. La Contraseña si lleva el candado (R84). -->
+                            <div class="user-pass-wrap">
+                                <span class="user-pass-status" id="userConfirmIcon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg></span>
+                                <input type="password" name="confirm_password" id="formConfirmPassword" class="input-modern" required autocomplete="new-password" oninput="validarConfirmUsuario()">
+                                <button type="button" class="user-pass-toggle" onclick="toggleUserPass('formConfirmPassword', this)" aria-label="Mostrar u ocultar contraseña">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                                </button>
+                            </div>
+                            <div id="userConfirmFeedback" class="user-confirm-msg" style="display: none;"></div>
                         </div>
                     </div>
 
@@ -340,31 +400,39 @@
     </div>
 
     <!-- MODAL CONFIRMAR ACTIVAR / INACTIVAR USUARIO -->
+    <!-- RONDA 74: sin X y con boton Cerrar (regla QA-82: los modales con
+         boton de cerrar no llevan X). Estilo igual al de proveedores:
+         icono centrado, titulo, mensaje y dos botones. -->
     <div class="modal-overlay" id="modalConfirmarEstadoUser">
-        <div class="modal-content" style="max-width: 420px; text-align: center; padding: 28px 24px; position: relative;">
-            <button type="button" class="btn-close-universal" onclick="cerrarModalConfirmarEstado()" aria-label="Cerrar modal" style="position: absolute; top: 14px; right: 14px;">&times;</button>
+        <div class="modal-content" style="max-width: 440px; text-align: center; padding: 28px 24px; position: relative;">
             <div style="width: 58px; height: 58px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto;" id="confEstadoUserIconWrapper">
                 <svg id="confEstadoUserIcon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></svg>
             </div>
             <h3 id="confEstadoUserTitulo" style="margin: 0 0 8px; color: #0f172a; font-size: 1.2rem;">Inactivar usuario</h3>
             <p id="confEstadoUserMensaje" style="margin: 0 0 22px; color: #64748b; font-size: 0.92rem;">¿Confirmas inactivar a este usuario?</p>
             <div style="display: flex; gap: 10px; justify-content: center;">
-                <button type="button" class="btn" id="confBtnProcederEstado" onclick="ejecutarCambioEstadoUsuario()" style="flex: 1; padding: 10px 16px; border-radius: 8px; color: #ffffff; border: none; font-weight: 700; cursor: pointer;">Proceder</button>
+                <button type="button" class="modal-confirm-cancel" onclick="cerrarModalConfirmarEstado()">Cancelar</button>
+                <!-- RONDA 77: botones equilibrados como el modal
+                     "Vaciar carrito": sin flex:1, los dos con el mismo
+                     ancho de relleno. Antes el de confirmar ocupaba
+                     casi todo el ancho y Cerrar quedaba chico. -->
+                <button type="button" class="btn" id="confBtnProcederEstado" onclick="ejecutarCambioEstadoUsuario()" style="padding: 10px 22px; border-radius: 8px; color: #ffffff; border: none; font-weight: 700; cursor: pointer;">Proceder</button>
             </div>
         </div>
     </div>
 
     <!-- MODAL CONFIRMAR ELIMINAR USUARIO (SIN ACTIVIDAD) -->
+    <!-- RONDA 74: sin X y con boton Cerrar, igual que el de Inactivar. -->
     <div class="modal-overlay" id="modalConfirmarEliminarUser">
-        <div class="modal-content" style="max-width: 420px; text-align: center; padding: 28px 24px; position: relative;">
-            <button type="button" class="btn-close-universal" onclick="cerrarModalEliminarUsuario()" aria-label="Cerrar modal" style="position: absolute; top: 14px; right: 14px;">&times;</button>
+        <div class="modal-content" style="max-width: 440px; text-align: center; padding: 28px 24px; position: relative;">
             <div style="width: 58px; height: 58px; border-radius: 50%; background: #fee2e2; color: #dc2626; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto;">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
             </div>
             <h3 style="margin: 0 0 8px; color: #0f172a; font-size: 1.2rem;">Eliminar usuario</h3>
             <p id="confEliminarUserMensaje" style="margin: 0 0 22px; color: #64748b; font-size: 0.92rem;">¿Confirmas eliminar permanentemente a este usuario? Esta acción no se puede deshacer.</p>
             <div style="display: flex; gap: 10px; justify-content: center;">
-                <button type="button" class="btn" id="confBtnProcederEliminar" onclick="ejecutarEliminacionUsuario()" style="flex: 1; padding: 10px 16px; border-radius: 8px; background: #dc2626; color: #ffffff; border: none; font-weight: 700; cursor: pointer;">Sí, eliminar</button>
+                <button type="button" class="modal-confirm-cancel" onclick="cerrarModalEliminarUsuario()">Cancelar</button>
+                <button type="button" class="btn" id="confBtnProcederEliminar" onclick="ejecutarEliminacionUsuario()" style="padding: 10px 22px; border-radius: 8px; background: #dc2626; color: #ffffff; border: none; font-weight: 700; cursor: pointer;">Sí, eliminar</button>
             </div>
         </div>
     </div>
@@ -380,295 +448,18 @@
                     <h3 style="margin: 0;">Ficha de Usuario</h3>
                 </div>
                 <button type="button" class="modal-close" onclick="cerrarModalDetalles()" aria-label="Cerrar">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    <span class="x-glyph" aria-hidden="true">&times;</span>
                 </button>
             </div>
             <div class="modal-body" id="detallesUsuarioBody"></div>
         </div>
     </div>
 
-    <script src="Scripts/users-admin.js?v=<?php echo time(); ?>"></script>
+    <script src="Scripts/users-admin.js?v=90"></script>
 
-    <script>
-    (function() {
-        const csrfToken = <?= json_encode($csrf_token); ?>;
-        let filtroActual = 'todos';
-        let userEstadoPendiente = null;
-        let userEliminarPendiente = null;
-
-        window.mostrarAvisoToast = function(tipo, titulo, mensaje) {
-            if (typeof SPA !== 'undefined' && typeof SPA.toast === 'function') {
-                if (typeof SPA.createToastContainer === 'function') SPA.createToastContainer();
-                SPA.toast(tipo, titulo, mensaje, 4000);
-                return;
-            }
-            let container = document.getElementById('toast-container');
-            if (!container) {
-                container = document.createElement('div');
-                container.id = 'toast-container';
-                document.body.appendChild(container);
-            }
-            const toast = document.createElement('div');
-            toast.className = 'custom-toast toast-' + tipo + ' toast-show';
-            toast.style.cssText = 'position:fixed;right:20px;top:20px;z-index:99999;display:flex;align-items:center;gap:12px;width:min(420px,calc(100vw - 32px));padding:14px 18px;background:#fff;border-radius:14px;box-shadow:0 12px 32px rgba(15,23,42,.2);border:1px solid ' + (tipo === 'error' ? '#fecaca' : '#bbf7d0') + ';color:#0f172a;';
-            const icon = document.createElement('span');
-            icon.className = 'toast-icon';
-            icon.innerHTML = tipo === 'error'
-                ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>'
-                : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><path d="m9 11 3 3L22 4"></path></svg>';
-            const content = document.createElement('div');
-            content.style.cssText = 'flex:1;';
-            const t = document.createElement('div');
-            t.style.cssText = 'font-weight:700;font-size:0.95rem;color:#0f172a;margin-bottom:2px;';
-            t.textContent = titulo;
-            const desc = document.createElement('div');
-            desc.style.cssText = 'font-size:0.86rem;color:#475569;';
-            desc.textContent = mensaje;
-            content.append(t, desc);
-            const close = document.createElement('button');
-            close.type = 'button';
-            close.style.cssText = 'background:none;border:none;cursor:pointer;color:#94a3b8;padding:4px;display:flex;';
-            close.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
-            toast.append(icon, content, close);
-            container.appendChild(toast);
-            const removeFn = function() {
-                if (removeTimer) clearTimeout(removeTimer);
-                removeTimer = null;
-                toast.style.opacity = '0';
-                toast.style.transform = 'translateY(-10px)';
-                toast.style.transition = 'all 0.3s ease';
-                setTimeout(function() { toast.remove(); }, 300);
-            };
-            close.addEventListener('click', removeFn);
-            let remaining = 4500;
-            let startedAt = Date.now();
-            let removeTimer = setTimeout(removeFn, remaining);
-            const pauseToast = function() {
-                if (!removeTimer) return;
-                clearTimeout(removeTimer);
-                removeTimer = null;
-                remaining = Math.max(0, remaining - (Date.now() - startedAt));
-            };
-            const resumeToast = function() {
-                if (removeTimer || remaining <= 0) return;
-                startedAt = Date.now();
-                removeTimer = setTimeout(removeFn, remaining);
-            };
-            toast.addEventListener('pointerenter', pauseToast);
-            toast.addEventListener('pointerleave', resumeToast);
-            toast.addEventListener('focusin', pauseToast);
-            toast.addEventListener('focusout', function(event) {
-                if (!toast.contains(event.relatedTarget)) resumeToast();
-            });
-        };
-
-        // FILTRADO DINÁMICO POR TARJETAS Y BUSCADOR
-        window.filtrarUsuariosPor = function(tipo) {
-            filtroActual = tipo;
-            document.querySelectorAll('.stat-card').forEach(c => c.classList.remove('active-stat-card'));
-            const map = {
-                'todos': 'cardFilterTotal',
-                'activos': 'cardFilterActivos',
-                'inactivos': 'cardFilterInactivos',
-                'admins': 'cardFilterAdmins',
-                'cajeros': 'cardFilterCajeros',
-                'repartidores': 'cardFilterRepartidores',
-                'clientes': 'cardFilterClientes'
-            };
-            const target = document.getElementById(map[tipo]);
-            if (target) target.classList.add('active-stat-card');
-            aplicarFiltrosTabla();
-        };
-
-        function aplicarFiltrosTabla() {
-            const searchInput = document.getElementById('searchUser');
-            const busqueda = (searchInput ? searchInput.value : '').toLowerCase().trim();
-            const rows = document.querySelectorAll('#usersTable tbody tr.user-row');
-            let visibles = 0;
-
-            rows.forEach(row => {
-                const estado = row.getAttribute('data-estado');
-                const rol = row.getAttribute('data-rol');
-                const searchData = row.getAttribute('data-search') || '';
-
-                let matchFiltro = true;
-                if (filtroActual === 'activos' && estado !== 'activo') matchFiltro = false;
-                if (filtroActual === 'inactivos' && estado !== 'inactivo') matchFiltro = false;
-                if (filtroActual === 'admins' && rol !== 'admin') matchFiltro = false;
-                if (filtroActual === 'cajeros' && rol !== 'cajero') matchFiltro = false;
-                if (filtroActual === 'repartidores' && rol !== 'repartidor') matchFiltro = false;
-                if (filtroActual === 'clientes' && rol !== 'cliente') matchFiltro = false;
-
-                let matchSearch = true;
-                if (busqueda !== '' && !searchData.includes(busqueda)) {
-                    matchSearch = false;
-                }
-
-                if (matchFiltro && matchSearch) {
-                    row.style.display = '';
-                    visibles++;
-                } else {
-                    row.style.display = 'none';
-                }
-            });
-
-            const noRow = document.getElementById('noUsersRow');
-            if (noRow) noRow.style.display = visibles === 0 ? '' : 'none';
-        }
-
-        const inputSearch = document.getElementById('searchUser');
-        if (inputSearch) {
-            inputSearch.addEventListener('input', aplicarFiltrosTabla);
-        }
-
-        // CONFIRMAR ACTIVAR / INACTIVAR
-        window.confirmarToggleUsuario = function(id, nuevoEstado, nombre) {
-            userEstadoPendiente = { id: id, activo: nuevoEstado };
-            const esInactivar = (nuevoEstado === 0);
-
-            const iconWrap = document.getElementById('confEstadoUserIconWrapper');
-            const icon = document.getElementById('confEstadoUserIcon');
-            const titulo = document.getElementById('confEstadoUserTitulo');
-            const msg = document.getElementById('confEstadoUserMensaje');
-            const btn = document.getElementById('confBtnProcederEstado');
-
-            if (esInactivar) {
-                if (iconWrap) iconWrap.style.background = '#fee2e2';
-                if (icon) {
-                    icon.setAttribute('stroke', '#dc2626');
-                    icon.innerHTML = '<circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>';
-                }
-                if (titulo) titulo.textContent = 'Inactivar usuario';
-                if (msg) msg.textContent = `¿Confirmas inactivar a "${nombre}"? El usuario no podrá ingresar a la tienda.`;
-                if (btn) {
-                    btn.textContent = 'Inactivar';
-                    btn.style.background = '#dc2626';
-                }
-            } else {
-                if (iconWrap) iconWrap.style.background = '#dcfce7';
-                if (icon) {
-                    icon.setAttribute('stroke', '#15803d');
-                    icon.innerHTML = '<circle cx="12" cy="12" r="10"/><polyline points="16 9 10 15 8 13"/>';
-                }
-                if (titulo) titulo.textContent = 'Activar usuario';
-                if (msg) msg.textContent = `¿Confirmas reactivar a "${nombre}"?`;
-                if (btn) {
-                    btn.textContent = 'Activar';
-                    btn.style.background = '#15803d';
-                }
-            }
-
-            const modal = document.getElementById('modalConfirmarEstadoUser');
-            if (modal) modal.classList.add('active');
-            document.body.style.overflow = 'hidden';
-        };
-
-        window.cerrarModalConfirmarEstado = function() {
-            const modal = document.getElementById('modalConfirmarEstadoUser');
-            if (modal) modal.classList.remove('active');
-            userEstadoPendiente = null;
-            if (!document.querySelector('.modal-overlay.active')) {
-                document.body.style.overflow = '';
-            }
-        };
-
-        window.ejecutarCambioEstadoUsuario = function() {
-            if (!userEstadoPendiente) return;
-            const btn = document.getElementById('confBtnProcederEstado');
-            if (btn) { btn.disabled = true; btn.textContent = 'Procesando...'; }
-
-            const formData = new FormData();
-            formData.append('csrf_token', csrfToken);
-            formData.append('id_usuario', userEstadoPendiente.id);
-            formData.append('activo', userEstadoPendiente.activo);
-
-            fetch('index.php?action=cambiar_estado_usuario', {
-                method: 'POST',
-                body: formData,
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
-            })
-            .then(res => res.json())
-            .then(response => {
-                cerrarModalConfirmarEstado();
-                if (response.success) {
-                    window.mostrarAvisoToast('success', 'Éxito', response.message);
-                    if (typeof SPA !== 'undefined' && typeof SPA.loadModule === 'function') {
-                        SPA.loadModule('index.php?action=usuarios_admin', false);
-                    } else {
-                        setTimeout(() => window.location.reload(), 600);
-                    }
-                } else {
-                    const msg = response.message || 'Error al cambiar estado.';
-                    window.mostrarAvisoToast('error', 'Error', msg);
-                }
-            })
-            .catch(err => {
-                console.error(err);
-                window.location.reload();
-            })
-            .finally(() => {
-                if (btn) btn.disabled = false;
-            });
-        };
-
-        // CONFIRMAR ELIMINAR (USUARIOS SIN ACTIVIDAD)
-        window.confirmarEliminarUsuario = function(id, nombre) {
-            userEliminarPendiente = id;
-            const msg = document.getElementById('confEliminarUserMensaje');
-            if (msg) msg.textContent = `¿Confirmas eliminar permanentemente al usuario "${nombre}"? Esta acción no se puede deshacer.`;
-            const modal = document.getElementById('modalConfirmarEliminarUser');
-            if (modal) modal.classList.add('active');
-            document.body.style.overflow = 'hidden';
-        };
-
-        window.cerrarModalEliminarUsuario = function() {
-            const modal = document.getElementById('modalConfirmarEliminarUser');
-            if (modal) modal.classList.remove('active');
-            userEliminarPendiente = null;
-            if (!document.querySelector('.modal-overlay.active')) {
-                document.body.style.overflow = '';
-            }
-        };
-
-        window.ejecutarEliminacionUsuario = function() {
-            if (!userEliminarPendiente) return;
-            const btn = document.getElementById('confBtnProcederEliminar');
-            if (btn) { btn.disabled = true; btn.textContent = 'Eliminando...'; }
-
-            const formData = new FormData();
-            formData.append('csrf_token', csrfToken);
-            formData.append('id_usuario', userEliminarPendiente);
-
-            fetch('index.php?action=eliminar_usuario', {
-                method: 'POST',
-                body: formData,
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
-            })
-            .then(res => res.json())
-            .then(response => {
-                cerrarModalEliminarUsuario();
-                if (response.success) {
-                    window.mostrarAvisoToast('success', 'Éxito', response.message);
-                    if (typeof SPA !== 'undefined' && typeof SPA.loadModule === 'function') {
-                        SPA.loadModule('index.php?action=usuarios_admin', false);
-                    } else {
-                        setTimeout(() => window.location.reload(), 600);
-                    }
-                } else {
-                    const msg = response.message || 'Error al eliminar usuario.';
-                    window.mostrarAvisoToast('error', 'Error', msg);
-                }
-            })
-            .catch(err => {
-                console.error(err);
-                window.location.reload();
-            })
-            .finally(() => {
-                if (btn) btn.disabled = false;
-            });
-        };
-    })();
-    </script>
+    <!-- QA-204: datos del servidor para usuarios_admin.js (sin JS inline). -->
+    <div id="usuariosConfigData" hidden data-csrf="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8'); ?>"></div>
+    <script src="Scripts/Vistas/Admin/usuarios_admin.js?v=90"></script>
 
 <?php if (!AjaxHelper::isAjax()): ?>
             </div>

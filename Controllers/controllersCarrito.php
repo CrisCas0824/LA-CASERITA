@@ -1,5 +1,6 @@
 <?php
 require_once 'Models/productModel.php';
+require_once 'Core/Csrf.php';
 
 class ControllerCarrito{
     private $productModel;
@@ -34,6 +35,11 @@ class ControllerCarrito{
     public function agregar(){
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             $this->responderJson(false, 'Método no permitido.', [], 405);
+        }
+
+        // QA-08: token CSRF (el JS lo lee del hidden de la barra del carrito).
+        if (!Csrf::validate()) {
+            $this->responderJson(false, 'Token de seguridad inválido. Recarga la página e inténtalo de nuevo.', [], 419);
         }
 
         $idProducto = filter_input(INPUT_POST, 'id_producto', FILTER_VALIDATE_INT);
@@ -95,6 +101,10 @@ class ControllerCarrito{
             $this->responderJson(false, 'Método no permitido.', [], 405);
         }
 
+        if (!Csrf::validate()) {
+            $this->responderJson(false, 'Token de seguridad inválido. Recarga la página e inténtalo de nuevo.', [], 419);
+        }
+
         $idProducto = filter_input(INPUT_POST, 'id_producto', FILTER_VALIDATE_INT);
         $cantidad = filter_input(INPUT_POST, 'cantidad', FILTER_VALIDATE_INT);
 
@@ -142,6 +152,10 @@ class ControllerCarrito{
             $this->responderJson(false, 'Método no permitido.', [], 405);
         }
 
+        if (!Csrf::validate()) {
+            $this->responderJson(false, 'Token de seguridad inválido. Recarga la página e inténtalo de nuevo.', [], 419);
+        }
+
         $idProducto = filter_input(INPUT_POST, 'id_producto', FILTER_VALIDATE_INT);
 
         if (!$idProducto) {
@@ -166,6 +180,10 @@ class ControllerCarrito{
             $this->responderJson(false, 'Método no permitido.', [], 405);
         }
 
+        if (!Csrf::validate()) {
+            $this->responderJson(false, 'Token de seguridad inválido. Recarga la página e inténtalo de nuevo.', [], 419);
+        }
+
         $userId = $_SESSION['usuario_id'] ?? 'invitado';
         $_SESSION['carritos'][$userId] = [];
 
@@ -176,17 +194,34 @@ class ControllerCarrito{
         );
     }
 
+    /**
+     * QA-81: TOMA el carrito de sesion ($_SESSION['carritos'][usuario])
+     * y DEVUELVE el resumen ['items', 'cantidad_total', 'subtotal',
+     * 'entrega', 'total']. Antes hacia 1 getProductoById() por item
+     * (N+1: N consultas para N productos). Ahora precarga todos los
+     * productos en UNA sola consulta getProductosByIds() y el bucle
+     * solo busca en el mapa en memoria. Orden, precios, stock
+     * (columna producto.stock, como antes) y salto de inactivos o
+     * inexistentes son identicos.
+     */
     private function obtenerResumenCarrito(){
         $items = [];
         $subtotal = 0;
         $cantidadTotal = 0;
 
         $carrito = $this->getCarritoActual();
-        
+
+        $ids = [];
+        foreach ($carrito as $item) {
+            $idProducto = (int)($item['id_producto'] ?? 0);
+            if ($idProducto > 0) {
+                $ids[] = $idProducto;
+            }
+        }
+        $productosPorId = $this->productModel->getProductosByIds($ids);
+
         foreach ($carrito as $item){
-            $producto = $this->productModel->getProductoById(
-                $item['id_producto']
-            );
+            $producto = $productosPorId[(int)($item['id_producto'] ?? 0)] ?? false;
 
             if (!$producto || (int)$producto['activo'] !== 1) {
                 continue;

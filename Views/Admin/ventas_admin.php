@@ -76,16 +76,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ventas / Pedidos — Admin La Caserita</title>
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
-    <link rel="stylesheet" href="Styles/global.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-home.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/admin-spa.css?v=<?= time(); ?>">
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <script src="Scripts/admin-spa.js?v=<?= time(); ?>" defer></script>
-    <script src="Scripts/pagination.js?v=<?= time(); ?>"></script>
-<link rel="stylesheet" href="Styles/Vistas/Admin/ventas_admin.css?v=<?= filemtime(__DIR__ . '/../../Styles/Vistas/Admin/ventas_admin.css'); ?>">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-home.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=90">
+    <link rel="stylesheet" href="Styles/admin-spa.css?v=90">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha384-Yv5O+t3uE3hunW8uyrbpPW3iw6/5/Y7HitWJBLgqfMoA36NogMmy+8wWZMpn3HWc" crossorigin="anonymous"></script>
+    <script src="Scripts/admin-spa.js?v=90" defer></script>
+    <script src="Scripts/pagination.js?v=90"></script>
+<link rel="stylesheet" href="Styles/Vistas/Admin/ventas_admin.css?v=90">
 </head>
 <body>
     
@@ -325,9 +326,7 @@
                 <h3 id="vaModalTitulo">Pedido #00000</h3>
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <!-- Botón X funcional para cerrar (sin botón volver) -->
-                    <button type="button" class="va-modal-close-icon" id="vaBtnCerrarModal" aria-label="Cerrar modal" title="Cerrar">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                    </button>
+                    <button type="button" class="va-modal-close-icon" id="vaBtnCerrarModal" aria-label="Cerrar modal" title="Cerrar"><span class="x-glyph" aria-hidden="true">&times;</span></button>
                 </div>
             </div>
             <div class="va-modal-body-content" id="vaModalBody">
@@ -340,7 +339,7 @@
     <!-- Modal Confirmación para Guardar Cambio -->
     <div class="va-modal-overlay" id="vaConfirmModalOverlay" style="z-index: 99999; backdrop-filter: blur(3px);">
         <div style="background: #ffffff; border-radius: 18px; width: min(440px, 94vw); padding: 28px 24px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.25); position: relative;">
-            <button type="button" class="btn-close-universal" id="vaBtnConfirmarCerrarX" onclick="window.cerrarConfirmacionVentas()" aria-label="Cerrar modal" style="position: absolute; top: 14px; right: 14px;">&times;</button>
+            <button type="button" class="btn-close-universal" id="vaBtnConfirmarCerrarX" onclick="window.cerrarConfirmacionVentas()" aria-label="Cerrar modal" style="position: absolute; top: 14px; right: 14px;"><span class="x-glyph" aria-hidden="true">&times;</span></button>
             <div style="width: 56px; height: 56px; border-radius: 50%; background: #dcfce7; color: #15803d; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 16px;">
                 <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
             </div>
@@ -364,9 +363,7 @@
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
                     Comprobante de Venta
                 </h3>
-                <button type="button" class="va-modal-close-icon" id="btnCerrarTicketAdmin" aria-label="Cerrar modal" title="Cerrar">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                </button>
+                <button type="button" class="va-modal-close-icon" id="btnCerrarTicketAdmin" aria-label="Cerrar modal" title="Cerrar"><span class="x-glyph" aria-hidden="true">&times;</span></button>
             </div>
 
             <div class="va-modal-body-content" style="padding: 12px; background: #f8fafc; overflow-y: auto;">
@@ -390,6 +387,8 @@
                         <div id="rowAdminTicketDireccion" style="display: none; word-break: break-word;"><strong>Dirección:</strong> <span id="lblAdminTicketDireccion">--</span></div>
                         <div><strong>Forma Pago:</strong> <span id="lblAdminTicketMetodo">EFECTIVO</span></div>
                         <div><strong>Estado:</strong> <span id="lblAdminTicketEstado">PENDIENTE</span></div>
+                        <!-- RONDA 86: repartidor asignado (solo delivery). -->
+                        <div id="rowAdminTicketRepartidor" style="display: none;"><strong>Repartidor:</strong> <span id="lblAdminTicketRepartidor">--</span></div>
                     </div>
 
                     <div style="border-bottom: 1px dashed #000; margin: 6px 0;"></div>
@@ -409,8 +408,10 @@
                     <div style="border-bottom: 1px dashed #000; margin: 8px 0;"></div>
 
                     <div style="font-size: 11px; text-align: right; line-height: 1.45;">
-                        <div>SUBTOTAL: <strong id="lblAdminTicketSubtotal">S/ 0.00</strong></div>
+                        <div>OP. GRAVADA: <strong id="lblAdminTicketOpGravada">S/ 0.00</strong></div>
+                        <div>OP. EXONERADA: <strong id="lblAdminTicketOpExonerada">S/ 0.00</strong></div>
                         <div>I.G.V. (18%): <strong id="lblAdminTicketIgv">S/ 0.00</strong></div>
+                        <div id="rowAdminTicketDelivery" style="display: none;">DELIVERY: <strong id="lblAdminTicketDelivery">S/ 0.00</strong></div>
                         <div style="font-size: 13.5px; margin-top: 4px; font-weight: 900; border-top: 1px dashed #000; padding-top: 3px;">TOTAL A PAGAR: <span id="lblAdminTicketTotal">S/ 0.00</span></div>
                     </div>
 
@@ -467,7 +468,7 @@
         </div>
     </div>
 
-<script src="Scripts/Admin/ventas_admin.js?v=<?= time(); ?>"></script>
+<script src="Scripts/Admin/ventas_admin.js?v=91"></script>
 
 <?php if (!$isAjax): ?>
         </div>

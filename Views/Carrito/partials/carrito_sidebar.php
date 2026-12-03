@@ -4,6 +4,8 @@
     id="cartSidebar"
     aria-hidden="true"
     aria-labelledby="cartTitle">
+    <!-- QA-08: token CSRF para las mutaciones del carrito (Scripts/carrito.js). -->
+    <input type="hidden" id="csrfTokenCarrito" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
     
     <div class="cart-header">
         <div>
@@ -118,6 +120,7 @@
 
 <div class="cart-confirm-overlay" id="cartConfirmOverlay" aria-hidden="true">
     <section class="cart-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="cartConfirmTitle" aria-describedby="cartConfirmMessage">
+        <!-- Ronda 9 (QA-82): sin X: el dialogo ya tiene "Cancelar" para cerrarlo. -->
         <div class="cart-confirm-icon" id="cartConfirmIcon" aria-hidden="true">
             <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="m19 6-1 14H6L5 6"></path></svg>
         </div>

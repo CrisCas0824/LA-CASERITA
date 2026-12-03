@@ -231,14 +231,14 @@ html body #tablaGrupos tbody td:last-child,html body #tablaCategorias tbody td:l
 
 /* Botón cerrar modal */
 .cat-modal-close-btn {
-    width: 36px;
-    height: 36px;
-    background: #f1f5f9;
+    width: clamp(36px, 8vw, 44px);
+    height: clamp(36px, 8vw, 44px);
+    background: #f0fdf4;
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid #cbd5e1;
+    border: 2px solid #15803d;
     border-radius: 50%;
-    color: #64748b;
+    color: #15803d;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -246,15 +246,18 @@ html body #tablaGrupos tbody td:last-child,html body #tablaCategorias tbody td:l
     box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
     transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
+/* RONDA 75: la X es igual a la del login: el circulo queda quieto y
+   solo gira el glifo. Antes el boton entero crecia (scale 1.15) y
+   giraba, distinto al login. */
 .cat-modal-close-btn:hover {
-    background: #ffffff;
+    background: #f0fdf4;
     color: #15803d;
     border-color: #15803d;
-    transform: scale(1.15) rotate(90deg);
-    box-shadow: 0 6px 18px rgba(21, 128, 61, 0.25);
+    transform: none;
+    box-shadow: none;
 }
 .cat-modal-close-btn:active {
-    transform: scale(0.95) rotate(90deg);
+    transform: none;
 }
 
 /* REGLAS RESPONSIVAS CATEGORÍAS */

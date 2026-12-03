@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../Core/dataBase.php';
+require_once __DIR__ . '/../Core/Cache.php';
 
 class ReportesModel {
     private $conn;
@@ -10,6 +11,11 @@ class ReportesModel {
     }
 
     public function obtenerMetricasFinancieras() {
+        // RONDA 46 (QA-202): cache del servidor (7 agregaciones pesadas).
+        $cached = Cache::get('dash:metricas');
+        if ($cached !== null) {
+            return $cached;
+        }
         // 1. Total Ventas (excluyendo cancelados)
         $sqlVentas = "SELECT 
                         COALESCE(SUM(total), 0) as total_ventas,
@@ -50,12 +56,18 @@ class ReportesModel {
         $margenNeto = $totalVentas > 0 ? round(($gananciaNeta / $totalVentas) * 100, 1) : 0;
 
         // 5. Ventas por Método de Pago
+        // RONDA 37 (QA-176): pedido.metodo_pago (texto) se elimino en
+        // la RONDA 25 (QA-142); ahora es id_metodo (FK a metodo_pago).
+        // Usar la columna eliminada daba "Unknown column 'metodo_pago'"
+        // y HTTP 500 al entrar como admin. Se lee el nombre desde la
+        // tabla metodo_pago; si id_metodo es NULL, cae a 'Efectivo'.
         $sqlMetodos = "SELECT 
-                        COALESCE(NULLIF(metodo_pago, ''), 'Efectivo') as metodo,
+                        COALESCE(mp.nombre, 'Efectivo') as metodo,
                         COUNT(*) as cantidad_transacciones,
-                        COALESCE(SUM(total), 0) as total_recaudado
-                       FROM pedido
-                       WHERE estado NOT IN ('Cancelado')
+                        COALESCE(SUM(p.total), 0) as total_recaudado
+                       FROM pedido p
+                       LEFT JOIN metodo_pago mp ON mp.id_metodo = p.id_metodo
+                       WHERE p.estado NOT IN ('Cancelado')
                        GROUP BY metodo
                        ORDER BY total_recaudado DESC";
         $metodos = $this->conn->query($sqlMetodos)->fetchAll(PDO::FETCH_ASSOC);
@@ -77,7 +89,7 @@ class ReportesModel {
         // 7. Top 5 Productos más vendidos y rentables
         $sqlTop = "SELECT 
                     p.id_producto,
-                    p.nombre,
+                    p.titulo AS nombre,
                     p.codigo,
                     p.precio_costo,
                     p.precio,
@@ -88,11 +100,11 @@ class ReportesModel {
                    JOIN pedido ped ON dp.id_pedido = ped.id_pedido
                    JOIN producto p ON dp.id_producto = p.id_producto
                    WHERE ped.estado NOT IN ('Cancelado')
-                   GROUP BY p.id_producto, p.nombre, p.codigo, p.precio_costo, p.precio
+                   GROUP BY p.id_producto, p.titulo, p.codigo, p.precio_costo, p.precio
                    ORDER BY total_unidades_vendidas DESC LIMIT 5";
         $topProductos = $this->conn->query($sqlTop)->fetchAll(PDO::FETCH_ASSOC);
 
-        return [
+        $resultado = [
             'total_ventas' => $totalVentas,
             'total_pedidos' => (int)$ventas['total_pedidos'],
             'ventas_pos' => (float)$ventas['ventas_pos'],
@@ -108,6 +120,8 @@ class ReportesModel {
             'ventas_cajeros' => $cajeros,
             'top_productos' => $topProductos
         ];
+        Cache::set('dash:metricas', $resultado);
+        return $resultado;
     }
 
     private function consultarReporte($sql, array $params) {
@@ -123,6 +137,13 @@ class ReportesModel {
         $desde = $desde ?: date('Y-m-01');
         $hasta = $hasta ?: date('Y-m-d');
         $canal = in_array($canal, ['POS', 'WEB'], true) ? $canal : 'all';
+
+        // RONDA 46 (QA-202): cache del servidor (la clave lleva los parametros).
+        $cacheKey = 'dash:reporte_' . $desde . '_' . $hasta . '_' . $canal;
+        $cached = Cache::get($cacheKey);
+        if ($cached !== null) {
+            return $cached;
+        }
 
         $where = "ped.estado NOT IN ('Cancelado') AND DATE(ped.fecha) BETWEEN :desde AND :hasta";
         $params = [':desde' => $desde, ':hasta' => $hasta];
@@ -186,7 +207,7 @@ class ReportesModel {
 
         $porProducto = $this->consultarReporte(
             "SELECT p.id_producto,
-                    COALESCE(NULLIF(p.nombre, ''), p.titulo) AS producto,
+                    p.titulo AS producto,
                     COALESCE(c.nombre, 'Sin categoría') AS categoria,
                     SUM(dp.cantidad) AS unidades,
                     SUM(dp.subtotal) AS ingresos,
@@ -237,10 +258,13 @@ class ReportesModel {
         unset($categoriaReporte);
 
         $porMetodo = $this->consultarReporte(
-            "SELECT COALESCE(NULLIF(ped.metodo_pago, ''), 'Sin método') AS metodo,
+            // RONDA 37 (QA-176): mismo arreglo: ped.metodo_pago ya no
+            // existe (RONDA 25, QA-142); el nombre viene de metodo_pago.
+            "SELECT COALESCE(mp.nombre, 'Sin método') AS metodo,
                     COUNT(*) AS pedidos,
                     COALESCE(SUM(ped.total), 0) AS total
              FROM pedido ped
+             LEFT JOIN metodo_pago mp ON mp.id_metodo = ped.id_metodo
              WHERE {$where}
              GROUP BY metodo
              ORDER BY total DESC",
@@ -273,7 +297,7 @@ class ReportesModel {
         $cogs = (float)($cogsData['cogs'] ?? 0);
         $gananciaBruta = $totalVentas - $cogs;
 
-        return [
+        $resultado = [
             'desde' => $desde,
             'hasta' => $hasta,
             'canal' => $canal,
@@ -289,5 +313,7 @@ class ReportesModel {
             'por_metodo' => $porMetodo,
             'por_canal' => $porCanal
         ];
+        Cache::set($cacheKey, $resultado);
+        return $resultado;
     }
 }

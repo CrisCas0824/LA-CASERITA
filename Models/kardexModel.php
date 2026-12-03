@@ -4,7 +4,11 @@ require_once __DIR__ . '/../Core/dataBase.php';
 class KardexModel {
     private $conn;
 
-    public function __construct() {
+    public function __construct($conn = null) {
+        if ($conn instanceof PDO) {
+            $this->conn = $conn;
+            return;
+        }
         $db = new DataBase();
         $this->conn = $db->getConnection();
     }
@@ -46,7 +50,7 @@ class KardexModel {
      * Lista movimientos con detalle de producto y usuario
      */
     public function listarMovimientos($idProducto = null, $limite = 500, $offset = 0, $fechaDesde = null, $fechaHasta = null, $orden = 'DESC') {
-        $sql = "SELECT k.*, COALESCE(NULLIF(p.nombre, ''), p.titulo) as producto_nombre, p.codigo, p.codigo_barras, p.unidad_medida, p.imagen,
+        $sql = "SELECT k.*, p.titulo as producto_nombre, p.codigo, p.codigo_barras, p.unidad_medida, p.imagen,
                        u.nombre as usuario_nombre, u.apellido as usuario_apellido, u.rol as usuario_rol,
                        ped.canal as canal_pedido
                 FROM kardex k
@@ -122,7 +126,7 @@ class KardexModel {
         try {
             $this->conn->beginTransaction();
 
-            $sqlP = "SELECT id_producto, nombre, stock, precio_costo, precio FROM producto WHERE id_producto = :id FOR UPDATE";
+            $sqlP = "SELECT id_producto, titulo, stock, precio_costo, precio FROM producto WHERE id_producto = :id FOR UPDATE";
             $stmtP = $this->conn->prepare($sqlP);
             $stmtP->bindParam(':id', $idProducto, PDO::PARAM_INT);
             $stmtP->execute();
@@ -220,9 +224,6 @@ class KardexModel {
         }
     }
 
-    public function ajustarStockManual($idProducto, $nuevoStock, $motivo, $idUsuario) {
-        return $this->ajustarStockFlexible($idProducto, 'ajuste', 0, $nuevoStock, $motivo, $idUsuario);
-    }
 
     /**
      * Resumen de valorización total del inventario

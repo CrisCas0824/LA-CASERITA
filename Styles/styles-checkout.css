@@ -50,7 +50,11 @@ body {
     background: var(--co-bg);
 }
 
-body.co-modal-open {
+/* RONDA 16 (QA-105): con un modal abierto el fondo NO se mueve: se bloquea
+   el scroll en <html> y en <body> (solo <body> no bastaba, igual que le
+   pasaba al carrito en la Ronda 11). */
+html.co-modal-open,
+html.co-modal-open body {
     overflow: hidden;
 }
 
@@ -394,13 +398,17 @@ img {
 
 .co-option:hover {
     transform: translateY(-2px);
-    border-color: #86efac;
+    /* RONDA 17 (QA-113): sin borde verde al pasar el raton: solo quedan
+       las lineas (el borde gris de la opcion) y la sombra. */
     box-shadow: var(--co-shadow-sm);
 }
 
 .co-option.active {
-    border-color: var(--co-green);
-    background: var(--co-green-soft);
+    /* RONDA 17 (QA-113): la opcion elegida ya NO lleva borde verde ni fondo
+       verde alrededor: solo quedan las lineas (el borde gris normal). La
+       seleccion se marca con el punto verde del radio. */
+    border-color: var(--co-border);
+    background: #fff;
 }
 
 /* ===== RED RADIO OPTIONS (IMAGE 1 PAYMENT STYLE) ===== */
@@ -932,7 +940,10 @@ img {
     gap: 8px;
     width: 100%;
     min-height: 52px;
-    margin-top: 16px;
+    /* RONDA 16 (QA-107): sin margin-top: el boton "Hacer pedido" del paso 3
+       quedaba separado 16px extra del boton "Volver al pago" (10px de gap
+       + 16px de margen), mientras que en los pasos 1 y 2 solo hay 10px de
+       gap. El contenedor ya da el margen y el gap. */
     border: none;
     border-radius: var(--co-radius);
     background: var(--co-green);
@@ -957,6 +968,18 @@ img {
 
 .co-submit-loading {
     display: none;
+}
+
+/* RONDA 21 (QA-129): el boton "Hacer pedido" quedaba en blanco al procesar:
+   el JS quitaba el atributo hidden del span "Procesando..." pero esta regla
+   display:none lo seguia ocultando (el CSS manda sobre el atributo hidden),
+   mientras el texto normal ya estaba oculto: el boton quedaba verde y vacio.
+   Hace: mostrar el texto "Procesando..." cuando el span ya no esta oculto
+   (el boton sigue bloqueado con disabled, como antes). */
+.co-submit-loading:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
 }
 
 /* ===== NAV BUTTONS ===== */
@@ -1508,25 +1531,68 @@ html body .co-muted {
     color: var(--co-muted);
 }
 
+/* RONDA 17 (QA-114): la X es IDENTICA a la del login: sin font-size propio
+   (manda el clamp 1.4-1.8rem de la regla unificada) y con Arial 400. Antes
+   tenia 1.1rem y se veia fina y pequena. */
 .co-modal-close {
-    width: 34px;
-    height: 34px;
+    width: clamp(36px, 8vw, 44px);
+    height: clamp(36px, 8vw, 44px);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: none;
+    border: 2px solid #15803d;
     border-radius: 50%;
-    background: #f1f5f9;
-    color: var(--co-muted);
-    font-size: 1.1rem;
+    background: #f0fdf4;
+    color: #15803d;
+    font-family: Arial, sans-serif;
+    font-weight: 400;
     cursor: pointer;
     flex-shrink: 0;
-    transition: background .2s, color .2s;
+    transition: background .2s, color .2s, border-color .2s, transform .2s;
 }
 
-.co-modal-close:hover {
-    background: #fee2e2;
-    color: var(--co-danger);
+html body .co-modal-close:hover {
+    background: #f0fdf4;
+    color: #15803d;
+    border-color: #15803d;
+    /* RONDA 16 (QA-108): el circulo NO gira (QA-80, igual que la X del
+       login): solo gira el glifo (x-glyph). */
+    transform: none;
+}
+
+/* RONDA 16 (QA-108): el glifo (x) de la X gira 90 grados al pasar el raton;
+   el circulo queda quieto. Hace: animar solo la x del boton de cierre. */
+html body .co-modal-close .x-glyph {
+    display: inline-block;
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html body .co-modal-close:hover .x-glyph {
+    transform: rotate(90deg);
+}
+
+/* RONDA 17 (QA-115): el modal de error es rojo (es un error): la etiqueta
+   "ERROR" en rojo y el boton "Entendido" en rojo. Hace: pintar de rojo los
+   acentos del modal de error. */
+html body .co-modal-error .co-eyebrow {
+    color: #C62828;
+}
+
+/* RONDA 18 (QA-122): el icono de error va CENTRADO, no en una esquina.
+   Hace: centrar el icono de error del modal. */
+html body .co-modal-error-icon {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+
+html body .co-btn-danger {
+    background: #C62828;
+}
+
+html body .co-btn-danger:hover:not(:disabled) {
+    background: #9c1f1f;
+    box-shadow: 0 10px 24px rgba(198, 40, 40, .3);
 }
 
 .co-modal-body {
@@ -1541,6 +1607,32 @@ html body .co-muted {
     gap: 10px;
     padding: 16px 24px;
     border-top: 1px solid var(--co-border);
+}
+
+/* RONDA 20 (QA-128): los modales del checkout siguen el diseno del modal
+   de eliminar del carrito ("¿Eliminar producto?"): icono centrado arriba,
+   titulo y texto centrados, Cancelar + accion. Hace: centrar la cabecera
+   del modal y quitarle la linea divisoria (el pie ya es Cancelar + accion
+   desde la Ronda 18). */
+.co-modal-centered .co-modal-head {
+    display: block;
+    text-align: center;
+    border-bottom: none;
+    padding-bottom: 6px;
+}
+.co-modal-centered .co-modal-foot {
+    border-top: none;
+}
+.co-modal-icon {
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #dcfce7;
+    color: #15803d;
 }
 
 /* Quitar líneas divisorias y botones proporcionales e iguales en el modal de confirmación final */
@@ -1579,6 +1671,30 @@ html body .co-muted {
     box-sizing: border-box;
 }
 
+
+/* RONDA 18 (QA-124): los pies de los modales del checkout llevan dos
+   botones iguales (Cancelar + accion): cada uno ocupa la mitad. La X ya
+   no es el cierre: el cierre es el boton Cancelar (QA-82). Hace: repartir
+   el pie del modal entre sus dos botones. */
+html body .co-modal-foot .co-btn-secondary,
+html body .co-modal-foot .co-btn-primary,
+html body .co-modal-foot .co-btn-submit {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+/* QA-57 (actualizado en Ronda 18): el boton "Seguir revisando" se elimino
+   en su dia y quedo un solo boton; ahora el pie vuelve a tener dos
+   (Cancelar + accion), asi que esta regla ya no aplica. Se conserva por
+   si un modal queda con un solo boton: ocupa todo el ancho. */
+#modalConfirmarPedido .co-modal-foot .co-btn-submit:only-child {
+    flex: 1 1 100%;
+}
 /* ===== ADDRESS LIST (modal) ===== */
 .co-address-list {
     display: flex;
@@ -1821,21 +1937,36 @@ html body .co-muted {
     word-break: break-word;
 }
 
+/* RONDA 5 Ampliación X: X de cierre del toast del checkout, mismo diseño que
+   la del login (círculo claro #f0fdf4 con X verde #15803d, giro 90° en hover).
+   Antes: × gris #94a3b8 sin borde ni fondo. */
 .co-toast-close {
-    background: transparent;
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    min-height: 20px;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0;
     border: none;
-    color: #94a3b8;
-    cursor: pointer;
-    font-size: 1.2rem;
+    border-radius: 0;
+    background: transparent;
+    color: #64748b;
+    font-size: 1.15rem;
+    font-family: Arial, sans-serif;
     line-height: 1;
-    padding: 2px 6px;
-    border-radius: 4px;
-    transition: color 0.2s, background 0.2s;
+    cursor: pointer;
+    text-decoration: none;
+    box-shadow: none;
+    transition: color 0.2s ease;
 }
 
 .co-toast-close:hover {
+    background: transparent;
     color: #0f172a;
-    background: #f1f5f9;
 }
 
 @keyframes coToastSlideDown {
@@ -1857,10 +1988,10 @@ html body .co-muted {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    border: 2px solid transparent;
+    border: 2px solid #15803d;
     border-radius: 50%;
-    background: #f1f5f9;
-    color: #64748b;
+    background: #f0fdf4;
+    color: #15803d;
     font-size: clamp(1.4rem, 4vw, 1.8rem);
     line-height: 1;
     cursor: pointer;

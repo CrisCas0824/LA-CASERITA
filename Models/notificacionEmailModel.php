@@ -31,11 +31,8 @@ class NotificacionEmailModel {
                 'enlace_seguimiento'   => 'index.php?action=mi_cuenta',
                 'direccion_fisica'     => 'Av. Grau #156, Chiclayo - Perú',
                 'color_primario'       => '#15803D',
-                'color_secundario'     => '#16a34a',
-                'smtp_host'            => null,
-                'smtp_port'            => 587,
-                'smtp_user'            => null,
-                'smtp_pass'            => null
+                'color_secundario'     => '#16a34a'
+                // RONDA 25 (QA-138): sin smtp_* (el SMTP vive solo en .env).
             ];
         }
 
@@ -55,11 +52,8 @@ class NotificacionEmailModel {
                     enlace_seguimiento = :seguimiento,
                     direccion_fisica = :direccion,
                     color_primario = :c_primario,
-                    color_secundario = :c_secundario,
-                    smtp_host = :host,
-                    smtp_port = :port,
-                    smtp_user = :user,
-                    smtp_pass = :pass
+                    color_secundario = :c_secundario
+                    -- RONDA 25 (QA-138): sin smtp_* (el SMTP vive solo en .env).
                   WHERE id_config = :id";
         $stmt = $this->conn->prepare($query);
         return $stmt->execute([
@@ -72,10 +66,6 @@ class NotificacionEmailModel {
             ':direccion'    => $datos['direccion_fisica'] ?? 'Av. Grau #156, Chiclayo - Perú',
             ':c_primario'   => $datos['color_primario'] ?? '#15803D',
             ':c_secundario' => $datos['color_secundario'] ?? '#16a34a',
-            ':host'         => $datos['smtp_host'] ?? null,
-            ':port'         => (int)($datos['smtp_port'] ?? 587),
-            ':user'         => $datos['smtp_user'] ?? null,
-            ':pass'         => $datos['smtp_pass'] ?? null,
             ':id'           => (int)($datos['id_config'] ?? 1)
         ]);
     }
@@ -84,7 +74,21 @@ class NotificacionEmailModel {
      * Construye la plantilla HTML del correo para la confirmación de la compra
      * Diseño moderno, elegante y compatible con todos los clientes de correo
      */
+    // RONDA 17 (QA-121): la fecha/hora se muestra en hora del Peru
+    // (America/Lima), no en la de la computadora. Recibe: la fecha guardada.
+    // Devuelve: la fecha formateada en hora del Peru.
+    private function formatearFechaPeru($valor) {
+        if (empty($valor)) return date('d/m/Y h:i A');
+        try {
+            $dt = new DateTimeImmutable((string)$valor, new DateTimeZone('America/Lima'));
+            return $dt->format('d/m/Y h:i A');
+        } catch (Exception $e) {
+            return date('d/m/Y h:i A', strtotime((string)$valor));
+        }
+    }
+
     public function generarHtmlConfirmacionPedido($pedido, $detalles, $cliente) {
+        require_once __DIR__ . '/../Core/IgvHelper.php';
         $cfg = $this->obtenerConfiguracion();
 
         $empresaNombre    = htmlspecialchars($cfg['nombre_empresa'] ?? 'Tienda La Caserita');
@@ -97,19 +101,49 @@ class NotificacionEmailModel {
         $codigoPedido     = !empty($pedido['codigo_pedido']) ? htmlspecialchars($pedido['codigo_pedido']) : '#' . $idPad;
         $totalPedido      = number_format((float)($pedido['total'] ?? 0), 2);
         $costoEnvio       = number_format((float)($pedido['costo_envio'] ?? 0), 2);
-        $subtotal         = number_format((float)($pedido['subtotal'] ?? ((float)($pedido['total'] ?? 0) - (float)($pedido['costo_envio'] ?? 0))), 2);
-        $fechaPedido      = !empty($pedido['fecha']) ? date('d/m/Y h:i A', strtotime($pedido['fecha'])) : date('d/m/Y h:i A');
+        $desgloseIgv      = IgvHelper::calcularDesglose(is_array($detalles) ? $detalles : []);
+        $opGravada        = number_format($desgloseIgv['op_gravada'], 2);
+        $opExonerada      = number_format($desgloseIgv['op_exonerada'], 2);
+        $opInafectaNum    = $desgloseIgv['op_inafecta'];
+        $opIvapNum        = $desgloseIgv['op_ivap'];
+        $igvTotal         = number_format($desgloseIgv['igv'], 2);
+        $filaInafecta     = '';
+        $filaIvap         = $opIvapNum > 0
+            ? "<tr><td style='padding: 6px 0; font-size: 13px; color: #64748b;'>Op. IVAP (4%):</td><td style='padding: 6px 0; font-size: 13px; font-weight: 600; color: #0f172a; text-align: right;'>S/ " . number_format($opIvapNum, 2) . "</td></tr>"
+            : '';
+        $fechaPedido      = $this->formatearFechaPeru($pedido['fecha'] ?? '');
         $metodoPago       = htmlspecialchars($pedido['metodo_pago'] ?? 'Pago Electrónico');
         $tipoEntrega      = ucfirst(strtolower($pedido['tipo_entrega'] ?? 'delivery'));
         $estadoPedido     = htmlspecialchars($pedido['estado'] ?? 'En Preparacion');
+        // RONDA 17 (QA-118/QA-119): el ticket muestra el estado REAL del
+        // pedido (antes decia siempre "Aprobado"). RONDA 22 (QA-130): los
+        // pedidos nuevos quedan "Pendiente" hasta aceptarlos; la entrada
+        // "por verificar" queda solo para pedidos viejos. Devuelve:
+        // [texto, color, fondo].
+        $estadoClave = strtolower(str_replace(['_', '-'], ' ', trim((string)($pedido['estado'] ?? ''))));
+        $estadosTicket = [
+            'por verificar' => ['Por verificar', '#92400e', '#fef3c7'],
+            'en preparacion' => ['En preparación', '#15803d', '#dcfce7'],
+            'pendiente' => ['Pendiente', '#92400e', '#fef3c7'],
+            'en camino' => ['En camino', '#15803d', '#dcfce7'],
+            'listo para recojo' => ['Listo para recojo', '#15803d', '#dcfce7'],
+            'entregado' => ['Entregado', '#15803d', '#dcfce7'],
+            'cancelado' => ['Cancelado', '#991b1b', '#fee2e2'],
+        ];
+        $estadoTicket = $estadosTicket[$estadoClave] ?? [($estadoPedido !== '' ? $estadoPedido : 'Confirmado'), '#15803d', '#dcfce7'];
+        $estadoTicketTexto = $estadoTicket[0];
+        $estadoTicketColor = $estadoTicket[1];
+        $estadoTicketFondo = $estadoTicket[2];
         $nombreCliente    = htmlspecialchars($cliente['nombre'] ?? 'Estimado(a) Cliente');
 
         $direccionEntrega = '';
         if (strtolower($pedido['tipo_entrega'] ?? '') === 'delivery') {
+            // RONDA 25 (QA-140): provincia/departamento fijos.
             $partesDir = array_filter([
                 $pedido['calle'] ?? '',
                 $pedido['distrito'] ?? '',
-                $pedido['provincia'] ?? ''
+                'Chiclayo',
+                'Lambayeque'
             ]);
             $direccionEntrega = htmlspecialchars(implode(', ', $partesDir));
             if (!empty($pedido['referencia'])) {
@@ -127,13 +161,14 @@ class NotificacionEmailModel {
         // Construir filas de productos
         $filasProductos = '';
         foreach ($detalles as $item) {
-            $nombreProd = htmlspecialchars($item['nombre'] ?? $item['titulo'] ?? $item['titulo_producto'] ?? 'Producto');
+            $nombreProd = htmlspecialchars($item['titulo'] ?? $item['titulo_producto'] ?? 'Producto');
             $cantProd   = (int)($item['cantidad'] ?? 1);
             $unidad     = htmlspecialchars(strtolower($item['unidad_medida'] ?? 'und.'));
             if ($unidad === 'kg') { $unidad = 'kg'; }
             $precioProd = number_format((float)($item['precio_unitario'] ?? $item['precio'] ?? 0), 2);
             $subtProd   = number_format((float)($item['subtotal'] ?? ($cantProd * (float)($item['precio_unitario'] ?? $item['precio'] ?? 0))), 2);
-            $imgUrl     = !empty($item['imagen']) ? $item['imagen'] : (!empty($item['imagen_url']) ? $item['imagen_url'] : 'Images/logo.png');
+            // RONDA 25 (QA-135): una sola columna de imagen (imagen).
+            $imgUrl     = !empty($item['imagen']) ? $item['imagen'] : 'Images/logo.png';
 
             $filasProductos .= "
             <tr style='border-bottom: 1px solid #f1f5f9;'>
@@ -160,17 +195,21 @@ class NotificacionEmailModel {
 </head>
 <body style='margin: 0; padding: 24px 12px; background-color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;'>
     <table role='presentation' cellspacing='0' cellpadding='0' border='0' align='center' width='100%' style='max-width: 620px; margin: 0 auto; background-color: #ffffff; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08); border: 1px solid #e2e8f0;'>
-        <!-- Header con Identidad de Marca -->
+        <!-- RONDA 17 (QA-119): cabecera del ticket digital (verde solido,
+             numero de pedido grande, fecha en hora del Peru y estado real). -->
         <tr>
-            <td style='background: linear-gradient(135deg, #15803D 0%, #166534 100%); padding: 34px 28px; text-align: center; color: #ffffff;'>
+            <td style='background-color: #15803D; padding: 34px 28px; text-align: center; color: #ffffff;'>
                 <div style='display: inline-block; width: 56px; height: 56px; line-height: 56px; background: rgba(255, 255, 255, 0.2); border-radius: 50%; margin-bottom: 12px; font-size: 28px;'>
                     ✓
                 </div>
                 <h1 style='margin: 0 0 6px 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px;'>¡Gracias por tu compra!</h1>
                 <p style='margin: 0; font-size: 14px; opacity: 0.95; font-weight: 500;'>Tu pedido ha sido recibido y ya está en preparación.</p>
-                <div style='margin-top: 14px;'>
-                    <span style='display: inline-block; background: #ffffff; color: #15803D; font-size: 13px; font-weight: 800; padding: 6px 16px; border-radius: 9999px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);'>
-                        Pedido #{$idPad}
+                <div style='margin-top: 14px; font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; opacity: 0.85;'>Ticket digital</div>
+                <div style='margin-top: 4px; font-size: 30px; font-weight: 800; letter-spacing: -0.5px;'>Pedido #{$idPad}</div>
+                <div style='margin-top: 6px; font-size: 13px; opacity: 0.95;'>{$fechaPedido} · Hora del Perú</div>
+                <div style='margin-top: 12px;'>
+                    <span style='display: inline-block; background: {$estadoTicketFondo}; color: {$estadoTicketColor}; font-size: 13px; font-weight: 800; padding: 6px 16px; border-radius: 9999px;'>
+                        {$estadoTicketTexto}
                     </span>
                 </div>
             </td>
@@ -202,10 +241,17 @@ class NotificacionEmailModel {
                         <td style='background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; vertical-align: top;'>
                             <div style='font-size: 11px; text-transform: uppercase; font-weight: 800; color: #64748b; letter-spacing: 0.5px; margin-bottom: 4px;'>Método de Pago</div>
                             <div style='font-size: 14px; font-weight: 700; color: #0f172a;'>{$metodoPago}</div>
-                            <div style='font-size: 12px; color: #15803D; font-weight: 600; margin-top: 4px;'>Estado: Aprobado ✓</div>
+                            <div style='font-size: 12px; color: {$estadoTicketColor}; font-weight: 600; margin-top: 4px;'>Estado: {$estadoTicketTexto}</div>
                         </td>
                     </tr>
                 </table>
+            </td>
+        </tr>
+
+        <!-- RONDA 17 (QA-119): linea de corte perforada del ticket. -->
+        <tr>
+            <td style='padding: 0 28px 20px 28px;'>
+                <div style='border-top: 2px dashed #cbd5e1;'></div>
             </td>
         </tr>
 
@@ -228,8 +274,18 @@ class NotificacionEmailModel {
             <td style='padding: 0 28px 24px 28px;'>
                 <table role='presentation' align='right' width='100%' style='max-width: 280px;' cellspacing='0' cellpadding='0'>
                     <tr>
-                        <td style='padding: 6px 0; font-size: 13px; color: #64748b;'>Subtotal:</td>
-                        <td style='padding: 6px 0; font-size: 13px; font-weight: 600; color: #0f172a; text-align: right;'>S/ {$subtotal}</td>
+                        <td style='padding: 6px 0; font-size: 13px; color: #64748b;'>Op. Gravada:</td>
+                        <td style='padding: 6px 0; font-size: 13px; font-weight: 600; color: #0f172a; text-align: right;'>S/ {$opGravada}</td>
+                    </tr>
+                    <tr>
+                        <td style='padding: 6px 0; font-size: 13px; color: #64748b;'>Op. Exonerada:</td>
+                        <td style='padding: 6px 0; font-size: 13px; font-weight: 600; color: #0f172a; text-align: right;'>S/ {$opExonerada}</td>
+                    </tr>
+                    {$filaInafecta}
+                    {$filaIvap}
+                    <tr>
+                        <td style='padding: 6px 0; font-size: 13px; color: #64748b;'>I.G.V. (18%):</td>
+                        <td style='padding: 6px 0; font-size: 13px; font-weight: 600; color: #0f172a; text-align: right;'>S/ {$igvTotal}</td>
                     </tr>
                     <tr>
                         <td style='padding: 6px 0; font-size: 13px; color: #64748b;'>Costo de Envío:</td>
@@ -264,7 +320,7 @@ class NotificacionEmailModel {
             <td style='padding: 22px 28px; background-color: #0f172a; text-align: center; color: #94a3b8; font-size: 12px;'>
                 <p style='margin: 0 0 6px 0; font-weight: 700; color: #ffffff; font-size: 13px;'>{$empresaNombre}</p>
                 <p style='margin: 0 0 8px 0; color: #cbd5e1;'>{$direccionFisica}</p>
-                <p style='margin: 0; font-size: 11px; color: #64748b;'>Este correo fue generado automáticamente para notificar la compra de tu pedido.</p>
+                <p style='margin: 0; font-size: 11px; color: #64748b;'>Este es tu ticket digital de compra. Este correo fue generado automáticamente para notificar la compra de tu pedido.</p>
             </td>
         </tr>
     </table>
@@ -289,7 +345,7 @@ class NotificacionEmailModel {
             return ['ok' => false, 'mensaje' => 'Pedido o correo del destinatario no encontrado.'];
         }
 
-        $queryDet = "SELECT d.*, pr.nombre, pr.titulo, pr.imagen, pr.imagen_url, pr.unidad_medida 
+        $queryDet = "SELECT d.*, pr.titulo, pr.imagen, pr.unidad_medida 
                      FROM detalle_pedido d 
                      JOIN producto pr ON d.id_producto = pr.id_producto 
                      WHERE d.id_pedido = :id";
@@ -340,6 +396,8 @@ class NotificacionEmailModel {
             'en ruta'            => 'En Camino',
             'ruta'               => 'En Camino',
             'listo para recojo'  => 'Listo para Recojo',
+            // RONDA 42 (QA-186): el pedido listo para envio.
+            'listo para envio'   => 'Listo para Envio',
             'listo recojo'       => 'Listo para Recojo',
             'entregado'          => 'Entregado',
             'cancelado'          => 'Cancelado',
@@ -361,12 +419,14 @@ class NotificacionEmailModel {
         }
 
         $query = "SELECT p.*, u.correo, u.nombre AS user_nombre, u.apellido AS user_apellido,
-                         COALESCE(NULLIF(p.metodo_pago, ''), mp.nombre, 'No especificado') AS metodo_pago_mostrar,
-                         d.departamento, d.provincia, d.distrito, d.calle, d.referencia AS direccion_referencia
+                         -- RONDA 25 (QA-142): el metodo se resuelve por id_metodo.
+                         COALESCE(mp.nombre, 'No especificado') AS metodo_pago_mostrar,
+                         COALESCE(dd.nombre, '') AS distrito, d.calle, d.referencia AS direccion_referencia
                   FROM pedido p
                   LEFT JOIN usuario u ON u.id_usuario = p.id_usuario
                   LEFT JOIN metodo_pago mp ON mp.id_metodo = p.id_metodo
                   LEFT JOIN direccion d ON d.id_direccion = p.id_direccion
+                  LEFT JOIN distrito_delivery dd ON dd.id_distrito = d.id_distrito
                   WHERE p.id_pedido = :id LIMIT 1";
         $stmt = $this->conn->prepare($query);
         $stmt->bindParam(':id', $idPedido, PDO::PARAM_INT);
@@ -416,7 +476,7 @@ class NotificacionEmailModel {
 
         $idPad        = str_pad((int)($pedido['id_pedido'] ?? 0), 5, '0', STR_PAD_LEFT);
         $codigoPedido = !empty($pedido['codigo_pedido']) ? htmlspecialchars($pedido['codigo_pedido']) : '#' . $idPad;
-        $fechaPedido  = !empty($pedido['fecha']) ? date('d/m/Y h:i A', strtotime($pedido['fecha'])) : date('d/m/Y h:i A');
+        $fechaPedido  = $this->formatearFechaPeru($pedido['fecha'] ?? '');
         $metodoPago   = htmlspecialchars((string)($pedido['metodo_pago_mostrar'] ?? 'No especificado'));
         $totalPedido  = number_format((float)($pedido['total'] ?? 0), 2);
         $esDelivery   = strtolower((string)($pedido['tipo_entrega'] ?? '')) === 'delivery';
@@ -434,11 +494,12 @@ class NotificacionEmailModel {
         if ($esDelivery) {
             $direccion = trim((string)($pedido['direccion_envio'] ?? ''));
             if ($direccion === '') {
+                // RONDA 25 (QA-140): provincia/departamento fijos.
                 $partes = array_filter([
                     trim((string)($pedido['calle'] ?? '')),
                     trim((string)($pedido['distrito'] ?? '')),
-                    trim((string)($pedido['provincia'] ?? '')),
-                    trim((string)($pedido['departamento'] ?? ''))
+                    'Chiclayo',
+                    'Lambayeque'
                 ]);
                 $direccion = implode(', ', $partes);
             }
@@ -455,6 +516,8 @@ class NotificacionEmailModel {
 
         $estadoVisible = $estado;
         if ($estado === 'En Preparacion') $estadoVisible = 'En preparación';
+        // RONDA 42 (QA-186).
+        if ($estado === 'Listo para Envio') $estadoVisible = 'Listo para envío';
         if ($estado === 'En Camino') $estadoVisible = 'En camino';
         if ($estado === 'Listo para Recojo') $estadoVisible = 'Listo para recojo';
         $estadoVisible = htmlspecialchars($estadoVisible);
@@ -565,6 +628,9 @@ class NotificacionEmailModel {
                 return ['titulo' => 'Tu pedido está en camino', 'detalle' => 'El repartidor ya salió con tu pedido. Mantente atento a tu teléfono.', 'color' => '#0284c7'];
             case 'Listo para Recojo':
                 return ['titulo' => 'Tu pedido está listo para recojo', 'detalle' => 'Puedes acercarte a la tienda a recoger tu pedido.', 'color' => '#15803D'];
+            // RONDA 42 (QA-186): el pedido ya esta preparado y listo para el repartidor.
+            case 'Listo para Envio':
+                return ['titulo' => 'Tu pedido está listo para envío', 'detalle' => 'Tu pedido ya está preparado y listo para que el repartidor lo recoja.', 'color' => '#15803D'];
             case 'Entregado':
                 return ['titulo' => 'Pedido entregado', 'detalle' => '¡Gracias por tu compra! Esperamos que disfrutes tus productos.', 'color' => '#15803D'];
             case 'Cancelado':

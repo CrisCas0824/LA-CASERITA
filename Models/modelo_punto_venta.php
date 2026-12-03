@@ -1,5 +1,7 @@
 <?php
 include_once 'Core/dataBase.php';
+require_once __DIR__ . '/../Core/Cache.php';
+require_once __DIR__ . '/../Core/IgvHelper.php';
 
 class ModeloPuntoVenta {
     private $conn;
@@ -22,7 +24,6 @@ class ModeloPuntoVenta {
 
         $pIndex = 0;
         foreach ($words as $word) {
-            $p1 = ":p_{$pIndex}_1";
             $p2 = ":p_{$pIndex}_2";
             $p3 = ":p_{$pIndex}_3";
             $p4 = ":p_{$pIndex}_4";
@@ -30,9 +31,8 @@ class ModeloPuntoVenta {
             $p6 = ":p_{$pIndex}_6";
             $pIndex++;
 
-            $whereParts[] = "(p.nombre LIKE {$p1} OR p.titulo LIKE {$p6} OR p.codigo LIKE {$p2} OR p.codigo_barras LIKE {$p3} OR p.marca LIKE {$p4} OR p.descripcion LIKE {$p5})";
+            $whereParts[] = "(p.titulo LIKE {$p6} OR p.codigo LIKE {$p2} OR p.codigo_barras LIKE {$p3} OR p.marca LIKE {$p4} OR p.descripcion LIKE {$p5})";
             $likeVal = '%' . $word . '%';
-            $params[$p1] = $likeVal;
             $params[$p2] = $likeVal;
             $params[$p3] = $likeVal;
             $params[$p4] = $likeVal;
@@ -54,10 +54,10 @@ class ModeloPuntoVenta {
                       WHEN p.codigo_barras = :exactBarcode2 THEN 1
                       WHEN p.codigo = :exactCode2 THEN 2
                                             WHEN p.id_producto = :exactProductId THEN 3
-                                            WHEN p.nombre LIKE :startName OR p.titulo LIKE :startTitle THEN 4
+                                            WHEN p.titulo LIKE :startTitle THEN 4
                                             ELSE 5
                     END,
-                    p.nombre ASC 
+                    p.titulo ASC 
                   LIMIT 25";
 
         $params[':exactBarcode'] = $termClean;
@@ -66,7 +66,6 @@ class ModeloPuntoVenta {
         $params[':exactCode2'] = $termClean;
         $params[':exactId'] = $termClean;
         $params[':exactProductId'] = ctype_digit($termClean) ? (int)$termClean : 0;
-        $params[':startName'] = $termClean . '%';
         $params[':startTitle'] = $termClean . '%';
 
         $stmt = $this->conn->prepare($query);
@@ -83,42 +82,18 @@ class ModeloPuntoVenta {
             FROM producto p
             LEFT JOIN inventario i ON p.id_producto = i.id_producto
             LEFT JOIN categoria c ON p.id_categoria = c.id_categoria
-            LEFT JOIN grupo_momento gm ON p.id_grupo = gm.id_grupo
+            LEFT JOIN grupo_momento gm ON gm.id_grupo = c.id_grupo
             WHERE p.activo = 1 OR p.activo IS NULL
             ORDER BY (COALESCE(i.stock_actual, p.stock, 0) <= COALESCE(i.stock_minimo, 5)) DESC,
-                     COALESCE(NULLIF(p.nombre, ''), p.titulo) ASC
+                     p.titulo ASC
             LIMIT :limite");
         $stmt->bindValue(':limite', max(1, min(500, (int)$limite)), PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function obtenerOCrearSesionCaja($idUsuario, $cajaId = 'CAJA-01') {
-        $query = "SELECT * FROM sesion_caja 
-                  WHERE id_usuario = :id_usuario 
-                  AND estado_conexion != 'cerrado' 
-                  ORDER BY id_sesion DESC LIMIT 1";
-        $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(':id_usuario', $idUsuario, PDO::PARAM_INT);
-        $stmt->execute();
-        $sesion = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if ($sesion) {
-            return $sesion;
-        }
-
-        $token = bin2hex(random_bytes(16));
-        $queryInsert = "INSERT INTO sesion_caja (caja_id, id_usuario, token_emparejamiento, estado_conexion, items_json) 
-                        VALUES (:caja_id, :id_usuario, :token, 'esperando', '[]')";
-        $stmtInsert = $this->conn->prepare($queryInsert);
-        $stmtInsert->bindParam(':caja_id', $cajaId);
-        $stmtInsert->bindParam(':id_usuario', $idUsuario, PDO::PARAM_INT);
-        $stmtInsert->bindParam(':token', $token);
-        $stmtInsert->execute();
-
-        return $this->obtenerSesionPorToken($token);
-    }
-
+    // RONDA 82 (auditoria): obtenerOCrearSesionCaja() eliminado: nadie lo
+    // llamaba (la sesion de caja se abre con abrirCaja en CajaModel).
     public function obtenerSesionPorToken($token) {
         $query = "SELECT s.*, u.nombre, u.apellido, u.correo 
                   FROM sesion_caja s 
@@ -131,10 +106,14 @@ class ModeloPuntoVenta {
     }
 
     public function obtenerHistorialVentasCajero($idUsuario, $limite = 100) {
-        $sql = "SELECT p.id_pedido, p.codigo_pedido, p.cliente_dni, p.cliente_nombre, p.subtotal, p.total, p.monto_recibido, p.vuelto, p.metodo_pago, p.fecha,
+        // RONDA 25 (QA-142): el metodo se resuelve por id_metodo.
+        // QA-212 (R51): en el POS el efectivo se muestra como 'Efectivo', no
+        // como 'Pago en efectivo al recibir' (ese nombre es del checkout online).
+        $sql = "SELECT p.id_pedido, p.codigo_pedido, p.cliente_dni, p.cliente_nombre, p.subtotal, p.total, p.monto_recibido, p.vuelto, CASE WHEN p.id_metodo = 1 THEN 'Efectivo' ELSE COALESCE(mp.nombre, '') END AS metodo_pago, p.fecha,
                        u.nombre AS cajero_nombre, u.apellido AS cajero_apellido,
                        TRIM(CONCAT(COALESCE(u.nombre, ''), ' ', COALESCE(u.apellido, ''))) AS cajero_nombre_completo
                 FROM pedido p
+                LEFT JOIN metodo_pago mp ON mp.id_metodo = p.id_metodo
                 LEFT JOIN usuario u ON COALESCE(p.id_cajero, p.id_usuario) = u.id_usuario
                 WHERE p.canal = 'POS'
                   AND (p.id_cajero = :id_cajero OR (p.id_cajero IS NULL AND p.id_usuario = :id_usuario))
@@ -148,11 +127,58 @@ class ModeloPuntoVenta {
         $ventas = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         if (!empty($ventas)) {
-            $stmtDet = $this->conn->prepare("SELECT dp.id_producto, dp.cantidad, dp.precio_unitario, dp.subtotal, COALESCE(NULLIF(pr.nombre, ''), pr.titulo) AS producto_nombre FROM detalle_pedido dp JOIN producto pr ON dp.id_producto = pr.id_producto WHERE dp.id_pedido = :id_ped");
+            $stmtDet = $this->conn->prepare("SELECT dp.id_producto, dp.cantidad, dp.precio_unitario, dp.subtotal, dp.codigo_afectacion_igv, dp.porcentaje_igv, pr.titulo AS producto_nombre FROM detalle_pedido dp JOIN producto pr ON dp.id_producto = pr.id_producto WHERE dp.id_pedido = :id_ped");
+            $stmtPagos = $this->conn->prepare("SELECT pp.id_metodo, pp.monto, CASE WHEN pp.id_metodo = 1 THEN 'Efectivo' ELSE COALESCE(mp.nombre, 'Otro') END AS metodo_nombre FROM pedido_pago pp LEFT JOIN metodo_pago mp ON mp.id_metodo = pp.id_metodo WHERE pp.id_pedido = :id_ped ORDER BY pp.id_pago ASC");
             foreach ($ventas as &$v) {
-                $stmtDet->bindValue(':id_ped', (int)$v['id_pedido'], PDO::PARAM_INT);
+                $idPed = (int)$v['id_pedido'];
+                $stmtDet->bindValue(':id_ped', $idPed, PDO::PARAM_INT);
                 $stmtDet->execute();
                 $v['items'] = $stmtDet->fetchAll(PDO::FETCH_ASSOC);
+
+                $desgloseIgv = IgvHelper::calcularDesglose($v['items']);
+                $v['op_gravada']   = $desgloseIgv['op_gravada'];
+                $v['op_exonerada'] = $desgloseIgv['op_exonerada'];
+                $v['op_inafecta']  = $desgloseIgv['op_inafecta'];
+                $v['op_ivap']      = $desgloseIgv['op_ivap'];
+                $v['igv']          = $desgloseIgv['igv'];
+
+                $stmtPagos->bindValue(':id_ped', $idPed, PDO::PARAM_INT);
+                $stmtPagos->execute();
+                $pagosPed = $stmtPagos->fetchAll(PDO::FETCH_ASSOC);
+                $v['pagos'] = $pagosPed;
+
+                $montoEfectivo = 0.0;
+                $montoDigital = 0.0;
+                // Si el pedido tiene múltiples pagos en pedido_pago (o id_metodo es NULL en pedido), usar el desglose de pedido_pago.
+                // Si el pedido tiene un único método y se editó pedido.id_metodo o pedido.total directamente en la BD, respetar lo que dice la tabla pedido.
+                if (count($pagosPed) > 1 || (empty($v['metodo_pago']) && !empty($pagosPed))) {
+                    $nombresCortos = [];
+                    $nombresDetalle = [];
+                    foreach ($pagosPed as $pp) {
+                        $nom = trim((string)($pp['metodo_nombre'] ?? 'Efectivo'));
+                        $mMonto = round((float)($pp['monto'] ?? 0), 2);
+                        $nombresCortos[] = $nom;
+                        $nombresDetalle[] = mb_strtoupper($nom, 'UTF-8') . ' (S/ ' . number_format($mMonto, 2) . ')';
+                        if ((int)($pp['id_metodo'] ?? 0) === 1 || stripos($nom, 'efectivo') !== false) {
+                            $montoEfectivo += $mMonto;
+                        } else {
+                            $montoDigital += $mMonto;
+                        }
+                    }
+                    $v['metodo_pago'] = implode(' + ', $nombresCortos);
+                    $v['metodo_pago_detalle'] = count($pagosPed) > 1 ? implode(' + ', $nombresDetalle) : mb_strtoupper($v['metodo_pago'], 'UTF-8');
+                } else {
+                    $nomUnico = trim((string)($v['metodo_pago'] ?? '')) ?: 'Efectivo';
+                    $v['metodo_pago'] = $nomUnico;
+                    $v['metodo_pago_detalle'] = mb_strtoupper($nomUnico, 'UTF-8');
+                    if (stripos($nomUnico, 'efectivo') !== false) {
+                        $montoEfectivo = (float)$v['total'];
+                    } else {
+                        $montoDigital = (float)$v['total'];
+                    }
+                }
+                $v['monto_efectivo'] = round($montoEfectivo, 2);
+                $v['monto_digital'] = round($montoDigital, 2);
             }
             unset($v);
         }
@@ -185,7 +211,7 @@ class ModeloPuntoVenta {
         $stmt->execute();
     }
 
-    public function agregarProductoPorCodigo($token, $codigoOId, $esIdProducto = false) {
+    public function agregarProductoPorCodigo($token, $codigoOId, $esIdProducto = false, $cantidadActual = 0) {
         $sesion = $this->obtenerSesionPorToken($token);
         if (!$sesion) {
             return ['status' => 'error', 'message' => 'Sesión de caja no válida o no encontrada'];
@@ -237,83 +263,34 @@ class ModeloPuntoVenta {
         }
 
         $stockDisponible = (int)($producto['stock_disponible'] ?? $producto['stock'] ?? 0);
-        $nombreProducto = trim((string)($producto['nombre'] ?? ''));
-        if ($nombreProducto === '') {
-            $nombreProducto = trim((string)($producto['titulo'] ?? ''));
-        }
+        $nombreProducto = trim((string)($producto['titulo'] ?? ''));
         if ($nombreProducto === '') {
             $nombreProducto = 'Producto #' . (int)$producto['id_producto'];
         }
         if ($stockDisponible <= 0) {
             return ['status' => 'error', 'message' => "El producto '{$nombreProducto}' no cuenta con stock disponible"];
         }
-
-        $items = json_decode($sesion['items_json'] ?? '[]', true);
-        if (!is_array($items)) {
-            $items = [];
+        if ((int)$cantidadActual + 1 > $stockDisponible) {
+            return ['status' => 'error', 'message' => "Stock insuficiente para agregar más unidades de '{$nombreProducto}'"];
         }
 
-        $encontrado = false;
-        $imgProd = !empty($producto['imagen']) ? $producto['imagen'] : (!empty($producto['imagen_url']) ? $producto['imagen_url'] : '');
-        foreach ($items as &$item) {
-            if ($item['id_producto'] == $producto['id_producto']) {
-                if ($item['cantidad'] + 1 > $stockDisponible) {
-                    return ['status' => 'error', 'message' => "Stock insuficiente para agregar mǭs unidades de '{$nombreProducto}'"];
-                }
-                $item['cantidad']++;
-                $item['subtotal'] = round($item['cantidad'] * $item['precio'], 2);
-                if (trim((string)($item['nombre'] ?? '')) === '') {
-                    $item['nombre'] = $nombreProducto;
-                }
-                if (empty($item['imagen']) && empty($item['imagen_url']) && !empty($imgProd)) {
-                    $item['imagen'] = $imgProd;
-                    $item['imagen_url'] = $imgProd;
-                }
-                if (!array_key_exists('precio_anterior', $item)) {
-                    $item['precio_anterior'] = isset($producto['precio_anterior']) ? (float)$producto['precio_anterior'] : null;
-                }
-                $encontrado = true;
-                break;
-            }
-        }
-        unset($item);
-
-        if (!$encontrado) {
-            $precio = (float)$producto['precio'];
-            $items[] = [
-                'id_producto'   => (int)$producto['id_producto'],
-                'codigo'        => $producto['codigo_barras'] ?: $producto['codigo'],
-                'nombre'        => $nombreProducto,
-                'precio'        => $precio,
-                'precio_anterior' => isset($producto['precio_anterior']) ? (float)$producto['precio_anterior'] : null,
-                'cantidad'      => 1,
-                'subtotal'      => $precio,
-                'imagen'        => $imgProd,
-                'imagen_url'    => $imgProd
-            ];
-        }
-
-        $totalGeneral = 0;
-        foreach ($items as $it) {
-            $totalGeneral += $it['subtotal'];
-        }
-        $totalGeneral = round($totalGeneral, 2);
-
-        $itemsJson = json_encode($items);
-        $queryUpdate = "UPDATE sesion_caja 
-                        SET items_json = :items, total_venta = :total 
-                        WHERE token_emparejamiento = :token";
-        $stmtUpdate = $this->conn->prepare($queryUpdate);
-        $stmtUpdate->bindParam(':items', $itemsJson);
-        $stmtUpdate->bindParam(':total', $totalGeneral);
-        $stmtUpdate->bindParam(':token', $token);
-        $stmtUpdate->execute();
+        $imgProd = !empty($producto['imagen']) ? $producto['imagen'] : '';
+        $precio = (float)$producto['precio'];
 
         return [
             'status' => 'success',
             'message' => "Producto '{$nombreProducto}' agregado a la venta",
-            'items'   => $items,
-            'total'   => $totalGeneral,
+            'producto' => [
+                'id_producto'           => (int)$producto['id_producto'],
+                'codigo'                => $producto['codigo_barras'] ?: $producto['codigo'],
+                'nombre'                => $nombreProducto,
+                'precio'                => $precio,
+                'precio_anterior'       => isset($producto['precio_anterior']) ? (float)$producto['precio_anterior'] : null,
+                'stock_disponible'      => $stockDisponible,
+                'imagen'                => $imgProd,
+                'codigo_afectacion_igv' => $producto['codigo_afectacion_igv'] ?? '10',
+                'porcentaje_igv'        => isset($producto['porcentaje_igv']) ? (float)$producto['porcentaje_igv'] : 18.00
+            ],
             'producto_reciente' => $nombreProducto
         ];
     }
@@ -324,66 +301,44 @@ class ModeloPuntoVenta {
         if (($sesion['estado'] ?? '') !== 'abierta') return false;
 
         $nuevaCantidad = (int)$nuevaCantidad;
-        $nombreProd = '';
-        if ($nuevaCantidad > 0) {
-            $stmtStk = $this->conn->prepare("SELECT p.nombre, p.titulo, COALESCE(i.stock_actual, p.stock, 0) AS stock_disponible
-                FROM producto p LEFT JOIN inventario i ON p.id_producto = i.id_producto
-                WHERE p.id_producto = :id LIMIT 1");
-            $stmtStk->bindValue(':id', (int)$idProducto, PDO::PARAM_INT);
-            $stmtStk->execute();
-            $prodRow = $stmtStk->fetch(PDO::FETCH_ASSOC);
-            $stk = (int)($prodRow['stock_disponible'] ?? 0);
-            $nombreProd = trim((string)($prodRow['nombre'] ?? ''));
-            if ($nombreProd === '') {
-                $nombreProd = trim((string)($prodRow['titulo'] ?? ''));
-            }
-            if ($nombreProd === '') {
-                $nombreProd = 'Producto';
-            }
-
-            if ($nuevaCantidad > $stk) {
-                return [
-                    'error' => true,
-                    'message' => "Stock insuficiente para '{$nombreProd}'. Máximo disponible: {$stk} unidades."
-                ];
-            }
+        if ($nuevaCantidad <= 0) {
+            return ['id_producto' => (int)$idProducto, 'cantidad' => 0];
         }
 
-        $items = json_decode($sesion['items_json'] ?? '[]', true);
-        if (!is_array($items)) $items = [];
-
-        $nuevosItems = [];
-        $totalGeneral = 0;
-
-        foreach ($items as $item) {
-            if ($item['id_producto'] == $idProducto) {
-                if ($nuevaCantidad > 0) {
-                    $item['cantidad'] = $nuevaCantidad;
-                    $item['subtotal'] = round($item['cantidad'] * $item['precio'], 2);
-                    if (trim((string)($item['nombre'] ?? '')) === '' && $nombreProd !== '') {
-                        $item['nombre'] = $nombreProd;
-                    }
-                    $nuevosItems[] = $item;
-                    $totalGeneral += $item['subtotal'];
-                }
-            } else {
-                $nuevosItems[] = $item;
-                $totalGeneral += $item['subtotal'];
-            }
+        $stmtStk = $this->conn->prepare("SELECT p.titulo, p.precio, p.precio_anterior, p.imagen, p.codigo, p.codigo_barras, p.codigo_afectacion_igv, p.porcentaje_igv, COALESCE(i.stock_actual, p.stock, 0) AS stock_disponible
+            FROM producto p LEFT JOIN inventario i ON p.id_producto = i.id_producto
+            WHERE p.id_producto = :id LIMIT 1");
+        $stmtStk->bindValue(':id', (int)$idProducto, PDO::PARAM_INT);
+        $stmtStk->execute();
+        $prodRow = $stmtStk->fetch(PDO::FETCH_ASSOC);
+        $stk = (int)($prodRow['stock_disponible'] ?? 0);
+        $nombreProd = trim((string)($prodRow['titulo'] ?? ''));
+        if ($nombreProd === '') {
+            $nombreProd = 'Producto';
         }
 
-        $itemsJson = json_encode($nuevosItems);
-        $queryUpdate = "UPDATE sesion_caja SET items_json = :items, total_venta = :total WHERE token_emparejamiento = :token";
-        $stmtUpdate = $this->conn->prepare($queryUpdate);
-        $stmtUpdate->bindParam(':items', $itemsJson);
-        $stmtUpdate->bindParam(':total', $totalGeneral);
-        $stmtUpdate->bindParam(':token', $token);
-        $stmtUpdate->execute();
+        if ($nuevaCantidad > $stk) {
+            return [
+                'error' => true,
+                'message' => "Stock insuficiente para '{$nombreProd}'. Máximo disponible: {$stk} unidades."
+            ];
+        }
 
-        return ['items' => $nuevosItems, 'total' => round($totalGeneral, 2)];
+        return [
+            'id_producto' => (int)$idProducto,
+            'cantidad' => $nuevaCantidad,
+            'precio' => (float)($prodRow['precio'] ?? 0),
+            'precio_anterior' => isset($prodRow['precio_anterior']) ? (float)$prodRow['precio_anterior'] : null,
+            'nombre' => $nombreProd,
+            'imagen' => (string)($prodRow['imagen'] ?? ''),
+            'codigo' => ($prodRow['codigo_barras'] ?? '') ?: ($prodRow['codigo'] ?? ''),
+            'stock_disponible' => $stk,
+            'codigo_afectacion_igv' => $prodRow['codigo_afectacion_igv'] ?? '10',
+            'porcentaje_igv' => isset($prodRow['porcentaje_igv']) ? (float)$prodRow['porcentaje_igv'] : 18.00
+        ];
     }
 
-    public function finalizarVenta($token, $metodoPago = 'efectivo', $montoRecibido = 0, $clienteDni = '00000000', $clienteNombre = 'Público General', $pagos = []) {
+    public function finalizarVenta($token, $metodoPago = 'efectivo', $montoRecibido = 0, $clienteDni = '00000000', $clienteNombre = 'Público General', $pagos = [], $verificacion = [], $items = []) {
         $sesion = $this->obtenerSesionPorToken($token);
         if (!$sesion) {
             return ['status' => 'error', 'message' => 'Sesión de caja no encontrada'];
@@ -392,15 +347,46 @@ class ModeloPuntoVenta {
             return ['status' => 'error', 'message' => 'La caja está cerrada. No se pueden procesar más ventas en este turno.'];
         }
 
-        $items = json_decode($sesion['items_json'] ?? '[]', true);
-        if (empty($items)) {
+        if (!is_array($items) || empty($items)) {
+            return ['status' => 'error', 'message' => 'No hay productos en la orden de cobro'];
+        }
+
+        $itemsNormalizados = [];
+        $totalVenta = 0.0;
+        foreach ($items as $it) {
+            $idP = (int)($it['id_producto'] ?? 0);
+            $cantP = (int)($it['cantidad'] ?? 0);
+            if ($idP <= 0 || $cantP <= 0) {
+                continue;
+            }
+            $precioP = round((float)($it['precio'] ?? 0), 2);
+            $subP = round($precioP * $cantP, 2);
+            $itemsNormalizados[] = [
+                'id_producto' => $idP,
+                'codigo'      => (string)($it['codigo'] ?? ''),
+                'nombre'      => (string)($it['nombre'] ?? ''),
+                'precio'      => $precioP,
+                'cantidad'    => $cantP,
+                'subtotal'    => $subP,
+                'imagen'      => (string)($it['imagen'] ?? '')
+            ];
+            $totalVenta += $subP;
+        }
+        $items = $itemsNormalizados;
+        $totalVenta = round($totalVenta, 2);
+        if (empty($items) || $totalVenta <= 0) {
             return ['status' => 'error', 'message' => 'No hay productos en la orden de cobro'];
         }
 
         $clienteDni = trim($clienteDni ?: '00000000');
         $clienteNombre = trim($clienteNombre ?: 'Público General');
-
-        $totalVenta = (float)$sesion['total_venta'];
+        $montoRecibidoRaw = trim((string)($_POST['monto_recibido'] ?? $montoRecibido));
+        if (preg_match('/^-/', $montoRecibidoRaw) || (float)$montoRecibido < 0) {
+            return ['status' => 'error', 'message' => 'No se permiten montos negativos en el pago.'];
+        }
+        if (preg_match('/^\d+[.,]\d{3,}$/', $montoRecibidoRaw)) {
+            return ['status' => 'error', 'message' => 'El monto recibido solo permite hasta 2 decimales.'];
+        }
         $montoRecibido = (float)$montoRecibido;
         $metodosPermitidos = ['efectivo', 'tarjeta', 'yape'];
 
@@ -409,6 +395,13 @@ class ModeloPuntoVenta {
         if (is_array($pagos)) {
             foreach ($pagos as $p) {
                 $m = strtolower(trim((string)($p['metodo'] ?? '')));
+                $montoRaw = trim((string)($p['monto'] ?? ''));
+                if ($montoRaw !== '' && (preg_match('/^-/', $montoRaw) || (float)$montoRaw < 0)) {
+                    return ['status' => 'error', 'message' => 'No se permiten montos negativos en los métodos de pago.'];
+                }
+                if ($montoRaw !== '' && preg_match('/^\d+[.,]\d{3,}$/', $montoRaw)) {
+                    return ['status' => 'error', 'message' => 'Los montos de pago solo permiten hasta 2 decimales.'];
+                }
                 $monto = round((float)($p['monto'] ?? 0), 2);
                 if ($m === 'yape_plin') {
                     $m = 'yape';
@@ -435,20 +428,36 @@ class ModeloPuntoVenta {
             $pagosLimpios[] = ['metodo' => $metodoPago, 'monto' => round($totalVenta, 2)];
         }
 
-        // Totales por método y validación de la suma
+        // Totales por método y validación de la suma (si el cliente entrega más en efectivo, la diferencia es vuelto)
         $totalesPorMetodo = [];
         foreach ($pagosLimpios as $p) {
             $totalesPorMetodo[$p['metodo']] = round(($totalesPorMetodo[$p['metodo']] ?? 0) + $p['monto'], 2);
         }
+        $sumaNoEfectivo = round(($totalesPorMetodo['tarjeta'] ?? 0) + ($totalesPorMetodo['yape'] ?? 0), 2);
+        if (!empty($totalesPorMetodo['efectivo'])) {
+            $efectivoIngresado = (float)$totalesPorMetodo['efectivo'];
+            $saldoEfectivo = max(0, round($totalVenta - $sumaNoEfectivo, 2));
+            if ($efectivoIngresado > $saldoEfectivo) {
+                $montoRecibido = max($montoRecibido, $efectivoIngresado);
+                $totalesPorMetodo['efectivo'] = $saldoEfectivo;
+                foreach ($pagosLimpios as &$pl) {
+                    if ($pl['metodo'] === 'efectivo') {
+                        $pl['monto'] = $saldoEfectivo;
+                        break;
+                    }
+                }
+                unset($pl);
+            }
+        }
         $sumaPagos = round(array_sum($totalesPorMetodo), 2);
-        if (abs($sumaPagos - round($totalVenta, 2)) > 0.05) {
-            return ['status' => 'error', 'message' => 'La suma de los pagos (S/ ' . number_format($sumaPagos, 2) . ') no coincide con el total de la venta (S/ ' . number_format($totalVenta, 2) . ').'];
+        if (abs($sumaPagos - round($totalVenta, 2)) > 0.001) {
+            return ['status' => 'error', 'message' => 'La suma de los pagos (S/ ' . number_format($sumaPagos, 2) . ') no cubre el total de la venta (S/ ' . number_format($totalVenta, 2) . ').'];
         }
 
         // Vueltos: solo aplican a la porción pagada en efectivo
         $efectivoAplicado = round($totalesPorMetodo['efectivo'] ?? 0, 2);
         if ($efectivoAplicado > 0) {
-            if ($montoRecibido < $efectivoAplicado) {
+            if ($efectivoAplicado - round($montoRecibido, 2) > 0.001) {
                 return ['status' => 'error', 'message' => 'El monto recibido en efectivo no cubre la parte en efectivo de la venta.'];
             }
             $vueltas = round($montoRecibido - $efectivoAplicado, 2);
@@ -460,15 +469,38 @@ class ModeloPuntoVenta {
         $metodosUsados = array_keys($totalesPorMetodo);
         $metodoPago = (count($metodosUsados) === 1) ? $metodosUsados[0] : 'mixto';
 
+        // QA-03 (POS): el CAJERO verifica el pago en mostrador. Yape exige
+        // codigo de operacion verificado por el cajero; tarjeta exige
+        // verificacion explicita en el terminal. Sin verificacion, la venta
+        // no se registra como pagada. Efectivo no requiere verificacion.
+        // (En ecommerce la validacion es distinta: tarjeta por MercadoPago
+        // y Yape con voucher y aprobacion manual. Ver
+        // docs/CORRECCIONES_QA_BACKEND.md.)
+        // En POS, el botón Confirmar en el modal de confirmación valida tanto Tarjeta como Yape.
+        $yapeVerificado = !empty($verificacion['yape_verificado']);
+        $yapeCodigo = trim((string)($verificacion['yape_codigo'] ?? ''));
+        $tarjetaVerificada = !empty($verificacion['tarjeta_verificado']);
+
         try {
             $this->conn->beginTransaction();
 
-            // Bloquear filas de productos y verificar existencias disponibles antes de proceder
-            foreach ($items as $item) {
-                $stLock = $this->conn->prepare("SELECT p.nombre, p.titulo, p.stock, p.precio_costo, COALESCE(i.stock_actual, p.stock, 0) AS stock_inv
+            // Bloquear la sesión de caja para evitar doble venta concurrente (doble clic / doble F9)
+            $stSesionLock = $this->conn->prepare("SELECT id_sesion, estado FROM sesion_caja WHERE token_emparejamiento = :token FOR UPDATE");
+            $stSesionLock->execute([':token' => $token]);
+            $sesionLock = $stSesionLock->fetch(PDO::FETCH_ASSOC);
+            if (!$sesionLock || ($sesionLock['estado'] ?? '') !== 'abierta') {
+                $this->conn->rollBack();
+                return ['status' => 'error', 'message' => 'La sesión de caja ya no está abierta.'];
+            }
+
+            // QA-81: el prepare() se hace UNA sola vez antes del bucle
+            // (antes se preparaba en cada iteracion). La consulta, los
+            // binds y el bloqueo FOR UPDATE por fila son identicos.
+            $stLock = $this->conn->prepare("SELECT p.titulo, p.stock, p.precio_costo, COALESCE(i.stock_actual, p.stock, 0) AS stock_inv
                     FROM producto p
                     LEFT JOIN inventario i ON p.id_producto = i.id_producto
                     WHERE p.id_producto = :id FOR UPDATE");
+            foreach ($items as $item) {
                 $stLock->bindValue(':id', (int)$item['id_producto'], PDO::PARAM_INT);
                 $stLock->execute();
                 $prodData = $stLock->fetch(PDO::FETCH_ASSOC);
@@ -482,10 +514,7 @@ class ModeloPuntoVenta {
                     return ['status' => 'error', 'message' => "El producto '{$nombreItem}' ya no existe en el catálogo."];
                 }
 
-                $nombreProdData = trim((string)($prodData['nombre'] ?? ''));
-                if ($nombreProdData === '') {
-                    $nombreProdData = trim((string)($prodData['titulo'] ?? ''));
-                }
+                $nombreProdData = trim((string)($prodData['titulo'] ?? ''));
                 if ($nombreProdData === '') {
                     $nombreProdData = 'Producto #' . (int)$item['id_producto'];
                 }
@@ -504,8 +533,18 @@ class ModeloPuntoVenta {
             $idCajero = (int)$sesion['id_usuario'];
             $idSesion = (int)$sesion['id_sesion'];
 
-            $queryPedido = "INSERT INTO pedido (codigo_pedido, id_usuario, cliente_dni, cliente_nombre, id_cajero, id_sesion_caja, canal, tipo_entrega, subtotal, total, monto_recibido, vuelto, estado, fecha, fecha_pedido, direccion_envio, metodo_pago) 
-                            VALUES (:cod, :id_usuario, :cliente_dni, :cliente_nombre, :id_cajero, :id_sesion, 'POS', 'tienda', :subtotal, :total, :recibido, :vuelto, 'Entregado', NOW(), NOW(), 'Venta Presencial - Mostrador POS', :metodo_pago)";
+            // RONDA 25 (QA-142): el metodo queda como id_metodo (FK); el
+            // texto se elimino. 'mixto' no tiene un solo metodo: NULL.
+            $idMetodoPos = null;
+            if ($metodoPago !== 'mixto') {
+                $stmtMet = $this->conn->prepare("SELECT id_metodo FROM metodo_pago WHERE LOWER(nombre) LIKE :pat AND activo = 1 LIMIT 1");
+                $stmtMet->execute([':pat' => '%' . $metodoPago . '%']);
+                $idMetodoPos = $stmtMet->fetchColumn();
+                if ($idMetodoPos === false) $idMetodoPos = null;
+            }
+            // RONDA 25 (QA-143): solo queda fecha (la canonica); fecha_pedido se elimino.
+            $queryPedido = "INSERT INTO pedido (codigo_pedido, id_usuario, cliente_dni, cliente_nombre, id_cajero, id_sesion_caja, canal, tipo_entrega, subtotal, total, monto_recibido, vuelto, estado, fecha, direccion_envio, id_metodo, observacion)
+                            VALUES (:cod, :id_usuario, :cliente_dni, :cliente_nombre, :id_cajero, :id_sesion, 'POS', 'tienda', :subtotal, :total, :recibido, :vuelto, 'Entregado', NOW(), 'Venta Presencial - Mostrador POS', :id_metodo, :observacion)";
             $stmtPedido = $this->conn->prepare($queryPedido);
             $stmtPedido->bindParam(':cod', $codigoPedido);
             $stmtPedido->bindParam(':id_usuario', $idCajero, PDO::PARAM_INT);
@@ -517,30 +556,55 @@ class ModeloPuntoVenta {
             $stmtPedido->bindParam(':total', $totalVenta);
             $stmtPedido->bindParam(':recibido', $montoRecibido);
             $stmtPedido->bindParam(':vuelto', $vueltas);
-            $stmtPedido->bindParam(':metodo_pago', $metodoPago);
+            if ($idMetodoPos === null) {
+                $stmtPedido->bindValue(':id_metodo', null, PDO::PARAM_NULL);
+            } else {
+                $stmtPedido->bindValue(':id_metodo', (int)$idMetodoPos, PDO::PARAM_INT);
+            }
+            // QA-03: registrar quien verifico el pago y con que comprobante.
+            $partesVerif = [];
+            if (!empty($totalesPorMetodo['yape'])) {
+                $partesVerif[] = 'Yape verificado por cajero #' . $idCajero . ' (cód. ' . substr($yapeCodigo, 0, 64) . ')';
+            }
+            if (!empty($totalesPorMetodo['tarjeta'])) {
+                $compTarjeta = trim((string)($verificacion['tarjeta_comprobante'] ?? ''));
+                $partesVerif[] = 'Tarjeta verificada en terminal por cajero #' . $idCajero . ($compTarjeta !== '' ? ' (comp. ' . substr($compTarjeta, 0, 64) . ')' : '');
+            }
+            $observacionVerificacion = implode('; ', $partesVerif);
+            $stmtPedido->bindParam(':observacion', $observacionVerificacion);
             $stmtPedido->execute();
             $idPedido = $this->conn->lastInsertId();
 
-            $queryDetalle = "INSERT INTO detalle_pedido (id_pedido, id_producto, cantidad, precio_unitario, costo_unitario, subtotal) 
-                             VALUES (:id_pedido, :id_producto, :cantidad, :precio, :costo, :subtotal)";
+            $queryDetalle = "INSERT INTO detalle_pedido (id_pedido, id_producto, cantidad, precio_unitario, costo_unitario, subtotal, codigo_afectacion_igv, porcentaje_igv) 
+                             VALUES (:id_pedido, :id_producto, :cantidad, :precio, :costo, :subtotal, :cod_igv, :pct_igv)";
             $stmtDetalle = $this->conn->prepare($queryDetalle);
 
             $queryStockProd = "UPDATE producto SET stock = stock - :cant_restar WHERE id_producto = :id_prod AND stock >= :cant_validar";
             $stmtStockProd = $this->conn->prepare($queryStockProd);
 
-            $queryStockInv = "UPDATE inventario SET stock_actual = stock_actual - :cant_restar WHERE id_producto = :id_prod AND stock_actual >= :cant_validar";
+            $queryStockInv = "UPDATE inventario i JOIN producto p ON i.id_producto = p.id_producto SET i.stock_actual = p.stock WHERE i.id_producto = :id_prod";
             $stmtStockInv = $this->conn->prepare($queryStockInv);
 
             $queryKardex = "INSERT INTO kardex (id_producto, id_usuario, tipo_movimiento, motivo, cantidad, costo_unitario, precio_unitario, stock_anterior, stock_actual, referencia_id, referencia_tipo, fecha)
                             VALUES (:id_prod, :id_user, 'SALIDA', :motivo, :cant, :costo, :precio, :stk_ant, :stk_act, :ref_id, 'pedido', NOW())";
             $stmtKardex = $this->conn->prepare($queryKardex);
 
-            foreach ($items as $item) {
-                // Obtener costo actual y stock anterior
-                $stProd = $this->conn->query("SELECT stock, precio_costo FROM producto WHERE id_producto = " . (int)$item['id_producto'])->fetch(PDO::FETCH_ASSOC);
+            $itemsParaIgv = [];
+            foreach ($items as &$item) {
+                // Obtener costo actual, stock anterior y afectación IGV desde BD
+                $stProd = $this->conn->query("SELECT stock, precio_costo, codigo_afectacion_igv, porcentaje_igv FROM producto WHERE id_producto = " . (int)$item['id_producto'])->fetch(PDO::FETCH_ASSOC);
                 $costoUnit = (float)($stProd['precio_costo'] ?? 0);
                 $stkAnt = (int)($stProd['stock'] ?? 0);
                 $stkAct = max(0, $stkAnt - (int)$item['cantidad']);
+                $codIgv = $stProd['codigo_afectacion_igv'] ?? '10';
+                $pctIgv = isset($stProd['porcentaje_igv']) ? (float)$stProd['porcentaje_igv'] : 18.00;
+                $item['codigo_afectacion_igv'] = $codIgv;
+                $item['porcentaje_igv'] = $pctIgv;
+                $itemsParaIgv[] = [
+                    'subtotal'              => (float)$item['subtotal'],
+                    'codigo_afectacion_igv' => $codIgv,
+                    'porcentaje_igv'        => $pctIgv
+                ];
 
                 $stmtDetalle->bindValue(':id_pedido', $idPedido, PDO::PARAM_INT);
                 $stmtDetalle->bindValue(':id_producto', $item['id_producto'], PDO::PARAM_INT);
@@ -548,6 +612,8 @@ class ModeloPuntoVenta {
                 $stmtDetalle->bindValue(':precio', $item['precio']);
                 $stmtDetalle->bindValue(':costo', $costoUnit);
                 $stmtDetalle->bindValue(':subtotal', $item['subtotal']);
+                $stmtDetalle->bindValue(':cod_igv', $codIgv);
+                $stmtDetalle->bindValue(':pct_igv', $pctIgv);
                 $stmtDetalle->execute();
 
                 $stmtStockProd->bindValue(':cant_restar', $item['cantidad'], PDO::PARAM_INT);
@@ -555,9 +621,7 @@ class ModeloPuntoVenta {
                 $stmtStockProd->bindValue(':cant_validar', $item['cantidad'], PDO::PARAM_INT);
                 $stmtStockProd->execute();
 
-                $stmtStockInv->bindValue(':cant_restar', $item['cantidad'], PDO::PARAM_INT);
                 $stmtStockInv->bindValue(':id_prod', $item['id_producto'], PDO::PARAM_INT);
-                $stmtStockInv->bindValue(':cant_validar', $item['cantidad'], PDO::PARAM_INT);
                 $stmtStockInv->execute();
 
                 $motivo = "Venta POS {$codigoPedido}";
@@ -573,11 +637,22 @@ class ModeloPuntoVenta {
                 $stmtKardex->execute();
             }
 
-            // Guardar el desglose de pagos (uno o varios métodos por pedido)
-            $stmtPago = $this->conn->prepare("INSERT INTO pedido_pago (id_pedido, metodo, monto) VALUES (:id_pedido, :metodo, :monto)");
+            // RONDA 25 (QA-148): el desglose de pagos guarda id_metodo
+            // (FK a metodo_pago), no el texto; la clave ('efectivo' /
+            // 'yape' / 'tarjeta') se resuelve igual que en QA-142.
+            if (!isset($stmtMet)) {
+                $stmtMet = $this->conn->prepare("SELECT id_metodo FROM metodo_pago WHERE LOWER(nombre) LIKE :pat AND activo = 1 LIMIT 1");
+            }
+            $stmtPago = $this->conn->prepare("INSERT INTO pedido_pago (id_pedido, id_metodo, monto) VALUES (:id_pedido, :id_metodo, :monto)");
             foreach ($pagosLimpios as $p) {
+                $stmtMet->execute([':pat' => '%' . $p['metodo'] . '%']);
+                $idMetPago = $stmtMet->fetchColumn();
                 $stmtPago->bindValue(':id_pedido', $idPedido, PDO::PARAM_INT);
-                $stmtPago->bindValue(':metodo', $p['metodo']);
+                if ($idMetPago === false) {
+                    $stmtPago->bindValue(':id_metodo', null, PDO::PARAM_NULL);
+                } else {
+                    $stmtPago->bindValue(':id_metodo', (int)$idMetPago, PDO::PARAM_INT);
+                }
                 $stmtPago->bindValue(':monto', $p['monto']);
                 $stmtPago->execute();
             }
@@ -588,7 +663,7 @@ class ModeloPuntoVenta {
                 'yape' => 'total_ventas_yape',
                 'tarjeta' => 'total_ventas_tarjeta'
             ];
-            $setParts = ["items_json = '[]'", "total_venta = 0.00"];
+            $setParts = ["total_venta = 0.00"];
             $bindCaja = [':token' => $token];
             foreach ($totalesPorMetodo as $metodo => $montoMetodo) {
                 if (!isset($columnasMetodo[$metodo])) {
@@ -607,7 +682,11 @@ class ModeloPuntoVenta {
             $stmtCaja->execute();
 
             $this->conn->commit();
+            // RONDA 46 (QA-202): la venta POS cambia el dashboard y el stock.
+            Cache::invalidarPedido();
 
+            unset($item);
+            $desgloseIgv = IgvHelper::calcularDesglose($itemsParaIgv);
             return [
                 'status' => 'success',
                 'message' => '¡Venta procesada con éxito!',
@@ -616,8 +695,12 @@ class ModeloPuntoVenta {
                 'cliente_dni' => $clienteDni,
                 'cliente_nombre' => $clienteNombre,
                 'total' => $totalVenta,
-                'subtotal' => round($totalVenta / 1.18, 2),
-                'igv' => round($totalVenta - ($totalVenta / 1.18), 2),
+                'subtotal' => $desgloseIgv['subtotal'],
+                'op_gravada' => $desgloseIgv['op_gravada'],
+                'op_exonerada' => $desgloseIgv['op_exonerada'],
+                'op_inafecta' => $desgloseIgv['op_inafecta'],
+                'op_ivap' => $desgloseIgv['op_ivap'],
+                'igv' => $desgloseIgv['igv'],
                 'vueltas' => max(0, $vueltas),
                 'monto_recibido' => $montoRecibido,
                 'metodo_pago' => implode(' + ', array_map('strtoupper', $metodosUsados)),
@@ -627,9 +710,19 @@ class ModeloPuntoVenta {
                 'items' => $items
             ];
 
-        } catch (Exception $e) {
-            $this->conn->rollBack();
-            return ['status' => 'error', 'message' => 'Error al procesar la venta: ' . $e->getMessage()];
+        } catch (PDOException $e) {
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
+            // QA-32: el detalle de BD no llega al usuario; queda en el log.
+            error_log('finalizarVenta error BD: ' . $e->getMessage());
+            return ['status' => 'error', 'message' => 'Error al procesar la venta. Inténtalo de nuevo.'];
+        } catch (Throwable $e) {
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
+            error_log('finalizarVenta fallo: ' . $e->getMessage());
+            return ['status' => 'error', 'message' => 'Error al procesar la venta. Inténtalo de nuevo.'];
         }
     }
 }

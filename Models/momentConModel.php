@@ -1,5 +1,6 @@
 <?php
 include_once 'Core/dataBase.php';
+require_once __DIR__ . '/../Core/Cache.php';
 
 class MomentConModel{
     private $conn;
@@ -10,10 +11,17 @@ class MomentConModel{
     }
 
     public function getMomento(){
+        // RONDA 46 (QA-202): cache del servidor (casi no cambian).
+        $cached = Cache::get('cfg:momentos');
+        if ($cached !== null) {
+            return $cached;
+        }
         $query = "SELECT * FROM momento_consumo ORDER BY id_momento ASC";
         $stmt = $this->conn->prepare($query);
         $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $resultado = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        Cache::set('cfg:momentos', $resultado, Cache::TTL_CONFIG);
+        return $resultado;
     }
 
     public function getMomentoById($id){

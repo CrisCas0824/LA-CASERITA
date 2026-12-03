@@ -1,6 +1,9 @@
 <?php
 if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
+// Ronda 4 (QA-65): lógica de nombre/SKU compartida con admin y cajero.
+require_once 'Core/productoHelper.php';
+
 $rolUsuario = $_SESSION['usuario_rol'] ?? 'cliente';
 $esAdmin = ($rolUsuario === 'admin');
 $rutaInicio = $esAdmin ? 'index.php?action=home_admin' : 'index.php?action=home_usuario';
@@ -17,7 +20,8 @@ foreach ($carritoSesionCat as $cItem) {
 
 if (!function_exists('formatearUnidadMedidaImg4')) {
     function formatearUnidadMedidaImg4($p) {
-        $t = strtolower($p['titulo'] ?? '');
+        // Ronda 4 (QA-65): la heurística usa el nombre real, no el título heredado.
+        $t = strtolower(ProductoHelper::nombre($p));
         if (!empty($p['unidad_medida']) && strtoupper($p['unidad_medida']) === 'KG') return '1 kg';
         if (strpos($t, '5kg') !== false) return 'Saco 5 kg';
         if (strpos($t, '3kg') !== false) return 'Bolsa 3 kg';
@@ -43,8 +47,8 @@ if (!function_exists('formatearUnidadMedidaImg4')) {
 
 if (!function_exists('formatearSkuImg4')) {
     function formatearSkuImg4($p) {
-        $id = $p['id_producto'] ?? 0;
-        return str_pad($id, 6, '0', STR_PAD_LEFT);
+        // Ronda 4 (QA-65): SKU honesto, misma regla que admin/cajero.
+        return ProductoHelper::skuTexto($p);
     }
 }
 ?>
@@ -54,14 +58,15 @@ if (!function_exists('formatearSkuImg4')) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($tituloCategoria); ?> - Tienda La Caserita</title>
-    <link rel="stylesheet" href="Styles/global.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-home.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-carrito.css?v=<?= time(); ?>">
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-home.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-carrito.css?v=90">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
 </head>
 <body class="<?= in_array($_SESSION['usuario_rol'] ?? '', ['admin', 'cajero', 'repartidor'], true) ? 'role-staff' : ''; ?>">
     <?php include __DIR__ . '/partials/mobile_sidebar.php'; ?>
@@ -200,7 +205,7 @@ if (!function_exists('formatearSkuImg4')) {
                 ?>
                 <div class="producto-card <?= $enCart ? 'is-in-cart' : ''; ?>" 
                      data-id="<?= (int)$idProd; ?>"
-                     data-titulo="<?= htmlspecialchars(mb_strtolower($producto['titulo'])); ?>" 
+                     data-titulo="<?= htmlspecialchars(mb_strtolower(ProductoHelper::nombre($producto))); ?>" 
                      data-precio="<?= (float)$producto['precio']; ?>" 
                      data-descuento="<?= $pctDesc; ?>" 
                      data-sugerencia="<?= !empty($producto['es_sugerencia']) ? '1' : '0'; ?>"
@@ -218,10 +223,10 @@ if (!function_exists('formatearSkuImg4')) {
                             <?php elseif ($esStockBajo): ?>
                                 <span class="badge-stock-minimal">Últimas <?= $stockProd; ?> unid.</span>
                             <?php endif; ?>
-                            <img src="<?= htmlspecialchars($producto['imagen']); ?>" alt="<?= htmlspecialchars($producto['titulo']); ?>" loading="lazy" onerror="this.onerror=null;this.src='Imagenes/producto-placeholder.png';">
+                            <img src="<?= htmlspecialchars($producto['imagen']); ?>" alt="<?= htmlspecialchars(ProductoHelper::nombre($producto)); ?>" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='Images/logo_backup.png';">
                         </div>
                         <span class="product-card-sku">SKU: <?= htmlspecialchars(formatearSkuImg4($producto)); ?></span>
-                        <h3 class="producto-titulo" style="font-size:14px; margin: 8px 0;"><?= htmlspecialchars($producto['titulo']); ?></h3>
+                        <h3 class="producto-titulo" style="font-size:14px; margin: 8px 0;"><?= htmlspecialchars(ProductoHelper::nombre($producto)); ?></h3>
                         <span class="product-card-unit"><?= htmlspecialchars(formatearUnidadMedidaImg4($producto)); ?></span>
                     </a>
                     <?php if ($esStockBajo): ?>
@@ -279,6 +284,31 @@ if (!function_exists('formatearSkuImg4')) {
                 $macroIdNav  = (int)($primerP['id_momento'] ?? 0);
                 $grupoIdNav  = (int)($primerP['id_grupo'] ?? 0);
                 $subIdNav    = (int)($primerP['id_categoria'] ?? 0);
+
+                // RONDA 66: la ruta (breadcrumb) salia del primer producto; sin productos
+                // quedaba solo "Inicio / Res". Ahora, sin productos, la jerarquia se busca
+                // en la propia categoria (categoria -> grupo -> momento) para mostrar la
+                // direccion completa aunque no haya productos.
+                if ($primerP === null && !empty($categoriaActual['id_grupo'])) {
+                    $idGrupoNav = (int)$categoriaActual['id_grupo'];
+                    foreach (($grupMomento_bd ?? []) as $gNav) {
+                        if ((int)($gNav['id_grupo'] ?? 0) === $idGrupoNav) {
+                            $grupoCatNav = trim($gNav['nombre'] ?? '');
+                            $grupoIdNav = $idGrupoNav;
+                            $idMomNav = (int)($gNav['id_momento'] ?? 0);
+                            foreach (($moments_bd ?? []) as $mNav) {
+                                if ((int)($mNav['id_momento'] ?? 0) === $idMomNav) {
+                                    $macroCatNav = trim($mNav['nombre'] ?? '');
+                                    $macroIdNav = $idMomNav;
+                                    break;
+                                }
+                            }
+                            break;
+                        }
+                    }
+                    $subCatNav = trim($categoriaActual['nombre'] ?? '');
+                    $subIdNav = (int)($categoriaActual['id_categoria'] ?? 0);
+                }
 
                 // Construimos la lista de breadcrumbs respetando la jerarquía estricta
                 $breadcrumbs = [];
@@ -538,11 +568,9 @@ if (!function_exists('formatearSkuImg4')) {
         <div class="mobile-filtros-drawer">
             <div class="mobile-filtros-header">
                 <h3>Filtrar por:</h3>
-                <button type="button" class="btn-close-mobile-filtros" id="btnCloseMobileFiltros" aria-label="Cerrar">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
+                <!-- RONDA 82 (auditoria): la X es igual a la del login (glifo que
+                     gira solo, circulo quieto). Antes era un SVG. -->
+                <button type="button" class="btn-close-mobile-filtros" id="btnCloseMobileFiltros" aria-label="Cerrar"><span class="x-glyph" aria-hidden="true">&times;</span>
                 </button>
             </div>
 
@@ -608,15 +636,15 @@ if (!function_exists('formatearSkuImg4')) {
     <!-- Modal Detalle Producto -->
     <div class="modal-overlay product-detail-overlay" id="modalDetalleProducto">
         <div class="product-detail-modal">
-            <button class="product-detail-close" onclick="cerrarModal('modalDetalleProducto')">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-            </button>
+            <!-- RONDA 82 (auditoria): la X es igual a la del login (glifo que
+                 gira solo, circulo quieto). Antes era un SVG y el boton
+                 entero giraba en hover. -->
+            <button type="button" class="product-detail-close" onclick="cerrarModal('modalDetalleProducto')"><span class="x-glyph" aria-hidden="true">&times;</span></button>
             <div class="product-detail-body">
                 <div class="product-detail-main">
                     <div class="product-detail-image">
-                        <img id="detailProductImage" src="Imagenes/producto-placeholder.png" alt="Producto">
+                        <!-- QA-81: el modal está oculto hasta abrirlo; decoding="async" basta. -->
+                        <img id="detailProductImage" src="Images/logo_backup.png" alt="Producto" decoding="async">
                     </div>
                     <div class="product-detail-info">
                         <h1 id="detailProductTitle" class="product-detail-title">Nombre del Producto</h1>
@@ -643,11 +671,11 @@ if (!function_exists('formatearSkuImg4')) {
             </div>
             <div class="product-detail-footer">
                 <div class="detail-quantity-control">
-                    <button class="qty-btn" onclick="cambiarCantidadDetalle(-1)">−</button>
+                    <button type="button" class="qty-btn" onclick="cambiarCantidadDetalle(-1)">−</button>
                     <span id="detailQuantity">1</span>
-                    <button class="qty-btn" onclick="cambiarCantidadDetalle(1)">+</button>
+                    <button type="button" class="qty-btn" onclick="cambiarCantidadDetalle(1)">+</button>
                 </div>
-                <button class="detail-add-btn" onclick="agregarDesdeDetalle()">
+                <button type="button" class="detail-add-btn" onclick="agregarDesdeDetalle()">
                     <span>Agregar</span>
                     <span id="detailSubtotal" class="detail-subtotal">Subtotal: S/ 0.00</span>
                 </button>
@@ -661,8 +689,8 @@ if (!function_exists('formatearSkuImg4')) {
     <!-- FOOTER OSCURO CANÓNICO (IMAGEN 2) -->
     <?php include __DIR__ . '/partials/footer.php'; ?>
 
-    <script>window.productosBD = <?= json_encode($todosProductos ?? []); ?>; const productosBD = window.productosBD;</script>
-    <script src="Scripts/carrito.js?v=<?= time(); ?>"></script>
-    <script src="Scripts/Vistas/Home/categoria_productos.js?v=<?= time(); ?>"></script>
+    <script>window.productosBD = <?= json_encode($todosProductos ?? [], JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE); ?>; const productosBD = window.productosBD;</script>
+    <script src="Scripts/carrito.js?v=90" defer></script>
+    <script src="Scripts/Vistas/Home/categoria_productos.js?v=90" defer></script>
 </body>
 </html>

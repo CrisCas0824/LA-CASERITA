@@ -19,8 +19,60 @@
 }
 @media (min-width: 769px) {
     .inventario-main .table-responsive {
-        overflow-x: hidden;
+        overflow-x: auto;
     }
+}
+
+/* RONDA 70: la columna de acciones (3 puntos) seguia sin verse. La
+   causa es que la tabla usa border-collapse: collapse, y con ese valor el
+   navegador no aplica position: sticky en las celdas (td/th). Se pasa la
+   tabla a border-collapse: separate con border-spacing: 0 (se ve igual,
+   sin huecos ni bordes dobles) y la columna de acciones queda fija a la
+   derecha con un ancho minimo, para que siempre se vea aunque la tabla
+   sea mas ancha que el contenedor. */
+html body .inventario-main .inventario-table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+html body .inventario-main .inventario-table th.actions-col,
+html body .inventario-main .inventario-table td.actions-col {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    min-width: 52px;
+    width: 52px;
+}
+html body .inventario-main .inventario-table th.actions-col {
+    background: #f8fafc;
+}
+html body .inventario-main .inventario-table td.actions-col {
+    background: #ffffff;
+}
+/* RONDA 79: el hover queda GRIS (no verde) y llega a toda la fila al
+   mismo tiempo, incluidos los 3 puntos. Antes el fondo de la fila se
+   ponia en el tr y el de la celda de acciones en otra regla aparte; la
+   celda sticky se repintaba despues y parecia otra tabla. Ahora el
+   fondo se pone en TODAS las celdas (td) con una sola regla por estado,
+   asi que toda la fila cambia a la vez: gris #f8fafc al pasar el cursor
+   sobre una fila normal, rosa #fff5f5 en stock bajo y rosa mas fuerte
+   #fee2e2 al pasar el cursor sobre una fila en stock bajo. El verde
+   #f0fdf4 de la R78 se quito. */
+html body #inventarioTable tbody tr:hover td {
+    background: #f8fafc;
+}
+html body #inventarioTable tbody tr.is-stock-low td {
+    background: #fff5f5;
+}
+html body #inventarioTable tbody tr.is-stock-low:hover td {
+    background: #fee2e2;
+}
+/* RONDA 73: el menu abierto se sobreponia con los 3 puntos de las filas
+   de abajo. La celda de acciones es sticky (z-index 2) y las celdas de
+   las filas de abajo se pintaban por encima del menu. Cuando el menu esta
+   abierto, su celda sube a z-index 20 y el menu queda por encima de
+   todas las demas filas. Hace: el menu abierto no se tapa con nada. */
+html body .inventario-main .inventario-table td.actions-col.kebab-open {
+    z-index: 20;
 }
 
 .inventario-main .panel-header {
@@ -231,6 +283,14 @@
         text-align: right;
         vertical-align: middle;
     }
+    /* RONDA 39 (QA-181): en movil la columna de stock esta oculta, asi que
+       el rojo de poco stock se ve con esta linea dentro del producto. */
+    .inventario-main .inv-stock-mobile {
+        display: block;
+        color: #b91c1c;
+        font-weight: 700;
+        font-size: 0.78rem;
+    }
 }
 
 /* Combobox de Subcategoría (N3) con búsqueda en vivo */
@@ -278,6 +338,13 @@ html body .subcat-dropdown {
 
 html body .subcat-dropdown.open {
     display: block;
+}
+
+/* RONDA 67: el modal tiene max-height con scroll y recortaba el desplegable
+   cuando el campo quedaba abajo; si no cabe abajo, se abre hacia arriba. */
+html body .subcat-dropdown.open-up {
+    top: auto;
+    bottom: calc(100% + 4px);
 }
 
 html body .subcat-option {

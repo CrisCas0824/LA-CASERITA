@@ -16,6 +16,13 @@
         ? $direcciones
         : [];
 
+    // Ronda 3 (formulario único): el modal "Nueva dirección" usa el mismo
+    // desplegable de distritos que el checkout; los pasa
+    // ControllerCuenta::mostrarCuenta() con CheckoutModel.
+    $distritos = isset($distritos) && is_array($distritos)
+        ? $distritos
+        : [];
+
     $pedidos = isset($pedidos) && is_array($pedidos)
         ? $pedidos
         : [];
@@ -130,6 +137,7 @@
 <html lang="es">
 
 <head>
+    <!-- La Caserita — versión corregida v5 — 2026-11-06 — Rondas 1-5 (ver VERSION.txt en la raíz) -->
     <meta charset="UTF-8">
 
     <meta
@@ -141,17 +149,18 @@
     <link
         rel="icon"
         type="image/png"
-        href="Images/logo_backup.png">
+        href="Images/logo_backup.png?v=90">
+        <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
 
     <link
         rel="stylesheet"
-        href="Styles/global.css?v=<?= time(); ?>">
+        href="Styles/global.css?v=90">
 
     <link
         rel="stylesheet"
-        href="Styles/styles-cuenta.css?v=<?= time(); ?>">
-    <script src="Scripts/normalizador-modales.js?v=<?= filemtime(__DIR__ . '/../../Scripts/normalizador-modales.js'); ?>" defer></script>
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
+        href="Styles/styles-cuenta.css?v=90">
+    <script src="Scripts/normalizador-modales.js?v=90" defer></script>
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
 </head>
 
 <body>
@@ -540,7 +549,7 @@
                                                             $direccion,
                                                             JSON_UNESCAPED_UNICODE
                                                                 | JSON_UNESCAPED_SLASHES
-                                                        )
+                                                                | JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE)
                                                     );
                                                     ?>'>
 
@@ -589,16 +598,12 @@
                                     <p>
                                         <?= escapar(
                                             ($direccion['distrito'] ?? '')
-                                                . ', '
-                                                . ($direccion['provincia'] ?? '')
+                                                . ', Chiclayo'
                                         ); ?>
                                     </p>
 
                                     <p>
-                                        <?= escapar(
-                                            $direccion['departamento']
-                                                ?? ''
-                                        ); ?>
+                                        <?= escapar('Lambayeque'); ?>
                                     </p>
 
                                     <?php if (
@@ -720,7 +725,10 @@
                             <span style="font-size: 0.9rem; font-weight: 500; color: #374151;">Editar</span>
                             <label style="position: relative; display: inline-block; width: 44px; height: 24px;">
                                 <input type="checkbox" id="toggleEditPerfil" style="opacity: 0; width: 0; height: 0;">
-                                <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #d1d5db; transition: .4s; border-radius: 24px;" id="sliderPerfil"></span>
+                                <!-- RONDA 16 (QA-112): el color del interruptor ya no va inline:
+                                     lo manda Styles/styles-cuenta.css segun el estado del
+                                     checkbox (verde #15803d al activar, gris al apagar). -->
+                                <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; transition: .4s; border-radius: 24px;" id="sliderPerfil"></span>
                                 <span style="position: absolute; content: ''; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; pointer-events: none;" id="sliderCirclePerfil"></span>
                             </label>
                         </div>
@@ -1080,47 +1088,64 @@
                     name="id_direccion"
                     id="direccionId">
 
+                <!-- RONDA 25 (QA-140): sin inputs ocultos de departamento/provincia
+                     (columnas eliminadas: la tienda solo reparte en Chiclayo, Lambayeque). -->
                 <div class="cuenta-modal-body">
 
                     <div class="cuenta-form-grid">
 
                         <div class="cuenta-form-group">
 
-                            <label for="direccionDepartamento">
-                                Departamento
+                            <label for="direccionCalle">
+                                Calle / Avenida
                             </label>
 
                             <input
                                 type="text"
-                                name="departamento"
-                                id="direccionDepartamento"
-                                maxlength="60"
-                                placeholder="Ej. Lambayeque"
+                                name="calle"
+                                id="direccionCalle"
+                                maxlength="150"
+                                placeholder="Ej. Av. José Balta"
                                 required>
 
                             <small
                                 class="field-error"
-                                data-error-for="departamento"></small>
+                                data-error-for="calle"></small>
 
                         </div>
 
                         <div class="cuenta-form-group">
 
-                            <label for="direccionProvincia">
-                                Provincia
+                            <label for="direccionNumero">
+                                Número
                             </label>
 
                             <input
                                 type="text"
-                                name="provincia"
-                                id="direccionProvincia"
-                                maxlength="60"
-                                placeholder="Ej. Chiclayo"
+                                name="numero"
+                                id="direccionNumero"
+                                maxlength="20"
+                                placeholder="Ej. 456"
                                 required>
 
                             <small
                                 class="field-error"
-                                data-error-for="provincia"></small>
+                                data-error-for="numero"></small>
+
+                        </div>
+
+                        <div class="cuenta-form-group">
+
+                            <label for="direccionLote">
+                                Lote / Manzana
+                            </label>
+
+                            <input
+                                type="text"
+                                name="lote_manzana"
+                                id="direccionLote"
+                                maxlength="30"
+                                placeholder="Ej. Lote 12">
 
                         </div>
 
@@ -1130,37 +1155,41 @@
                                 Distrito
                             </label>
 
-                            <input
-                                type="text"
+                            <select
                                 name="distrito"
                                 id="direccionDistrito"
-                                maxlength="60"
-                                placeholder="Ej. La Victoria"
                                 required>
+
+                                <option value="">
+                                    Selecciona...
+                                </option>
+
+                                <?php foreach ($distritos as $dist): ?>
+
+                                    <option
+                                        value="<?= escapar($dist['nombre']); ?>"
+                                        data-costo="<?= (float)$dist['costo_delivery']; ?>"
+                                        data-id="<?= (int)$dist['id_distrito']; ?>">
+                                        <?= escapar($dist['nombre']); ?> (S/ <?= number_format((float)$dist['costo_delivery'], 2); ?>)
+                                    </option>
+
+                                <?php endforeach; ?>
+
+                            </select>
+
+                            <input
+                                type="hidden"
+                                name="id_distrito"
+                                id="direccionIdDistrito"
+                                value="">
+
+                            <small
+                                class="cuenta-distrito-costo"
+                                id="direccionCostoHint"></small>
 
                             <small
                                 class="field-error"
                                 data-error-for="distrito"></small>
-
-                        </div>
-
-                        <div class="cuenta-form-group">
-
-                            <label for="direccionCalle">
-                                Dirección completa
-                            </label>
-
-                            <input
-                                type="text"
-                                name="calle"
-                                id="direccionCalle"
-                                maxlength="200"
-                                placeholder="Av., calle, número y urbanización"
-                                required>
-
-                            <small
-                                class="field-error"
-                                data-error-for="calle"></small>
 
                         </div>
 
@@ -1206,13 +1235,6 @@
                 </div>
 
                 <div class="cuenta-modal-footer">
-
-                    <button
-                        type="button"
-                        class="cuenta-secondary-button"
-                        data-close-modal="modalDireccion">
-                        Cancelar
-                    </button>
 
                     <button
                         type="submit"
@@ -1278,6 +1300,7 @@
         aria-hidden="true">
 
         <div class="cuenta-confirm-modal">
+            <button type="button" class="btn-close-universal cuenta-modal-close" data-close-modal="modalEliminarDireccion" aria-label="Cerrar" style="position: absolute; top: 14px; right: 14px;"><span class="modal-close-glyph" aria-hidden="true">&times;</span></button>
 
             <div class="confirm-icon" style="display:flex; align-items:center; justify-content:center; color:#ef4444;">
                 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
@@ -1291,13 +1314,6 @@
             </p>
 
             <div class="confirm-actions">
-
-                <button
-                    type="button"
-                    class="cuenta-secondary-button"
-                    data-close-modal="modalEliminarDireccion">
-                    Cancelar
-                </button>
 
                 <button
                     type="button"
@@ -1447,7 +1463,7 @@
             }
         };
     </script>
-    <script src="Scripts/cuenta.js?v=<?= time(); ?>"></script>
+    <script src="Scripts/cuenta.js?v=90"></script>
 
 </body>
 

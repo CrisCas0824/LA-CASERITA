@@ -112,20 +112,35 @@ if ($activeTab === 'detail' && $detailId) {
         }
     }
 }
+// RONDA 86: los productos del pedido y sus totales, para mostrar la boleta
+// y el pedido en el detalle del repartidor (no solo los datos de entrega).
+$detallePedidoItems = [];
+$detallePedidoInfo = null;
+if ($detalleEnvio && !empty($detalleEnvio['id_pedido'])) {
+    // RONDA 88: la ruta era '../Models/...' (Views/Models, no existe) y el
+    // detalle del repartidor daba HTTP 500. Desde Views/Repartidor hay que
+    // subir DOS niveles hasta la raiz del proyecto.
+    require_once __DIR__ . '/../../Models/pedidoModel.php';
+    $pedidoModelRep = new PedidoModel();
+    $detallePedidoInfo = $pedidoModelRep->getPedidoByIdAdmin((int)$detalleEnvio['id_pedido']);
+    $detallePedidoItems = $pedidoModelRep->getDetallePedidoAdmin((int)$detalleEnvio['id_pedido']);
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
     <title>Reparto - La Caserita</title>
-    <link rel="stylesheet" href="Styles/global.css">
-    <link rel="stylesheet" href="Styles/staff-panel.css?v=<?= time() ?>">
-    <link rel="stylesheet" href="Styles/Vistas/Repartidor/panel.css?v=<?= time() ?>">
-    <script src="Scripts/Vistas/Repartidor/filtros_historial.js?v=<?= time() ?>" defer></script>
-    <script src="Scripts/Vistas/Repartidor/panel.js?v=<?= time() ?>" defer></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/staff-panel.css?v=90">
+    <link rel="stylesheet" href="Styles/Vistas/Repartidor/panel.css?v=90">
+    <script src="Scripts/Vistas/Repartidor/filtros_historial.js?v=90" defer></script>
+    <script src="Scripts/Vistas/Repartidor/panel.js?v=90" defer></script>
+    <script src="Scripts/seguimiento-pedido.js?v=90" defer></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
 </head>
 <body class="staff-app repartidor-panel">
     <?php 
@@ -152,8 +167,8 @@ if ($activeTab === 'detail' && $detailId) {
         </header>
 
         <main class="staff-content">
-            <?php if ($flashSuccess): ?><div class="delivery-flash success"><?= htmlspecialchars($flashSuccess) ?></div><?php endif; ?>
-            <?php if ($flashError): ?><div class="delivery-flash error"><?= htmlspecialchars($flashError) ?></div><?php endif; ?>
+            <?php if ($flashSuccess): ?><div class="delivery-flash success" role="status"><span class="delivery-flash-icon"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" /></svg></span><span class="delivery-flash-text"><?= htmlspecialchars($flashSuccess) ?></span><button type="button" class="delivery-flash-close" aria-label="Cerrar">&times;</button></div><?php endif; ?>
+            <?php if ($flashError): ?><div class="delivery-flash error" role="status"><span class="delivery-flash-icon"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" /></svg></span><span class="delivery-flash-text"><?= htmlspecialchars($flashError) ?></span><button type="button" class="delivery-flash-close" aria-label="Cerrar">&times;</button></div><?php endif; ?>
 
             <?php if ($activeTab === 'dashboard'): ?>
                 <!-- ================= DASHBOARD DEL REPARTIDOR ================= -->
@@ -322,8 +337,8 @@ if ($activeTab === 'detail' && $detailId) {
                                         <div class="delivery-card-incident"><span><?= htmlspecialchars($incidencia['tipo']) ?></span><p><?= htmlspecialchars($incidencia['detalle']) ?></p></div>
                                     <?php endif; ?>
                                 </div>
-                                <div class="delivery-card-footer">
-                                    <span class="delivery-card-hint">Ver detalle</span>
+                                <div class="delivery-card-footer delivery-card-footer--actions">
+                                    <a class="delivery-action neutral" href="index.php?action=panel_repartidor&amp;tab=detail&amp;origen=assigned&amp;id_envio=<?= (int)$envio['id_envio'] ?>">Ver detalle</a>
                                     <div class="delivery-row-actions" data-card-action>
                                         <?php if ($estado !== 'En Ruta'): ?>
                                             <form data-confirm-action data-confirm-title="Iniciar ruta" data-confirm-message="¿Confirmas que deseas iniciar la ruta de este pedido?" method="post" action="index.php?action=actualizar_entrega_repartidor"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>"><input type="hidden" name="id_envio" value="<?= (int)$envio['id_envio'] ?>"><button class="delivery-action secondary" name="nuevo_estado" value="En Ruta" type="submit">Iniciar ruta</button></form>
@@ -387,8 +402,8 @@ if ($activeTab === 'detail' && $detailId) {
                                         <div class="delivery-card-note"><span>Descripción del cliente</span><p><?= htmlspecialchars($notaClienteDisponible) ?></p></div>
                                     <?php endif; ?>
                                 </div>
-                                <div class="delivery-card-footer">
-                                    <span class="delivery-card-hint">Ver detalle</span>
+                                <div class="delivery-card-footer delivery-card-footer--split">
+                                    <a class="delivery-action neutral" href="index.php?action=panel_repartidor&amp;tab=detail&amp;origen=available&amp;id_envio=<?= (int)$envio['id_envio'] ?>">Ver detalle</a>
                                     <form data-card-action data-confirm-action data-confirm-title="Tomar pedido" data-confirm-message="¿Confirmas que deseas asignarte este pedido?" method="post" action="index.php?action=tomar_entrega_repartidor"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>"><input type="hidden" name="id_envio" value="<?= (int)$envio['id_envio'] ?>"><button class="delivery-action primary" type="submit">Tomar pedido</button></form>
                                 </div>
                             </article>
@@ -427,18 +442,59 @@ if ($activeTab === 'detail' && $detailId) {
                             <div><span>Cobrar</span><strong><?= $detalleCobra ? 'S/ ' . number_format((float)$detalleEnvio['pedido_total'], 2) : 'No cobra' ?></strong></div>
                             <div><span>Horario</span><strong><?= htmlspecialchars($detalleEnvio['horario_entrega'] ?: 'Lo antes posible') ?></strong></div>
                         </div>
-                        <?php if ($detailOrigin !== 'history' || ($detalleIncidencia && $detalleIncidencia['tipo'] === 'Incidencia de entrega')): ?>
+                        <?php
+                        // RONDA 86: productos del pedido del repartidor (productos,
+                        // subtotal, IGV, delivery y total). RONDA 90: ya no se muestra
+                        // como boleta de papel, sino como lista normal de la interfaz.
+                        $bolTotal = (float)($detallePedidoInfo['total'] ?? $detalleEnvio['pedido_total'] ?? 0);
+                        $bolSubtotal = round($bolTotal / 1.18, 2);
+                        $bolIgv = round($bolTotal - $bolSubtotal, 2);
+                        $bolDelivery = (float)($detallePedidoInfo['costo_envio'] ?? 0);
+                        ?>
+                        <!-- RONDA 90: ya no es una boleta de papel: es la lista de productos del pedido como interfaz normal del repartidor (misma tabla y colores del panel). -->
+                        <section class="delivery-detail-items" aria-label="Productos del pedido">
+                            <h2>Productos del pedido</h2>
+                            <?php if ($detallePedidoItems): ?>
+                            <table class="delivery-items-table">
+                                <thead><tr><th>Cant.</th><th>Producto</th><th class="num">P.U.</th><th class="num">Total</th></tr></thead>
+                                <tbody>
+                                <?php foreach ($detallePedidoItems as $bolItem): ?>
+                                    <tr>
+                                        <td><?= (int)($bolItem['cantidad'] ?? 1) ?></td>
+                                        <td><?= htmlspecialchars($bolItem['titulo'] ?? 'Producto', ENT_QUOTES, 'UTF-8') ?></td>
+                                        <td class="num">S/ <?= number_format((float)($bolItem['precio_unitario'] ?? 0), 2) ?></td>
+                                        <td class="num"><strong>S/ <?= number_format((float)($bolItem['subtotal'] ?? 0), 2) ?></strong></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                </tbody>
+                                <tfoot>
+                                    <tr><td colspan="3">Subtotal</td><td class="num">S/ <?= number_format($bolSubtotal, 2) ?></td></tr>
+                                    <tr><td colspan="3">I.G.V. (18%)</td><td class="num">S/ <?= number_format($bolIgv, 2) ?></td></tr>
+                                    <?php if ($bolDelivery > 0): ?><tr><td colspan="3">Delivery</td><td class="num">S/ <?= number_format($bolDelivery, 2) ?></td></tr><?php endif; ?>
+                                    <tr class="grand"><td colspan="3">Total a pagar</td><td class="num">S/ <?= number_format($bolTotal, 2) ?></td></tr>
+                                </tfoot>
+                            </table>
+                            <?php else: ?>
+                            <p class="delivery-items-empty">Sin productos registrados.</p>
+                            <?php endif; ?>
+                        </section>
+                        <!-- RONDA 88: las acciones se muestran siempre en el detalle (el Seguimiento va en todos los origenes, incluido el historial). Antes el historial sin incidencia ocultaba todo el bloque. -->
                         <div class="delivery-detail-page-actions">
                             <?php if ($detailOrigin === 'history'): ?>
+                                <?php if ($detalleIncidencia && $detalleIncidencia['tipo'] === 'Incidencia de entrega'): ?>
                                 <button class="delivery-action neutral js-edit-incident" type="button" data-id-envio="<?= (int)$detalleEnvio['id_envio'] ?>" data-pedido="<?= htmlspecialchars($detalleEnvio['codigo_pedido'] ?: ('PED-' . $detalleEnvio['id_pedido']), ENT_QUOTES, 'UTF-8') ?>" data-notas="<?= htmlspecialchars($detalleIncidencia['detalle'] === 'Sin motivo registrado.' ? '' : $detalleIncidencia['detalle'], ENT_QUOTES, 'UTF-8') ?>">Editar incidencia</button>
+                                <?php endif; ?>
+                                <!-- RONDA 88: el Seguimiento tambien en el historial: un pedido entregado es justo cuando se quiere ver a que hora salio y se entrego. -->
+                                <button class="delivery-action neutral" type="button" onclick="window.abrirSeguimientoPedido(<?= (int)$detalleEnvio['id_pedido'] ?>)">Seguimiento</button>
                             <?php elseif ($detailOrigin === 'available'): ?>
                                 <form data-confirm-action data-confirm-title="Tomar pedido" data-confirm-message="¿Confirmas que deseas asignarte este pedido?" method="post" action="index.php?action=tomar_entrega_repartidor"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>"><input type="hidden" name="id_envio" value="<?= (int)$detalleEnvio['id_envio'] ?>"><button class="delivery-action primary" type="submit">Tomar pedido</button></form>
                             <?php else: ?>
                                 <?php if ($detalleEstado !== 'En Ruta'): ?><form data-confirm-action data-confirm-title="Iniciar ruta" data-confirm-message="¿Confirmas que deseas iniciar la ruta de este pedido?" method="post" action="index.php?action=actualizar_entrega_repartidor"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>"><input type="hidden" name="id_envio" value="<?= (int)$detalleEnvio['id_envio'] ?>"><button class="delivery-action secondary" name="nuevo_estado" value="En Ruta" type="submit">Iniciar ruta</button></form><?php else: ?><form data-confirm-action data-confirm-title="Confirmar entrega" data-confirm-message="<?= $detalleCobra ? '¿Confirmas la entrega y el cobro de S/ ' . number_format((float)$detalleEnvio['pedido_total'], 2) . ' en efectivo?' : '¿Confirmas que este pedido fue entregado correctamente?' ?>" method="post" action="index.php?action=actualizar_entrega_repartidor"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>"><input type="hidden" name="id_envio" value="<?= (int)$detalleEnvio['id_envio'] ?>"><?php if ($detalleCobra): ?><input type="hidden" name="cobrado" value="1"><?php endif; ?><button class="delivery-action primary" name="nuevo_estado" value="Entregado" type="submit">Marcar entregado</button></form><?php endif; ?>
                                 <button class="delivery-action failed-action js-delivery-failed" type="button" data-id-envio="<?= (int)$detalleEnvio['id_envio'] ?>" data-pedido="<?= htmlspecialchars($detalleEnvio['codigo_pedido'] ?: ('PED-' . $detalleEnvio['id_pedido']), ENT_QUOTES, 'UTF-8') ?>">No entregado</button>
+                                <!-- RONDA 86: seguimiento del pedido (solo salio, entrego y cancelo). El detalle del repartidor siempre es delivery. -->
+                                <button class="delivery-action neutral" type="button" onclick="window.abrirSeguimientoPedido(<?= (int)$detalleEnvio['id_pedido'] ?>)">Seguimiento</button>
                             <?php endif; ?>
                         </div>
-                        <?php endif; ?>
                     </section>
                 <?php endif; ?>
 
@@ -505,15 +561,17 @@ if ($activeTab === 'detail' && $detailId) {
 
     <div class="delivery-modal" id="deliveryConfirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="deliveryConfirmTitle">
         <div class="delivery-modal-card delivery-confirm-card">
+            <button type="button" class="btn-close-universal" data-close-confirm aria-label="Cerrar modal" style="position: absolute; top: 14px; right: 14px;"><span class="x-glyph" aria-hidden="true">&times;</span></button>
             <div class="delivery-confirm-icon"><i class="fa-solid fa-circle-question"></i></div>
             <h2 id="deliveryConfirmTitle">Confirmar acción</h2>
             <p id="deliveryConfirmMessage"></p>
-            <div class="delivery-modal-actions"><button type="button" class="delivery-action neutral" data-close-confirm>Cancelar</button><button type="button" class="delivery-action primary" id="deliveryConfirmSubmit">Confirmar</button></div>
+            <div class="delivery-modal-actions"><button type="button" class="delivery-action primary" id="deliveryConfirmSubmit">Confirmar</button></div>
         </div>
     </div>
 
     <div class="delivery-modal" id="deliveryFailedModal" hidden role="dialog" aria-modal="true" aria-labelledby="deliveryFailedTitle">
         <div class="delivery-modal-card">
+            <button type="button" class="btn-close-universal" data-close-failed aria-label="Cerrar modal" style="position: absolute; top: 14px; right: 14px;"><span class="x-glyph" aria-hidden="true">&times;</span></button>
             <h2 id="deliveryFailedTitle">Registrar entrega no realizada</h2>
             <p id="deliveryFailedOrder"></p>
             <form method="post" action="index.php?action=actualizar_entrega_repartidor" id="deliveryFailedForm">
@@ -522,13 +580,14 @@ if ($activeTab === 'detail' && $detailId) {
                 <input type="hidden" name="nuevo_estado" value="Fallido">
                 <label for="deliveryFailedNotes">Motivo o detalle <span aria-hidden="true">*</span></label>
                 <textarea name="notas" id="deliveryFailedNotes" maxlength="240" required placeholder="Indica por qué no se pudo entregar"></textarea>
-                <div class="delivery-modal-actions"><button type="button" class="delivery-action neutral" data-close-failed>Cancelar</button><button type="submit" class="delivery-action primary">Confirmar</button></div>
+                <div class="delivery-modal-actions"><button type="submit" class="delivery-action primary">Confirmar</button></div>
             </form>
         </div>
     </div>
 
     <div class="delivery-modal" id="deliveryIncidentModal" hidden role="dialog" aria-modal="true" aria-labelledby="deliveryIncidentTitle">
         <div class="delivery-modal-card">
+            <button type="button" class="btn-close-universal" data-close-incident aria-label="Cerrar modal" style="position: absolute; top: 14px; right: 14px;"><span class="x-glyph" aria-hidden="true">&times;</span></button>
             <h2 id="deliveryIncidentTitle">Editar incidencia de entrega</h2>
             <p id="deliveryIncidentOrder"></p>
             <form method="post" action="index.php?action=editar_incidencia_repartidor" id="deliveryIncidentForm">
@@ -536,11 +595,11 @@ if ($activeTab === 'detail' && $detailId) {
                 <input type="hidden" name="id_envio" id="deliveryIncidentId">
                 <label for="deliveryIncidentNotes">Motivo o detalle <span aria-hidden="true">*</span></label>
                 <textarea name="notas" id="deliveryIncidentNotes" maxlength="240" required placeholder="Describe la incidencia de la entrega"></textarea>
-                <div class="delivery-modal-actions"><button type="button" class="delivery-action neutral" data-close-incident>Cancelar</button><button type="submit" class="delivery-action primary">Guardar cambios</button></div>
+                <div class="delivery-modal-actions"><button type="submit" class="delivery-action primary">Guardar cambios</button></div>
             </form>
         </div>
     </div>
 
-    <script src="Scripts/app.js"></script>
+    <script src="Scripts/app.js?v=90"></script>
 </body>
 </html>

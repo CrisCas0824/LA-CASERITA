@@ -1,28 +1,33 @@
 <?php
+require_once 'Core/productoHelper.php';
 $productos = $productos ?? [];
 $productosStockBajo = $productosStockBajo ?? [];
 $nombre = htmlspecialchars($_SESSION['usuario_nombre'] ?? 'Cajero', ENT_QUOTES, 'UTF-8');
 
 $productosVista = [];
 foreach ($productos as $producto) {
-    $productoNombre = (string)(($producto['nombre'] ?? '') ?: ($producto['titulo'] ?? 'Producto'));
-    $sku = (string)($producto['codigo'] ?? '');
+    // Lógica compartida con el admin (Core/productoHelper.php): mismo nombre,
+    // mismo stock, mismo estado de stock y mismo descuento.
+    $productoNombre = ProductoHelper::nombre($producto) ?: 'Producto';
+    $sku = ProductoHelper::skuTexto($producto);
     $barcode = (string)($producto['codigo_barras'] ?? '');
     $imagen = (string)($producto['imagen'] ?? 'Images/logo_backup.png');
-    $stock = (float)($producto['stock'] ?? 0);
-    $stockMinimo = (float)($producto['stock_minimo'] ?? 5);
-    $unidad = strtolower((string)($producto['unidad_medida'] ?? 'und.')) ?: 'und.';
-    $estado = $stock <= 0 ? 'out' : ($stock <= $stockMinimo ? 'low' : 'ok');
-    $estadoTexto = $estado === 'out' ? 'Agotado' : ($estado === 'low' ? 'Poco stock' : 'Disponible');
+    $stock = ProductoHelper::stockActual($producto);
+    $stockMinimo = ProductoHelper::stockMinimo($producto);
+    $unidad = ProductoHelper::unidad($producto);
+    $estadoStock = ProductoHelper::estadoStock($stock, $stockMinimo);
+    $estado = $estadoStock['clave'];
+    $estadoTexto = $estadoStock['texto'];
     $stockCantidad = number_format($stock, 0) . ' ' . $unidad;
     $stockMinimoCantidad = number_format($stockMinimo, 0) . ' ' . $unidad;
     $precio = (float)($producto['precio'] ?? 0);
     $precioAnterior = (float)($producto['precio_anterior'] ?? 0);
-    $tieneDescuento = $precioAnterior > $precio && $precio > 0;
-    $pctDescuento = $tieneDescuento ? (int)round((($precioAnterior - $precio) / $precioAnterior) * 100) : 0;
+    $descuento = ProductoHelper::descuento($precio, $precioAnterior);
+    $tieneDescuento = $descuento['tiene'];
+    $pctDescuento = $descuento['pct'];
     $subcategoria = trim((string)($producto['categoria_nombre'] ?? '')) ?: 'Sin subcategoría';
     $categoriaPadre = trim((string)($producto['grupo_nombre'] ?? '')) ?: 'Sin categoría';
-    $busqueda = strtolower($productoNombre . ' ' . $sku . ' ' . $barcode . ' ' . ($producto['marca'] ?? '') . ' ' . $subcategoria . ' ' . $categoriaPadre);
+    $busqueda = ProductoHelper::textoBusqueda($producto);
 
     $productosVista[] = [
         'nombre' => $productoNombre,
@@ -72,13 +77,14 @@ $totalSubcategorias = count($subcategoriasCatalogo);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
     <title>Productos - La Caserita</title>
-    <link rel="stylesheet" href="Styles/global.css">
-    <link rel="stylesheet" href="Styles/staff-panel.css">
-    <link rel="stylesheet" href="Styles/Vistas/Cajero/catalogo_productos.css?v=<?= filemtime(__DIR__ . '/../../Styles/Vistas/Cajero/catalogo_productos.css') ?>">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="Scripts/scanner-camara.js?v=<?= filemtime(__DIR__ . '/../../Scripts/scanner-camara.js') ?>" defer></script>
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/staff-panel.css?v=90">
+    <link rel="stylesheet" href="Styles/Vistas/Cajero/catalogo_productos.css?v=91">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
+    <script src="Scripts/scanner-camara.js?v=90" defer></script>
 </head>
 <body class="staff-app cashier-app">
     <?php $paginaPanelStaff = 'productos'; include __DIR__ . '/../Staff/partials/staff_sidebar.php'; ?>
@@ -177,8 +183,8 @@ $totalSubcategorias = count($subcategoriasCatalogo);
                             </tr>
                         </thead>
                         <tbody>
-                            <?php foreach ($productosVista as $item): ?>
-                                <tr class="catalog-row is-<?= $item['estado'] ?><?= $item['tiene_descuento'] ? ' has-discount' : '' ?>"
+                            <?php $indiceProducto = 0; foreach ($productosVista as $item): ?>
+                                <tr class="catalog-row is-<?= $item['estado'] ?><?= $item['tiene_descuento'] ? ' has-discount' : '' ?>"<?= $indiceProducto >= 10 ? ' hidden' : '' ?>
                                     data-catalog-row
                                     data-name="<?= htmlspecialchars($item['nombre'], ENT_QUOTES, 'UTF-8') ?>"
                                     data-search="<?= htmlspecialchars($item['busqueda'], ENT_QUOTES, 'UTF-8') ?>"
@@ -216,7 +222,7 @@ $totalSubcategorias = count($subcategoriasCatalogo);
                                     <td><span class="catalog-muted"><?= htmlspecialchars($item['stock_minimo_cantidad'], ENT_QUOTES, 'UTF-8') ?></span></td>
                                     <td><span class="catalog-status is-<?= $item['estado'] ?>"><?= htmlspecialchars($item['estado_texto'], ENT_QUOTES, 'UTF-8') ?></span></td>
                                 </tr>
-                            <?php endforeach; ?>
+                            <?php $indiceProducto++; endforeach; ?>
                         </tbody>
                     </table>
                     <p class="catalog-empty" id="catalogEmptyTable" hidden>No hay productos que coincidan con los filtros.</p>
@@ -226,8 +232,8 @@ $totalSubcategorias = count($subcategoriasCatalogo);
         </main>
 
     </div>
-    <script src="Scripts/pagination.js" defer></script>
-    <script src="Scripts/catalogo_productos.js" defer></script>
+    <script src="Scripts/pagination.js?v=90" defer></script>
+    <script src="Scripts/catalogo_productos.js?v=90" defer></script>
 
 </body>
 </html>

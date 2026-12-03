@@ -30,15 +30,16 @@ $cajeroActivo = $estaAbierta
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Supervisi&oacute;n de caja - ERP La Caserita</title>
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
-    <link rel="stylesheet" href="Styles/global.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-home.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/admin-spa.css?v=<?= time(); ?>">
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="Scripts/admin-spa.js?v=<?= time(); ?>" defer></script>
-    <script src="Scripts/pagination.js?v=<?= time(); ?>"></script>
-    <link rel="stylesheet" href="Styles/Vistas/Admin/caja_admin.css?v=<?= filemtime(__DIR__ . '/../../Styles/Vistas/Admin/caja_admin.css'); ?>">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-home.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=90">
+    <link rel="stylesheet" href="Styles/admin-spa.css?v=90">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
+    <script src="Scripts/admin-spa.js?v=90" defer></script>
+    <script src="Scripts/pagination.js?v=90"></script>
+    <link rel="stylesheet" href="Styles/Vistas/Admin/caja_admin.css?v=90">
 </head>
 <body>
     <div class="admin-layout">
@@ -271,7 +272,7 @@ $cajeroActivo = $estaAbierta
         </section>
     </main>
 
-    <script src="Scripts/Vistas/Admin/caja_admin.js?v=<?= filemtime(__DIR__ . '/../../Scripts/Vistas/Admin/caja_admin.js'); ?>"></script>
+    <script src="Scripts/Vistas/Admin/caja_admin.js?v=90"></script>
 
 <?php if (!$isAjax): ?>
         </div>

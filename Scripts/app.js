@@ -1,3 +1,35 @@
+// QA-16: escape con la misma técnica escH de Scripts/Admin/ventas_admin.js:249
+// y escaparHtml de Scripts/carrito.js:628. Los datos de producto (titulo,
+// imagen) vienen de la BD y nunca deben interpolarse en innerHTML sin escapar.
+function escH(str) {
+    var d = document.createElement('div');
+    d.textContent = String(str == null ? '' : str);
+    return d.innerHTML;
+}
+function escRegExp(str) {
+    return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+// Resalta el término buscado sobre el título YA escapado, sin romper el HTML
+// y sin que un término como "(a" o "[x" rompa la RegExp.
+function resaltarTermino(texto, term) {
+    var esc = escH(texto);
+    if (!term) return esc;
+    var termEsc = escH(term);
+    if (!termEsc) return esc;
+    try {
+        return esc.replace(new RegExp(escRegExp(termEsc), 'gi'), function(match) { return '<strong>' + match + '</strong>'; });
+    } catch (e) {
+        return esc;
+    }
+}
+// Rechaza esquemas que no son imagen (javascript:/data:/vbscript:) en src.
+function imgSegura(src, fallback) {
+    var s = String(src || '').trim();
+    if (!s) return fallback;
+    if (/^\s*(javascript|data|vbscript):/i.test(s)) return fallback;
+    return s;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const searchInput = document.getElementById('busqueda');
     const searchClear = document.getElementById('searchClear');
@@ -106,16 +138,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 itemRow.addEventListener('mouseenter', () => itemRow.style.background = '#f8fafc');
                 itemRow.addEventListener('mouseleave', () => itemRow.style.background = 'transparent');
 
-                let imgSrc = p.imagen || p.imagen_url || 'Images/logo.png';
-                if (!imgSrc || imgSrc.trim() === '') {
-                    imgSrc = 'Images/logo.png';
-                }
-                const highlightedTitle = p.titulo.replace(new RegExp(term, 'gi'), match => `<strong>${match}</strong>`);
+                let imgSrc = imgSegura(p.imagen || 'Images/logo_backup.png', 'Images/logo_backup.png');
+                const highlightedTitle = resaltarTermino(p.titulo || '', term);
                 const precio = parseFloat(p.precio || 0).toFixed(2);
-                const und = p.unidad_medida ? ` / ${p.unidad_medida.toLowerCase()}` : '';
+                const und = p.unidad_medida ? ` / ${escH(String(p.unidad_medida).toLowerCase())}` : '';
 
                 itemRow.innerHTML = `
-                    <img src="${imgSrc}" alt="${p.titulo}" onerror="this.onerror=null; this.src='Images/logo.png';" style="width: 44px; height: 44px; object-fit: contain; border-radius: 8px; border: 1px solid #e2e8f0; flex-shrink: 0; background: #fff; padding: 2px;">
+                    <img src="${escH(imgSrc)}" alt="${escH(p.titulo || 'Producto')}" onerror="this.onerror=null; this.src='Images/logo_backup.png';" style="width: 44px; height: 44px; object-fit: contain; border-radius: 8px; border: 1px solid #e2e8f0; flex-shrink: 0; background: #fff; padding: 2px;">
                     <div style="flex: 1; min-width: 0;">
                         <div style="font-size: 0.88rem; color: #1e293b; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                             ${highlightedTitle}
@@ -127,7 +156,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 `;
                 
                 itemRow.addEventListener('click', () => { 
-                    window.location.href = `index.php?action=detalle_producto&id=${p.id_producto}`; 
+                    window.location.href = `index.php?action=detalle_producto&id=${parseInt(p.id_producto, 10) || 0}`; 
                 });
                 
                 searchQuickProducts.appendChild(itemRow);
@@ -145,125 +174,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
     }
-
-    window.mostrarResultadosCompletos = function(term) {
-        const cleanTerm = (term || '').trim();
-        if (cleanTerm === '') {
-            window.location.href = 'index.php?action=ver_categoria&ofertas=1&nombre=Ofertas';
-            return;
-        }
-
-        if (!searchResultsSection || !mainContent) {
-            window.location.href = 'index.php?action=ver_categoria&buscar=' + encodeURIComponent(cleanTerm);
-            return;
-        }
-
-        if (searchDropdown) {
-            searchDropdown.classList.remove('active');
-            searchDropdown.style.display = 'none';
-        }
-
-        const resultados = window.productosBD ? window.productosBD.filter(p => p.titulo.toLowerCase().includes(cleanTerm.toLowerCase())) : [];
-
-        if (searchResultsTerm) searchResultsTerm.textContent = term;
-        if (searchResultsCount) searchResultsCount.textContent = resultados.length;
-        
-        if (mainContent) mainContent.style.display = 'none';
-        if (searchResultsSection) searchResultsSection.style.display = 'block';
-        
-        if (searchResultsGrid) {
-            searchResultsGrid.innerHTML = '';
-
-            if (resultados.length === 0) {
-                searchResultsGrid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 50px;"><h3>No se encontraron productos</h3><p>Intenta con otros términos de búsqueda.</p></div>';
-                const footer = document.getElementById('searchResultsFooter');
-                if (footer) footer.style.display = 'none';
-                return;
-            }
-
-            resultados.sort((a, b) => parseInt(b.es_sugerencia) - parseInt(a.es_sugerencia));
-
-            resultados.forEach(producto => {
-                const card = document.createElement('div');
-                const isSugerencia = parseInt(producto.es_sugerencia) === 1;
-                
-                card.className = isSugerencia ? 'producto-card sugerencia-card' : 'producto-card';
-                
-                const precioFormatted = parseFloat(producto.precio).toFixed(2);
-                const tieneDesc = producto.precio_anterior && parseFloat(producto.precio_anterior) > parseFloat(producto.precio);
-                const pctDesc = tieneDesc ? Math.round(((parseFloat(producto.precio_anterior) - parseFloat(producto.precio)) / parseFloat(producto.precio_anterior)) * 100) : 0;
-                const badgeHtml = (tieneDesc && pctDesc > 0) ? `<span class="badge-descuento-porcentual">-${pctDesc}%</span>` : '';
-                const oldPriceHtml = tieneDesc ? `<span class="product-card-old-price">S/ ${parseFloat(producto.precio_anterior).toFixed(2)}</span>` : '';
-
-                const sku = (producto.sku || producto.codigo_sku || ('00' + String(producto.id_producto || 1000).padStart(4, '0'))).trim();
-
-                const tit = (producto.titulo || '').toLowerCase();
-                let unit = '1 und';
-                if (producto.unidad_medida === 'KG') {
-                    if (tit.includes('saco') || tit.includes('arroz')) unit = 'Saco 5 kg';
-                    else unit = '1 kg';
-                } else if (tit.includes('aceite') || tit.includes('botella')) {
-                    unit = 'Botella 1 L';
-                } else if (tit.includes('pack') || tit.includes('leche') || tit.includes('galleta')) {
-                    unit = 'Pack 6 und';
-                } else if (tit.includes('jaba') || tit.includes('huevo')) {
-                    unit = 'Jaba 30 und';
-                } else if (tit.includes('papel')) {
-                    unit = 'Pack 4 und';
-                }
-
-                card.innerHTML = `
-                    <a href="index.php?action=detalle_producto&id=${producto.id_producto}" class="product-card-link">
-                        <div class="producto-img">
-                            ${badgeHtml}
-                            <img src="${producto.imagen || 'Imagenes/producto-placeholder.png'}" alt="${producto.titulo}">
-                        </div>
-
-                        <span class="product-card-sku">SKU: ${sku}</span>
-                        <h3 class="producto-titulo">${producto.titulo}</h3>
-                        <span class="product-card-unit">${unit}</span>
-                    </a>
-
-                    <div class="product-card-price-row">
-                        <span class="product-card-price">S/ ${precioFormatted}</span>
-                        ${oldPriceHtml}
-                    </div>
-
-                    <div class="product-card-actions-row">
-                        <div class="product-qty-pill" onclick="event.stopPropagation();">
-                            <button type="button" class="btn-qty-minus" onclick="if(typeof cambiarCardQty==='function') cambiarCardQty(this, -1)">-</button>
-                            <span class="card-qty-val">1</span>
-                            <button type="button" class="btn-qty-plus" onclick="if(typeof cambiarCardQty==='function') cambiarCardQty(this, 1)">+</button>
-                        </div>
-                        <button type="button" class="btn-add-cart-pill btn-agregar-carrito" 
-                                data-id-producto="${producto.id_producto}"
-                                onclick="event.stopPropagation(); if(typeof agregarConQty==='function') agregarConQty(this, ${producto.id_producto});">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="9" cy="21" r="1"></circle>
-                                <circle cx="20" cy="21" r="1"></circle>
-                                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-                            </svg>
-                            <span>Agregar</span>
-                        </button>
-                    </div>
-                `;
-                searchResultsGrid.appendChild(card);
-            });
-        }
-
-        const footer = document.getElementById('searchResultsFooter');
-        if (footer) {
-            footer.style.display = resultados.length > 20 ? 'flex' : 'none';
-            if (resultados.length > 20) {
-                const showingText = document.getElementById('searchShowingText');
-                const progressFill = document.getElementById('searchProgressFill');
-                if (showingText) showingText.textContent = `Mostrando ${Math.min(20, resultados.length)} de ${resultados.length}`;
-                if (progressFill) progressFill.style.width = `${(Math.min(20, resultados.length) / resultados.length) * 100}%`;
-            }
-        }
-        
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
 
     window.cerrarBusqueda = function() {
         if (searchResultsSection) searchResultsSection.style.display = 'none';
@@ -463,9 +373,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                         <small style="font-size: 0.74rem; color: #94a3b8; flex-shrink:0;">${fechaFormat}</small>
                     </div>
-                    <p style="margin: 4px 0; color: #334155; font-size: 0.85rem; font-weight: 600;">Total: S/ ${parseFloat(pedido.total || 0).toFixed(2)} - ${pedido.tipo_entrega || 'Delivery'}</p>
+                    <p style="margin: 4px 0; color: #334155; font-size: 0.85rem; font-weight: 600;">Total: S/ ${parseFloat(pedido.total || 0).toFixed(2)} - ${escH(pedido.tipo_entrega || 'Delivery')}</p>
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px;">
-                        <span class="notif-estado-texto" style="color:${colorEstado};font-size:0.8rem;font-weight:700;letter-spacing:0.2px;">${badgeText}</span>
+                        <span class="notif-estado-texto" style="color:${colorEstado};font-size:0.8rem;font-weight:700;letter-spacing:0.2px;">${escH(badgeText)}</span>
                         <span style="font-size: 0.82rem; color: #15803d; font-weight: 700;">Ver detalle →</span>
                     </div>
                 </div>
@@ -494,10 +404,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     unreadCount++;
                 }
             });
-            if (notifBadge) {
-                notifBadge.textContent = unreadCount > 0 ? unreadCount : '0';
-                notifBadge.style.display = unreadCount > 0 ? 'flex' : 'none';
-            }
+            // RONDA 18 (QA-125): el contador se actualiza tambien en el
+            // submenu (el codigo del drawer ya lo descontaba por clase, pero
+            // este conteo solo tocaba el boton "cliente").
+            document.querySelectorAll('#notifBadge, .user-dropdown-badge').forEach(function (badge) {
+                badge.textContent = unreadCount > 0 ? unreadCount : '0';
+                badge.style.display = unreadCount > 0 ? 'flex' : 'none';
+            });
         }
     }).catch(() => { /* Sin sesión activa, no mostrar badge */ });
 });
@@ -515,6 +428,9 @@ document.addEventListener('click', (e) => {
         if (sidebar) sidebar.classList.add('active', 'open');
         if (overlay) overlay.classList.add('active', 'open');
         document.body.style.overflow = 'hidden';
+        // RONDA 16 (QA-105): bloquear tambien <html>: solo <body> no bastaba
+        // y la pagina de fondo se movia con el menu abierto.
+        document.documentElement.classList.add('sidebar-open');
         return;
     }
 
@@ -527,6 +443,7 @@ document.addEventListener('click', (e) => {
         if (sidebar) sidebar.classList.remove('active', 'open');
         if (overlay) overlay.classList.remove('active', 'open');
         document.body.style.overflow = '';
+        document.documentElement.classList.remove('sidebar-open');
         return;
     }
 
@@ -553,6 +470,7 @@ window.cerrarSidebar = function() {
     if (sidebar) sidebar.classList.remove('active', 'open');
     if (overlay) overlay.classList.remove('active', 'open');
     document.body.style.overflow = '';
+    document.documentElement.classList.remove('sidebar-open');
 };
 
 window.toggleSidebarAccordion = function(btn) {

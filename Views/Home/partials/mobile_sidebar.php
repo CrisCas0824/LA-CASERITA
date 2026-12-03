@@ -12,6 +12,10 @@ $rolSidebar = $_SESSION['usuario_rol'] ?? '';
 $esAdminSidebar = $rolSidebar === 'admin';
 $esPersonalSidebar = in_array($rolSidebar, ['admin', 'cajero', 'repartidor'], true);
 $rutaPerfilSidebar = $esAdminSidebar ? 'index.php?action=mi_perfil_admin' : (($rolSidebar === 'cajero') ? 'index.php?action=panel_cajero' : (($rolSidebar === 'repartidor') ? 'index.php?action=panel_repartidor' : 'index.php?action=mi_cuenta'));
+// RONDA 45 (QA-201): ruta del PERFIL para el pie del drawer (el nombre enlaza
+// a su perfil, no al panel). Admin -> mi_perfil_admin, cajero/repartidor ->
+// mi_perfil_staff, cliente -> mi_cuenta.
+$rutaPerfilDrawer = $esAdminSidebar ? 'index.php?action=mi_perfil_admin' : (($rolSidebar === 'cajero' || $rolSidebar === 'repartidor') ? 'index.php?action=mi_perfil_staff' : 'index.php?action=mi_cuenta');
 $rutaInicioSidebar = 'index.php?action=home_usuario';
 
 $actionActualSidebar = $_GET['action'] ?? 'home_usuario';
@@ -29,6 +33,14 @@ if ($actionActualSidebar === 'detalle_producto' && isset($producto)) {
     $idMomentoActualSidebar = (int)($producto['id_momento'] ?? 0);
 }
 
+// RONDA 15 (QA-104): si el momento sigue sin resolverse (la URL no
+// trae id_momento y el primer producto no lo trae), se busca en el
+// mapa del menú por los ids/nombre de la URL, para que el encabezado
+// del grupo quede activo también dentro de sus subcategorías.
+if (empty($idMomentoActualSidebar) && ($actionActualSidebar === 'ver_categoria' || $actionActualSidebar === 'detalle_producto')) {
+    $idMomentoActualSidebar = resolverMomentoPorUrl($idCatActualSidebar, $idGrupoActualSidebar, $nombreCatActualSidebar, $menuMultinivel);
+}
+
 $activeMomentoIdSidebar = null;
 if (!$esOfertasActualSidebar && ($actionActualSidebar === 'ver_categoria' || $actionActualSidebar === 'detalle_producto')) {
     if (!empty($idMomentoActualSidebar)) {
@@ -36,8 +48,14 @@ if (!$esOfertasActualSidebar && ($actionActualSidebar === 'ver_categoria' || $ac
     } elseif (isset($producto) && !empty($producto['id_momento'])) {
         $activeMomentoIdSidebar = (int)$producto['id_momento'];
     } elseif (!empty($product_bd)) {
-        $primerP = reset($product_bd);
-        $activeMomentoIdSidebar = (int)($primerP['id_momento'] ?? 0);
+        // RONDA 15 (QA-104): no vale solo el primer producto (puede no
+        // traer id_momento): se toma el primero de la lista que sí lo trae.
+        foreach ($product_bd as $pp) {
+            if (!empty($pp['id_momento'])) {
+                $activeMomentoIdSidebar = (int)$pp['id_momento'];
+                break;
+            }
+        }
     }
 }
 
@@ -60,14 +78,12 @@ $esInicioActivoSidebar = ($actionActualSidebar === 'home_usuario' || $actionActu
 <div class="mobile-sidebar" id="mobileSidebar">
     <div class="sidebar-header <?= $esPersonalSidebar ? 'sidebar-header-staff' : ''; ?>">
         <?php if ($estaAutenticadoSidebar): ?>
-            <a href="<?= htmlspecialchars($rutaPerfilSidebar); ?>" class="sidebar-user-link" title="<?= $esPersonalSidebar ? 'Abrir mi panel de trabajo' : 'Ir a Mi Cuenta'; ?>" onclick="cerrarSidebar();">
-                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                    <circle cx="12" cy="7" r="4"></circle>
-                </svg>
-                <span><?= htmlspecialchars($esPersonalSidebar ? (($rolSidebar === 'admin') ? 'Panel ERP (Admin)' : (($rolSidebar === 'cajero') ? 'Panel de caja (Cajero)' : 'Panel de reparto (Repartidor)')) : $nombreUsuarioSidebar); ?></span>
-            </a>
+            <!-- RONDA 45 (QA-201): el encabezado dice "La Caserita" (antes el nombre
+                 o el panel). El perfil va en el pie, como en admin/cajero/repartidor. -->
+            <div class="sidebar-user-link">
+                <img src="Images/logo.png" alt="La Caserita" class="sidebar-brand-img">
+                <span>La Caserita</span>
+            </div>
         <?php else: ?>
             <button type="button" class="sidebar-user-link btn-sidebar-auth" onclick="cerrarSidebar(); if(typeof abrirModalAuth === 'function') abrirModalAuth('login');">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
@@ -78,15 +94,14 @@ $esInicioActivoSidebar = ($actionActualSidebar === 'home_usuario' || $actionActu
                 <span>Iniciar Sesión / Registrarse</span>
             </button>
         <?php endif; ?>
-        <button type="button" class="sidebar-close" id="closeSidebar" aria-label="Cerrar menú">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-        </button>
+        <!-- RONDA 82 (auditoria): la X es igual a la del login (glifo que gira
+             solo, circulo quieto). Antes era un SVG y el boton entero giraba. -->
+        <button type="button" class="sidebar-close" id="closeSidebar" aria-label="Cerrar menú"><span class="x-glyph" aria-hidden="true">&times;</span></button>
     </div>
 
     <div class="sidebar-content">
         <?php if ($esPersonalSidebar): ?>
-        <div class="sidebar-title sidebar-mobile-menu-title" style="padding: 16px 20px 4px; font-size: 0.72rem; font-weight: 800; color: #15803d; letter-spacing: 0.05em; text-transform: uppercase;">MENÚ PRINCIPAL</div>
-        <div class="sidebar-title" style="padding: 10px 20px 6px; font-size: 0.68rem; font-weight: 700; color: #15803d; letter-spacing: 0.5px; text-transform: uppercase; border-bottom: none;">OPERACIONES</div>
+        <div class="sidebar-title" style="padding: 10px 20px 6px; font-size: 0.68rem; font-weight: 700; color: #64748b; letter-spacing: 0.5px; text-transform: uppercase; border-bottom: none;">OPERACIONES</div>
         <ul class="sidebar-menu-list sidebar-staff-menu" style="padding: 0 16px; margin: 0; list-style: none;">
             <?php if ($rolSidebar === 'cajero'): ?>
                 <li style="margin-bottom: 2px;">
@@ -124,7 +139,6 @@ $esInicioActivoSidebar = ($actionActualSidebar === 'home_usuario' || $actionActu
             <?php endif; ?>
         </ul>
         <?php else: ?>
-        <div class="sidebar-title">MENÚ PRINCIPAL</div>
         <ul class="sidebar-menu-list">
             <!-- 1. Inicio -->
             <li class="sidebar-nav-row">
@@ -136,7 +150,10 @@ $esInicioActivoSidebar = ($actionActualSidebar === 'home_usuario' || $actionActu
             <!-- 2-6. Categorías Maestras Acordeón Multinivel -->
             <?php foreach ($menuMultinivel as $idxGrupo => $grupo): 
                 $isGrupoActive = ($activeMomentoIdSidebar !== null && (int)($grupo['id_momento'] ?? 0) === $activeMomentoIdSidebar);
-                $isGrupoExact = ($actionActualSidebar === 'ver_categoria' && $nombreCatActualSidebar === mb_strtolower($grupo['titulo']));
+                // RONDA 15 (QA-104): el encabezado (principal) queda activo también
+                // cuando se está dentro de una de sus subcategorías o en un
+                // producto de ese grupo, no solo en la página del grupo.
+                $isGrupoExact = $isGrupoActive || ($actionActualSidebar === 'ver_categoria' && $nombreCatActualSidebar === mb_strtolower($grupo['titulo']));
             ?>
                 <li class="sidebar-acc-item <?= $isGrupoActive ? 'open' : ''; ?>" id="sidebarGroup_<?= $idxGrupo; ?>">
                     <div class="sidebar-acc-header">
@@ -195,26 +212,25 @@ $esInicioActivoSidebar = ($actionActualSidebar === 'home_usuario' || $actionActu
 
         <div class="sidebar-footer">
             <?php if ($estaAutenticadoSidebar): ?>
-                <?php if ($esPersonalSidebar): ?>
-                    <a href="index.php?action=<?= $rolSidebar === 'admin' ? 'mi_perfil_admin' : 'mi_perfil_staff'; ?>" class="sidebar-leaf-link level-1" onclick="cerrarSidebar();" style="display:flex; align-items:center; gap:10px; padding:8px 14px; margin-bottom:8px; border-radius:8px; color:#475569; font-weight:600; text-decoration:none;">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="12" cy="7" r="4"></circle>
-                        </svg>
-                        <span>Mi Perfil (<?= $rolSidebar === 'cajero' ? 'Cajero' : ($rolSidebar === 'repartidor' ? 'Repartidor' : 'Admin') ?>)</span>
+                <!-- RONDA 45 (QA-201): pie con perfil como en admin/cajero/repartidor
+                     (avatar + nombre + Salir). Sin rol: al cliente no se le recalca
+                     que es cliente. El nombre enlaza a su perfil. -->
+                <div class="sidebar-footer-user">
+                    <a href="<?= htmlspecialchars($rutaPerfilDrawer); ?>" class="sidebar-user-info" onclick="cerrarSidebar();">
+                        <span class="sidebar-user-avatar"><?= htmlspecialchars(mb_strtoupper(mb_substr($nombreUsuarioSidebar, 0, 1))); ?></span>
+                        <span class="sidebar-user-name"><?= htmlspecialchars($nombreUsuarioSidebar); ?></span>
                     </a>
-                <?php endif; ?>
-                <form method="POST" action="index.php?action=logout" style="margin:0;">
-                    <button type="submit" class="btn-logout <?= $esPersonalSidebar ? 'staff-logout-pill' : ''; ?>" style="<?= $esPersonalSidebar ? 'background:#fee2e2; color:#dc2626; border:none; border-radius:10px; font-weight:700; padding:11px 16px; display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; width:100%; font-size:0.85rem;' : ''; ?>">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                            <polyline points="16 17 21 12 16 7"></polyline>
-                            <line x1="21" y1="12" x2="9" y2="12"></line>
-                        </svg>
-                        Cerrar Sesión
-                    </button>
-                </form>
+                    <form method="POST" action="index.php?action=logout" class="sidebar-user-exit-form">
+                        <button type="submit" class="sidebar-user-exit" title="Cerrar sesión">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                                <polyline points="16 17 21 12 16 7"></polyline>
+                                <line x1="21" y1="12" x2="9" y2="12"></line>
+                            </svg>
+                            <span>Salir</span>
+                        </button>
+                    </form>
+                </div>
             <?php else: ?>
                 <button type="button" class="btn-logout" onclick="cerrarSidebar(); if(typeof abrirModalAuth === 'function') abrirModalAuth('login');">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"

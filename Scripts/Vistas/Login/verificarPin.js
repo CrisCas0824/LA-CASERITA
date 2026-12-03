@@ -6,6 +6,31 @@ document.addEventListener('DOMContentLoaded', function () {
             const resendLink = document.getElementById('resendLink');
             const countdownSpan = document.getElementById('countdown');
 
+            // QA-01/QA-23: "Reenviar" por POST con CSRF (el endpoint ya
+            // no acepta GET). Mismo enlace, mismo texto y mismo countdown.
+            if (resendLink) {
+                resendLink.addEventListener('click', function (e) {
+                    if (resendLink.classList.contains('disabled')) {
+                        return;
+                    }
+                    e.preventDefault();
+                    const tokenInput = document.querySelector('#pinForm input[name="csrf_token"]');
+                    const datos = new FormData();
+                    if (tokenInput) {
+                        datos.append('csrf_token', tokenInput.value);
+                    }
+                    fetch(resendLink.getAttribute('href'), {
+                        method: 'POST',
+                        body: datos,
+                        credentials: 'same-origin'
+                    }).then(function () {
+                        window.location.reload();
+                    }).catch(function () {
+                        window.location.reload();
+                    });
+                });
+            }
+
             // Countdown timer para reenviar código
             let timeLeft = 60;
             const timer = setInterval(() => {
@@ -23,6 +48,19 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                 }
             }, 1000);
+
+            // QA-70 (Ronda 5): el error de validación se muestra en línea
+            // con el mismo estilo .auth-global-error que la vista ya usa
+            // para los errores del servidor, nunca con diálogo nativo.
+            function mostrarErrorPin(mensaje) {
+                let err = document.querySelector('.auth-global-error');
+                if (!err) {
+                    err = document.createElement('div');
+                    err.className = 'auth-global-error';
+                    pinForm.parentNode.insertBefore(err, pinForm);
+                }
+                err.textContent = mensaje;
+            }
 
             function updateFullPin() {
                 const pin = inputs.map(input => input.value).join('');
@@ -44,6 +82,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 input.addEventListener('input', function (e) {
                     // Permitir solo números
                     this.value = this.value.replace(/[^0-9]/g, '');
+                    const errVisible = document.querySelector('.auth-global-error');
+                    if (errVisible) errVisible.remove();
 
                     if (this.value.length === 1) {
                         if (index < inputs.length - 1) {
@@ -98,7 +138,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const pin = updateFullPin();
                 if (pin.length < inputs.length) {
                     e.preventDefault();
-                    alert('Por favor, ingresa los 6 dígitos del código.');
+                    mostrarErrorPin('Por favor, ingresa los 6 dígitos del código.');
                     const emptyIndex = inputs.findIndex(i => !i.value);
                     if (emptyIndex !== -1) inputs[emptyIndex].focus();
                 }

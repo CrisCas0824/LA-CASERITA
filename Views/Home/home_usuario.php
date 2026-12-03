@@ -3,6 +3,9 @@ if (session_status() == PHP_SESSION_NONE) {
     session_start();
 }
 
+// Ronda 4 (QA-65): lógica de nombre/SKU compartida con admin y cajero.
+require_once 'Core/productoHelper.php';
+
 $estaAutenticado = isset($_SESSION['usuario_id']);
 $rol = $_SESSION['usuario_rol'] ?? '';
 
@@ -68,7 +71,8 @@ if (!$slidesCarrusel || !is_array($slidesCarrusel)) {
 
 if (!function_exists('formatearUnidadMedidaImg4')) {
     function formatearUnidadMedidaImg4($p) {
-        $t = strtolower($p['titulo'] ?? '');
+        // Ronda 4 (QA-65): la heurística usa el nombre real, no el título heredado.
+        $t = strtolower(ProductoHelper::nombre($p));
         if (!empty($p['unidad_medida']) && strtoupper($p['unidad_medida']) === 'KG') return '1 kg';
         if (strpos($t, '5kg') !== false) return 'Saco 5 kg';
         if (strpos($t, '3kg') !== false) return 'Bolsa 3 kg';
@@ -94,8 +98,8 @@ if (!function_exists('formatearUnidadMedidaImg4')) {
 
 if (!function_exists('formatearSkuImg4')) {
     function formatearSkuImg4($p) {
-        if (!empty($p['codigo'])) return $p['codigo'];
-        return '00' . (1928 + (int)($p['id_producto'] ?? 1) - 1);
+        // Ronda 4 (QA-65): SKU honesto, misma regla que admin/cajero.
+        return ProductoHelper::skuTexto($p);
     }
 }
 
@@ -112,21 +116,26 @@ foreach ($product_bd as $prod) {
 <html lang="es">
 
 <head>
+    <!-- La Caserita — versión corregida v5 — 2026-11-06 — Rondas 1-5 (ver VERSION.txt en la raíz) -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tienda La Caserita</title>
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
-    <link rel="shortcut icon" href="Images/logo_backup.png">
-    <link rel="apple-touch-icon" href="Images/logo_backup.png">
-    <link rel="stylesheet" href="Styles/global.css?v=<?php echo time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-home.css?v=<?php echo time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-carrito.css?v=<?php echo time(); ?>">
+    <!-- Ronda 7 (QA-79): ?v=9 en iconos y hojas. Esta página aloja el modal
+         de login (auth_modal.php); con ?v=4 el navegador podía servir el
+         global.css anterior a la Ronda 5 y la X del login salía distinta. -->
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="shortcut icon" href="Images/logo_backup.png?v=90">
+    <link rel="apple-touch-icon" href="Images/logo_backup.png?v=90">
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-home.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-carrito.css?v=90">
     <script>
         window.usuarioAutenticado = <?= $estaAutenticado ? 'true' : 'false'; ?>;
     </script>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script src="Scripts/normalizador-modales.js?v=<?= filemtime(__DIR__ . '/../../Scripts/normalizador-modales.js'); ?>" defer></script>
+    <script src="Scripts/normalizador-modales.js?v=90" defer></script>
 </head>
 
 <body class="<?= in_array($_SESSION['usuario_rol'] ?? '', ['admin', 'cajero', 'repartidor'], true) ? 'role-staff' : ''; ?>">
@@ -155,7 +164,7 @@ foreach ($product_bd as $prod) {
                     </div>
                     <span id="searchShowingText">Mostrando 60 de 100</span>
                 </div>
-                <button class="search-show-more-btn" id="searchShowMoreBtn">MOSTRAR MÁS</button>
+                <button type="button" class="search-show-more-btn" id="searchShowMoreBtn">MOSTRAR MÁS</button>
             </div>
         </section>
 
@@ -169,7 +178,12 @@ foreach ($product_bd as $prod) {
                     ?>
                         <div class="hero-slide <?= $idx === 0 ? 'active' : ''; ?>" data-slide-index="<?= $idx; ?>">
                             <a href="<?= htmlspecialchars($enlace); ?>" class="hero-slide-link" title="Ver más">
-                                <img src="<?= htmlspecialchars($imgSlide); ?>" alt="Banner <?= $idx + 1; ?>" class="hero-slide-full-img">
+                                <!-- QA-81: diapositiva 1 eager con prioridad alta (LCP);
+                                     resto eager con prioridad baja (el carrusel rota cada
+                                     5 s y las diapositivas usan display:none: con carga
+                                     perezosa la imagen empezaría a cargar al activarse
+                                     y se vería el hueco). decoding async en todas. -->
+                                <img src="<?= htmlspecialchars($imgSlide); ?>" alt="Banner <?= $idx + 1; ?>" class="hero-slide-full-img" <?= $idx === 0 ? 'fetchpriority="high"' : 'fetchpriority="low"'; ?> decoding="async" onerror="this.onerror=null;this.src='Images/123.webp';">
                                 <span class="hero-ver-mas-btn">
                                     Ver más
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -211,8 +225,33 @@ foreach ($product_bd as $prod) {
                     <div class="populares-carousel-container">
                         <button type="button" class="nav-arrow nav-arrow-populares" onclick="moverCarrusel('sugerenciasGrid', -1)" aria-label="Anterior">&lt;</button>
                         <div class="populares-productos-row" id="sugerenciasGrid">
-                            <?php foreach ($product_bd as $producto): ?>
-                                <?php if ((int) $producto['es_sugerencia'] === 1): ?>
+                            <?php
+                                // RONDA 13 (QA-93): en "Ofertas del Día" solo van productos CON descuento real
+                                // (precio_anterior > precio), como en la página de Ofertas (controllersCategory.php).
+                                // Antes entraba cualquier sugerencia (es_sugerencia=1) y algunas, como el Limón,
+                                // no tenían descuento: no se veía que fueran ofertas. Si ninguna sugerencia tiene
+                                // descuento, se muestran las sugerencias como antes para no dejar la sección vacía.
+                                // Toma: $product_bd (todos los productos). Devuelve: $ofertasDelDia ordenada por
+                                // mayor porcentaje de descuento, como en la página de Ofertas.
+                                $ofertasDelDia = array_values(array_filter($product_bd, function ($p) {
+                                    return (int)($p['es_sugerencia'] ?? 0) === 1
+                                        && !empty($p['precio_anterior'])
+                                        && (float)$p['precio_anterior'] > (float)$p['precio'];
+                                }));
+                                if (empty($ofertasDelDia)) {
+                                    $ofertasDelDia = array_values(array_filter($product_bd, function ($p) {
+                                        return (int)($p['es_sugerencia'] ?? 0) === 1;
+                                    }));
+                                }
+                                usort($ofertasDelDia, function ($a, $b) {
+                                    $antA = (float)($a['precio_anterior'] ?? 0);
+                                    $antB = (float)($b['precio_anterior'] ?? 0);
+                                    $pctA = ($antA > (float)$a['precio']) ? (($antA - (float)$a['precio']) / $antA) : 0;
+                                    $pctB = ($antB > (float)$b['precio']) ? (($antB - (float)$b['precio']) / $antB) : 0;
+                                    return $pctB <=> $pctA;
+                                });
+                            ?>
+                            <?php foreach ($ofertasDelDia as $producto): ?>
                                     <?php 
                                         $tieneDesc = !empty($producto['precio_anterior']) && (float)$producto['precio_anterior'] > (float)$producto['precio'];
                                         $pctDesc = $tieneDesc ? round((((float)$producto['precio_anterior'] - (float)$producto['precio']) / (float)$producto['precio_anterior']) * 100) : 0;
@@ -236,11 +275,11 @@ foreach ($product_bd as $prod) {
                                                 <?php elseif ($esStockBajo): ?>
                                                     <span class="badge-stock-minimal">Últimas <?= $stockProd; ?> unid.</span>
                                                 <?php endif; ?>
-                                                <img src="<?= htmlspecialchars($producto['imagen']); ?>" alt="<?= htmlspecialchars($producto['titulo']); ?>" loading="lazy" onerror="this.src='Images/logo.png'">
+                                                <img src="<?= htmlspecialchars($producto['imagen']); ?>" alt="<?= htmlspecialchars(ProductoHelper::nombre($producto)); ?>" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='Images/logo_backup.png'">
                                             </div>
 
                                             <span class="product-card-sku">SKU: <?= htmlspecialchars(formatearSkuImg4($producto)); ?></span>
-                                            <h4 class="producto-titulo"><?= htmlspecialchars($producto['titulo']); ?></h4>
+                                            <h4 class="producto-titulo"><?= htmlspecialchars(ProductoHelper::nombre($producto)); ?></h4>
                                         </a>
                                         <span class="product-card-unit"><?= htmlspecialchars(formatearUnidadMedidaImg4($producto)); ?></span>
 
@@ -287,7 +326,6 @@ foreach ($product_bd as $prod) {
                                             <?php endif; ?>
                                         </div>
                                     </div>
-                                <?php endif; ?>
                             <?php endforeach; ?>
                         </div>
                         <button type="button" class="nav-arrow nav-arrow-populares" onclick="moverCarrusel('sugerenciasGrid', 1)" aria-label="Siguiente">&gt;</button>
@@ -384,10 +422,10 @@ foreach ($product_bd as $prod) {
                                                 <?php elseif ($esStockBajo): ?>
                                                     <span class="badge-stock-minimal">Últimas <?= $stockProd; ?> unid.</span>
                                                 <?php endif; ?>
-                                                <img src="<?= htmlspecialchars($producto['imagen']); ?>" alt="<?= htmlspecialchars($producto['titulo']); ?>" loading="lazy" onerror="this.src='Images/logo.png'">
+                                                <img src="<?= htmlspecialchars($producto['imagen']); ?>" alt="<?= htmlspecialchars(ProductoHelper::nombre($producto)); ?>" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='Images/logo_backup.png'">
                                             </div>
                                             <span class="product-card-sku">SKU: <?= htmlspecialchars(formatearSkuImg4($producto)); ?></span>
-                                            <h4 class="producto-titulo"><?= htmlspecialchars($producto['titulo']); ?></h4>
+                                            <h4 class="producto-titulo"><?= htmlspecialchars(ProductoHelper::nombre($producto)); ?></h4>
                                         </a>
                                         <span class="product-card-unit"><?= htmlspecialchars(formatearUnidadMedidaImg4($producto)); ?></span>
 
@@ -482,79 +520,79 @@ foreach ($product_bd as $prod) {
                     'id' => 1,
                     'nombre' => 'Frutas',
                     'url' => 'index.php?action=ver_categoria&id=1&nombre=' . urlencode('Frutas'),
-                    'imagen' => 'https://images.unsplash.com/photo-1619566636858-adf3ef46400b?w=150&auto=format&fit=crop&q=80'
+                    'imagen' => 'Images/logo_backup.png'
                 ],
                 [
                     'id' => 2,
                     'nombre' => 'Verduras',
                     'url' => 'index.php?action=ver_categoria&id=2&nombre=' . urlencode('Verduras'),
-                    'imagen' => 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=150&auto=format&fit=crop&q=80'
+                    'imagen' => 'Images/logo_backup.png'
                 ],
                 [
                     'id_grupo' => 2,
                     'nombre' => 'Carnes y Aves',
                     'url' => 'index.php?action=ver_categoria&id_grupo=2&nombre=' . urlencode('Carnes y Aves'),
-                    'imagen' => 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=150&auto=format&fit=crop&q=80'
+                    'imagen' => 'Images/logo_backup.png'
                 ],
                 [
                     'id_grupo' => 3,
                     'nombre' => 'Pescados y Mariscos',
                     'url' => 'index.php?action=ver_categoria&id_grupo=3&nombre=' . urlencode('Pescados y Mariscos'),
-                    'imagen' => 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?w=150&auto=format&fit=crop&q=80'
+                    'imagen' => 'Images/logo_backup.png'
                 ],
                 [
                     'id_grupo' => 4,
                     'nombre' => 'Lácteos y Leches',
                     'url' => 'index.php?action=ver_categoria&id_grupo=4&nombre=' . urlencode('Lácteos'),
-                    'imagen' => 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=150&auto=format&fit=crop&q=80'
+                    'imagen' => 'Images/logo_backup.png'
                 ],
                 [
                     'id_grupo' => 5,
                     'nombre' => 'Quesos y Embutidos',
                     'url' => 'index.php?action=ver_categoria&id_grupo=5&nombre=' . urlencode('Quesos y Embutidos'),
-                    'imagen' => 'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?w=150&auto=format&fit=crop&q=80'
+                    'imagen' => 'Images/logo_backup.png'
                 ],
                 [
                     'id_grupo' => 6,
                     'nombre' => 'Panadería y Huevos',
                     'url' => 'index.php?action=ver_categoria&id_grupo=6&nombre=' . urlencode('Huevos y Panadería'),
-                    'imagen' => 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=150&auto=format&fit=crop&q=80'
+                    'imagen' => 'Images/logo_backup.png'
                 ],
                 [
                     'id_grupo' => 7,
                     'nombre' => 'Abarrotes y Granos',
                     'url' => 'index.php?action=ver_categoria&id_grupo=7&nombre=' . urlencode('Granos y Menestras'),
-                    'imagen' => 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=150&auto=format&fit=crop&q=80'
+                    'imagen' => 'Images/logo_backup.png'
                 ],
                 [
                     'id_grupo' => 10,
                     'nombre' => 'Bebidas y Aguas',
                     'url' => 'index.php?action=ver_categoria&id_grupo=10&nombre=' . urlencode('Bebidas'),
-                    'imagen' => 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=150&auto=format&fit=crop&q=80'
+                    'imagen' => 'Images/logo_backup.png'
                 ],
                 [
                     'id_grupo' => 11,
                     'nombre' => 'Snacks y Golosinas',
                     'url' => 'index.php?action=ver_categoria&id_grupo=11&nombre=' . urlencode('Snacks y Golosinas'),
-                    'imagen' => 'https://images.unsplash.com/photo-1621996346565-e3d5d6281699?w=150&auto=format&fit=crop&q=80'
+                    'imagen' => 'Images/logo_backup.png'
                 ],
                 [
                     'id_grupo' => 12,
                     'nombre' => 'Limpieza del Hogar',
                     'url' => 'index.php?action=ver_categoria&id_grupo=12&nombre=' . urlencode('Limpieza del Hogar'),
-                    'imagen' => 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?w=150&auto=format&fit=crop&q=80'
+                    'imagen' => 'Images/logo_backup.png'
                 ],
                 [
                     'id' => 14,
                     'nombre' => 'Cuidado Personal',
                     'url' => 'index.php?action=ver_categoria&id=14&nombre=' . urlencode('Cuidado Personal'),
-                    'imagen' => 'https://images.unsplash.com/photo-1556228720-195a672e8a03?w=150&auto=format&fit=crop&q=80'
+                    'imagen' => 'Images/logo_backup.png'
                 ],
                 [
                     'id' => 15,
                     'nombre' => 'Mascotas',
                     'url' => 'index.php?action=ver_categoria&id=15&nombre=' . urlencode('Mascotas'),
-                    'imagen' => 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=150&auto=format&fit=crop&q=80'
+                    'imagen' => 'Images/logo_backup.png'
                 ],
             ];
 
@@ -579,15 +617,15 @@ foreach ($product_bd as $prod) {
                 <div class="categorias-grid-todas">
                     <?php 
                     $defaultMomentoImgs = [
-                        1 => 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=500&auto=format&fit=crop&q=80',
-                        2 => 'https://images.unsplash.com/photo-1528750997573-59b89d56f4f7?w=500&auto=format&fit=crop&q=80',
-                        3 => 'https://images.unsplash.com/photo-1588964895597-cfccd6e2dbf9?w=500&auto=format&fit=crop&q=80',
-                        4 => 'https://images.unsplash.com/photo-1527661591475-527312dd65f5?w=500&auto=format&fit=crop&q=80',
-                        5 => 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=500&auto=format&fit=crop&q=80',
+                        1 => 'Images/logo_backup.png',
+                        2 => 'Images/logo_backup.png',
+                        3 => 'Images/logo_backup.png',
+                        4 => 'Images/logo_backup.png',
+                        5 => 'Images/logo_backup.png',
                     ];
                     foreach ($familiasMaestrasCatalogo as $fam): 
                         $mId = (int)($fam['id_momento'] ?? 0);
-                        $imgSrcFam = $fam['imagen'] ?? ($defaultMomentoImgs[$mId] ?? 'Images/logo.png');
+                        $imgSrcFam = $fam['imagen'] ?? ($defaultMomentoImgs[$mId] ?? 'Images/logo_backup.png');
                         if (!empty($moments_bd)) {
                             foreach ($moments_bd as $m) {
                                 if ((int)($m['id_momento'] ?? 0) === $mId && !empty($m['imagen'])) {
@@ -599,7 +637,7 @@ foreach ($product_bd as $prod) {
                     ?>
                         <a href="<?= htmlspecialchars($fam['url']); ?>" class="categoria-catalogo-card" title="Ver pasillo <?= htmlspecialchars($fam['nombre']); ?>">
                             <div class="categoria-catalogo-img-wrap">
-                                <img src="<?= htmlspecialchars($imgSrcFam); ?>" alt="<?= htmlspecialchars($fam['nombre']); ?>" loading="lazy" onerror="this.src='Images/logo.png'">
+                                <img src="<?= htmlspecialchars($imgSrcFam); ?>" alt="<?= htmlspecialchars($fam['nombre']); ?>" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='Images/logo_backup.png'">
                             </div>
                             <div class="categoria-catalogo-info">
                                 <h3 class="categoria-catalogo-name"><?= htmlspecialchars($fam['nombre']); ?></h3>
@@ -624,32 +662,32 @@ foreach ($product_bd as $prod) {
                     <div class="subcategorias-grid-small">
                         <?php 
                         $defaultGrupoImgsUser = [
-                            1 => 'https://images.unsplash.com/photo-1619566636858-adf3ef46400b?w=150&auto=format&fit=crop&q=80',
-                            2 => 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=150&auto=format&fit=crop&q=80',
-                            3 => 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?w=150&auto=format&fit=crop&q=80',
-                            4 => 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=150&auto=format&fit=crop&q=80',
-                            5 => 'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?w=150&auto=format&fit=crop&q=80',
-                            6 => 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=150&auto=format&fit=crop&q=80',
-                            7 => 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=150&auto=format&fit=crop&q=80',
-                            8 => 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=150&auto=format&fit=crop&q=80',
-                            9 => 'https://images.unsplash.com/photo-1621996346565-e3d5d6281699?w=150&auto=format&fit=crop&q=80',
-                            10 => 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=150&auto=format&fit=crop&q=80',
-                            11 => 'https://images.unsplash.com/photo-1621996346565-e3d5d6281699?w=150&auto=format&fit=crop&q=80',
-                            12 => 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?w=150&auto=format&fit=crop&q=80',
-                            13 => 'https://images.unsplash.com/photo-1556228720-195a672e8a03?w=150&auto=format&fit=crop&q=80',
-                            15 => 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=150&auto=format&fit=crop&q=80',
+                            1 => 'Images/logo_backup.png',
+                            2 => 'Images/logo_backup.png',
+                            3 => 'Images/logo_backup.png',
+                            4 => 'Images/logo_backup.png',
+                            5 => 'Images/logo_backup.png',
+                            6 => 'Images/logo_backup.png',
+                            7 => 'Images/logo_backup.png',
+                            8 => 'Images/logo_backup.png',
+                            9 => 'Images/logo_backup.png',
+                            10 => 'Images/logo_backup.png',
+                            11 => 'Images/logo_backup.png',
+                            12 => 'Images/logo_backup.png',
+                            13 => 'Images/logo_backup.png',
+                            15 => 'Images/logo_backup.png',
                         ];
                         if (!empty($grupMomento_bd)):
                             foreach ($grupMomento_bd as $gItem):
                                 if (isset($gItem['activo']) && (int)$gItem['activo'] === 0) continue;
                                 $gId = (int)$gItem['id_grupo'];
                                 $gNombre = $gItem['nombre'];
-                                $gImg = !empty($gItem['imagen']) ? $gItem['imagen'] : ($defaultGrupoImgsUser[$gId] ?? 'Images/logo.png');
+                                $gImg = !empty($gItem['imagen']) ? $gItem['imagen'] : ($defaultGrupoImgsUser[$gId] ?? 'Images/logo_backup.png');
                                 $gUrl = 'index.php?action=ver_categoria&grupo=' . $gId . '&nombre=' . urlencode($gNombre);
                         ?>
                             <a href="<?= htmlspecialchars($gUrl); ?>" class="subcategoria-card-small" title="Explorar <?= htmlspecialchars($gNombre); ?>">
                                 <div class="subcategoria-img-small">
-                                    <img src="<?= htmlspecialchars($gImg); ?>" alt="<?= htmlspecialchars($gNombre); ?>" loading="lazy" onerror="this.src='Images/logo.png'">
+                                    <img src="<?= htmlspecialchars($gImg); ?>" alt="<?= htmlspecialchars($gNombre); ?>" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='Images/logo_backup.png'">
                                 </div>
                                 <span class="subcategoria-name-small"><?= htmlspecialchars($gNombre); ?></span>
                             </a>
@@ -669,7 +707,7 @@ foreach ($product_bd as $prod) {
                         <h3 class="app-promo-title">APP Tienda "La Caserita"</h3>
                     </div>
                     <div class="app-promo-banner-right">
-                        <a href="#descargar-app" class="btn-app-descargar" onclick="alert('Próximamente disponible en Google Play Store y App Store.'); return false;">
+                        <a href="#descargar-app" class="btn-app-descargar" onclick="if(typeof window.mostrarToast==='function'){window.mostrarToast('Próximamente disponible en Google Play Store y App Store.','info');} return false;">
                             Descárgalo aquí
                         </a>
                     </div>
@@ -678,6 +716,10 @@ foreach ($product_bd as $prod) {
 
             <!-- SECCIÓN 6: UBICACIÓN / ENCUÉNTRANOS -->
             <section class="ubicacion-section" id="seccionUbicacion">
+                <!-- RONDA 83 (concordancia): los datos de contacto salen de
+                     Configuracion (Views/Home/partials/config_contacto.php),
+                     no de texto fijo. -->
+                <?php include __DIR__ . '/partials/config_contacto.php'; ?>
                 <h2>Encuéntranos:</h2>
                 <div class="ubicacion-card">
                     <div class="info-lista">
@@ -692,7 +734,7 @@ foreach ($product_bd as $prod) {
                             </div>
                             <div class="info-text">
                                 <h4>Dirección:</h4>
-                                <p>Av. Grau #156, Chiclayo - Perú</p>
+                                <p><?= htmlspecialchars($contactoDireccion, ENT_QUOTES, 'UTF-8') ?></p>
                             </div>
                         </div>
                         <div class="info-item">
@@ -706,7 +748,7 @@ foreach ($product_bd as $prod) {
                             </div>
                             <div class="info-text">
                                 <h4>Horario:</h4>
-                                <p>Lun-Dom: 6:00 AM - 10:30 PM</p>
+                                <p><?= htmlspecialchars($contactoHorario, ENT_QUOTES, 'UTF-8') ?></p>
                             </div>
                         </div>
                         <div class="info-item">
@@ -720,7 +762,7 @@ foreach ($product_bd as $prod) {
                             </div>
                             <div class="info-text">
                                 <h4>Teléfono:</h4>
-                                <p>074 618512 / 969 329 854</p>
+                                <p><?= htmlspecialchars($contactoTelefono, ENT_QUOTES, 'UTF-8') ?></p>
                             </div>
                         </div>
                         <div class="info-item">
@@ -733,7 +775,7 @@ foreach ($product_bd as $prod) {
                             </div>
                             <div class="info-text">
                                 <h4>WhatsApp:</h4>
-                                <p>Escríbenos al privado para conocer más.</p>
+                                <p><a href="https://wa.me/<?= htmlspecialchars($contactoTelefonoWa, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener" class="info-whatsapp-link">Escríbenos al privado para conocer más.</a></p>
                             </div>
                         </div>
                     </div>
@@ -752,125 +794,14 @@ foreach ($product_bd as $prod) {
     </main>
 
     
-    <!-- MODAL DETALLE DE PRODUCTO (IMAGEN 5) -->
-    <div class="modal-overlay product-detail-overlay" id="modalDetalleProducto">
-        <div class="product-detail-modal">
-            <button class="product-detail-close" onclick="cerrarModal('modalDetalleProducto')" aria-label="Cerrar modal">
-                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                    <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-            </button>
-
-            <div class="product-detail-body" style="padding-bottom: 0;">
-                <!-- Breadcrumbs (Imagen 5: Inicio / Categoría / Subcategoría) -->
-                <nav class="detail-modal-breadcrumb">
-                    <a href="index.php?action=home_usuario">Inicio</a>
-                    <span class="sep">/</span>
-                    <a href="#momentosSection" id="detailBreadcrumbCat">Abarrotes & Despensa</a>
-                    <span class="sep">/</span>
-                    <span id="detailBreadcrumbGroup" style="color: #1e293b; font-weight: 600;">Arroz y Legumbres</span>
-                </nav>
-
-                <!-- Grid Principal: Galería (Izquierda) + Ficha (Derecha) -->
-                <div class="detail-modal-grid-img5">
-                    <!-- Columna Izquierda: Miniaturas verticales + Tarjeta con Imagen Principal -->
-                    <div class="detail-gallery-container">
-                        <div class="detail-thumbnails-strip" id="detailThumbnailsStrip">
-                            <button type="button" class="thumb-strip-btn active" onclick="cambiarFotoDetalle(this, 0)">
-                                <img id="thumbImg0" src="Images/logo.png" alt="Vista 1">
-                            </button>
-                            <button type="button" class="thumb-strip-btn" onclick="cambiarFotoDetalle(this, 1)">
-                                <img id="thumbImg1" src="Images/logo.png" alt="Vista 2">
-                            </button>
-                            <button type="button" class="thumb-strip-btn" onclick="cambiarFotoDetalle(this, 2)">
-                                <img id="thumbImg2" src="Images/logo.png" alt="Vista 3">
-                            </button>
-                            <button type="button" class="thumb-strip-btn" onclick="cambiarFotoDetalle(this, 3)">
-                                <img id="thumbImg3" src="Images/logo.png" alt="Vista 4">
-                            </button>
-                        </div>
-                        <div class="detail-main-img-card">
-                            <span class="detail-badge-oferta-img" id="detailBadgeOfertaImg">OFERTA</span>
-                            <button type="button" class="btn-detail-wishlist-heart" id="btnWishlistHeart" onclick="toggleWishlist(this)" title="Añadir a lista de deseos">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-                                </svg>
-                            </button>
-                            <img id="detailProductImage" src="Images/logo.png" alt="Producto Principal">
-                        </div>
-                    </div>
-
-                    <!-- Columna Derecha: Badges, Título, SKU/Marca, Tabs, Precio y Botón Agregar -->
-                    <div class="detail-right-info">
-                        <div class="detail-tags-top-row">
-                            <span class="pill-oferta-detail" id="detailPillOferta">OFERTA</span>
-                            <span class="pill-stock-detail">
-                                <span class="dot-stock">●</span> Stock disponible
-                            </span>
-                        </div>
-
-                        <h2 id="detailProductTitle" class="detail-prod-title-img5">Arroz Extra Premium Costeño</h2>
-                        <div class="detail-prod-sku-marca">
-                            SKU: <span id="detailProductSku" style="font-weight: 600;">001928</span> • Marca: <span id="detailProductMarca" style="font-weight: 600;">Costeño</span>
-                        </div>
-
-                        <div class="detail-tab-section-header">
-                            <span class="detail-tab-title">Descripción</span>
-                        </div>
-
-                        <strong class="detail-desc-headline-bold" id="detailDescHeadline">Granos selectos para una mesa bien peruana</strong>
-                        <p class="detail-desc-body-text" id="detailProductDescription">
-                            Arroz extra de grano largo, seleccionado y pulido para lograr una cocción graneada y pareja. Ideal para el menú diario, arroz con pollo y todos esos platos que reúnen a la familia.
-                        </p>
-
-                        <div class="detail-pricing-row-img5">
-                            <span class="price-main-bold-green" id="detailProductPrice">S/ 18.50</span>
-                            <span class="price-old-striked" id="detailProductOldPrice">S/ 22.90</span>
-                            <span class="badge-ahorras-green" id="detailProductSavings">Ahorras S/ 4.40</span>
-                        </div>
-
-                        <div class="detail-actions-bar-img5">
-                            <div class="detail-qty-pill">
-                                <button type="button" class="detail-qty-btn-icon" onclick="cambiarCantidadDetalle(-1)">−</button>
-                                <span class="detail-qty-val" id="detailQuantity">1</span>
-                                <button type="button" class="detail-qty-btn-icon" onclick="cambiarCantidadDetalle(1)">+</button>
-                            </div>
-                            <button type="button" class="btn-add-cart-img5" onclick="agregarDesdeDetalle(event)">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <circle cx="9" cy="21" r="1"></circle>
-                                    <circle cx="20" cy="21" r="1"></circle>
-                                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-                                </svg>
-                                <span>Agregar al carrito</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Sección Inferior "También te puede gustar" (Imagen 5) -->
-                <div class="detail-also-like-section">
-                    <div class="also-like-titles">
-                        <h3>También te puede gustar</h3>
-                        <p>Completa tu despensa con los favoritos del barrio</p>
-                    </div>
-                    <div class="also-like-grid-4" id="alsoLikeGrid4">
-                        <!-- Generado dinámicamente con los 4 productos favoritos del barrio -->
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- MODAL DE ALERTAS -->
     <div class="modal-overlay" id="alertModal">
         <div class="modal-content" style="text-align:center;max-width:380px;position:relative;">
-            <button type="button" class="btn-close-universal" onclick="cerrarModal('alertModal')" aria-label="Cerrar modal" style="position: absolute; top: 14px; right: 14px;">&times;</button>
+            <!-- Ronda 9 (QA-82): sin X: el modal ya tiene el botón "Entendido" para cerrarlo. -->
             <div id="alertIcon" style="font-size:50px;margin-bottom:15px;">⚠️</div>
             <h3 id="alertTitle" style="margin-bottom:10px;">Mensaje</h3>
             <p id="alertMessage" style="color:#666;margin-bottom:25px;"></p>
-            <button class="btn-save" onclick="cerrarModal('alertModal')">Entendido</button>
+            <button type="button" class="btn-save" onclick="cerrarModal('alertModal')">Entendido</button>
         </div>
     </div>
 
@@ -901,7 +832,7 @@ foreach ($product_bd as $prod) {
                 <h3 style="margin: 0; color: #0f172a; font-size: 1.2rem; display: flex; align-items: center; gap: 8px;">
                     <span>🍪</span> Configuración de Cookies
                 </h3>
-                <button type="button" class="btn-close-universal" onclick="cerrarModalConfigCookies()">&times;</button>
+                <button type="button" class="btn-close-universal" onclick="cerrarModalConfigCookies()"><span class="x-glyph" aria-hidden="true">&times;</span></button>
             </div>
             <div class="modal-body" style="padding: 0;">
                 <p style="font-size: 0.88rem; color: #64748b; margin-bottom: 16px;">
@@ -951,15 +882,14 @@ foreach ($product_bd as $prod) {
                 </div>
             </div>
             <div class="modal-footer" style="margin-top: 20px; display: flex; gap: 10px; justify-content: flex-end;">
-                <button type="button" class="btn btn-secondary" onclick="cerrarModalConfigCookies()">Cancelar</button>
                 <button type="button" class="btn btn-primary" onclick="guardarPreferenciasCookies()">Guardar preferencias</button>
             </div>
         </div>
     </div>
 
     <?php include 'Views/Carrito/partials/carrito_sidebar.php'; ?>
-    <script>window.productosBD = <?= json_encode($product_bd); ?>;</script>
-    <script src="Scripts/carrito.js?v=<?php echo time(); ?>"></script>
+    <script>window.productosBD = <?= json_encode($product_bd, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE); ?>;</script>
+    <script src="Scripts/carrito.js?v=90" defer></script>
 
     <script>
         $(document).ready(function () {
@@ -968,7 +898,10 @@ foreach ($product_bd as $prod) {
             
             $(document).on('click', '#openSidebar', function () {
                 $('#mobileSidebar, #sidebarOverlay').addClass('active open');
+                // RONDA 16 (QA-105): bloquear tambien <html>: solo <body> no
+                // bastaba y la pagina de fondo se movia con el menu abierto.
                 $('body').css('overflow', 'hidden');
+                $('html').css('overflow', 'hidden');
             });
             $(document).on('click', '#closeSidebar, #sidebarOverlay', function () {
                 cerrarSidebar();
@@ -977,6 +910,35 @@ foreach ($product_bd as $prod) {
             window.cerrarSidebar = function() {
                 $('#mobileSidebar, #sidebarOverlay').removeClass('active open');
                 $('body').css('overflow', '');
+                $('html').css('overflow', '');
+            };
+
+            // QA-08: el boton de eliminar de la tarjeta (admin) llamaba a
+            // confirmarEliminar(), que no existia en ningun archivo (boton
+            // roto), con un enlace GET a eliminar_producto. Ahora la
+            // eliminacion va por POST con token CSRF y se recarga la pagina.
+            window.confirmarEliminar = function(mensaje, url) {
+                const m = /[?&]id=(\d+)/.exec(url || '');
+                if (!m || (url || '').indexOf('action=eliminar_producto') === -1) return;
+                const proceder = function() {
+                    const tokenEl = document.getElementById('csrfTokenCarrito') || document.querySelector('input[name="csrf_token"]');
+                    const fd = new FormData();
+                    fd.append('id', m[1]);
+                    fd.append('redirect_to', 'home_admin');
+                    fd.append('csrf_token', tokenEl ? tokenEl.value : '');
+                    fetch('index.php?action=eliminar_producto', { method: 'POST', body: fd })
+                        .then(function() { window.location.reload(); })
+                        .catch(function() { window.location.reload(); });
+                };
+                // Confirmación con el modal propio del carrito (patrón
+                // imagen 36): título, texto, Cancelar gris + Eliminar rojo,
+                // X verde. Sin el modal no se elimina nada.
+                if (typeof window.solicitarConfirmacionCarrito === 'function') {
+                    window.solicitarConfirmacionCarrito(mensaje || '¿Eliminar producto?', 'Esta acción eliminará el producto de la tienda y no se puede deshacer.', 'Eliminar')
+                        .then(function(aceptada) { if (aceptada) proceder(); });
+                } else if (typeof window.mostrarToast === 'function') {
+                    window.mostrarToast('No se pudo abrir la confirmación. Recarga la página e inténtalo de nuevo.', 'error');
+                }
             };
 
             window.toggleSidebarAccordion = function(btn) {
@@ -1145,62 +1107,15 @@ foreach ($product_bd as $prod) {
             }
         }
 
-        function renderAlsoLikeGrid(currentProdId) {
-            const grid = document.getElementById('alsoLikeGrid4');
-            if (!grid) return;
-            grid.innerHTML = '';
-
-            const otros = (typeof productosBD !== 'undefined' ? productosBD : [])
-                .filter(p => parseInt(p.id_producto) !== parseInt(currentProdId))
-                .slice(0, 4);
-
-            if (!otros.length) {
-                grid.innerHTML = '<p style="color:#94a3b8; grid-column:1/-1;">No hay más sugerencias disponibles.</p>';
-                return;
-            }
-
-            otros.forEach(p => {
-                const precio = parseFloat(p.precio).toFixed(2);
-                let unidad = '1 und';
-                const tLower = p.titulo.toLowerCase();
-                if (p.unidad_medida === 'KG') unidad = '1 kg';
-                else if (tLower.includes('aceite')) unidad = 'Botella 1 L';
-                else if (tLower.includes('leche')) unidad = 'Pack 6 und';
-                else if (tLower.includes('huevo')) unidad = 'Jaba 30 und';
-                else if (tLower.includes('galleta')) unidad = 'Pack 8 und';
-
-                grid.innerHTML += `
-                    <div class="also-like-card-item">
-                        <a href="index.php?action=detalle_producto&id=${p.id_producto}" class="product-card-link">
-                            <div class="also-like-card-thumb">
-                                <img src="${p.imagen || 'Images/logo.png'}" alt="${p.titulo}">
-                            </div>
-                            <h4 class="also-like-card-name" title="${p.titulo}">${p.titulo}</h4>
-                            <div class="also-like-card-unit">${unidad}</div>
-                        </a>
-                        <div class="also-like-card-footer">
-                            <span class="also-like-card-price">S/ ${precio}</span>
-                            <button type="button" class="btn-mini-round-green" onclick="event.stopPropagation(); agregarProducto(${p.id_producto}, this, 1);" title="Agregar al carrito">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                    <circle cx="9" cy="21" r="1"></circle>
-                                    <circle cx="20" cy="21" r="1"></circle>
-                                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                `;
-            });
-        }
-
         function obtenerSkuImg4(p) {
+            // Ronda 4 (QA-65): el JSON trae `codigo`; si no tiene, 'Sin SKU' (nunca inventar).
+            if (p.codigo && String(p.codigo).trim() !== '') return String(p.codigo).trim();
             if (p.sku && String(p.sku).trim() !== '') return String(p.sku).trim();
-            if (p.codigo_sku && String(p.codigo_sku).trim() !== '') return String(p.codigo_sku).trim();
-            return '00' + String(p.id_producto || 1000).padStart(4, '0');
+            return 'Sin SKU';
         }
 
         function obtenerUnidadImg4(p) {
-            const tit = (p.titulo || '').toLowerCase();
+            const tit = (p.nombre || p.titulo || '').toLowerCase();
             if (p.unidad_medida === 'KG') {
                 if (tit.includes('saco') || tit.includes('arroz')) return 'Saco 5 kg';
                 return '1 kg';
@@ -1293,11 +1208,14 @@ foreach ($product_bd as $prod) {
                         <div class="producto-img">
                             ${badgeHtml}
                             ${stockBadgeHtml}
-                            <img src="${producto.imagen || 'Imagenes/producto-placeholder.png'}" alt="${producto.titulo}">
+                            <!-- QA-81: resultados de búsqueda renderizados bajo demanda;
+                                 la carga perezosa solo retrasa las tarjetas fuera de la
+                                 pantalla; las visibles cargan igual. -->
+                            <img src="${producto.imagen || 'Images/logo_backup.png'}" alt="${(producto.nombre || producto.titulo || '')}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='Images/logo_backup.png';">
                         </div>
 
                         <span class="product-card-sku">SKU: ${sku}</span>
-                        <h3 class="producto-titulo">${producto.titulo}</h3>
+                        <h3 class="producto-titulo">${(producto.nombre || producto.titulo || '')}</h3>
                     </a>
                     <span class="product-card-unit">${unit}</span>
 
@@ -1399,40 +1317,18 @@ foreach ($product_bd as $prod) {
             if (overlay) overlay.classList.remove('active');
         }
 
-        // ==========================================
-        // MODAL DE AUTENTICACIÓN (LOGIN / REGISTRO / GOOGLE) - ESTILO AMARANTO
-        // ==========================================
-        function abrirModalAuth(modo = 'login') {
-            const modal = document.getElementById('modalAuthCliente');
-            if (!modal) return;
-            modal.style.display = 'flex';
-            toggleModoAuth(modo);
-        }
-
-        function cerrarModalAuth() {
-            const modal = document.getElementById('modalAuthCliente');
-            if (modal) modal.style.display = 'none';
-        }
-
-        function toggleModoAuth(modo) {
-            const formLogin = document.getElementById('formAuthLogin');
-            const formReg = document.getElementById('formAuthRegistro');
-            const titulo = document.getElementById('tituloAuthModal');
-            if (modo === 'registro') {
-                if (formLogin) formLogin.style.display = 'none';
-                if (formReg) formReg.style.display = 'block';
-                if (titulo) titulo.textContent = 'Crear Cuenta';
-            } else {
-                if (formLogin) formLogin.style.display = 'block';
-                if (formReg) formReg.style.display = 'none';
-                if (titulo) titulo.textContent = 'Iniciar Sesión';
-            }
-        }
+        /* RONDA 5 (QA-70): abrir/cerrar/cambiar de modo del modal de acceso vive
+           solo en Scripts/Vistas/Login/auth_modal.js (abrirModalAuth /
+           cerrarModalAuth / cambiarModoAuth sobre #authModal). Aquí había una
+           copia muerta que apuntaba a #modalAuthCliente, un modal que ya no
+           existe, y pisaba la función buena. Eliminada. */
 
         // Manejador Google Sign-In Credential Response
         function handleGoogleCredentialResponse(response) {
             if (!response.credential) {
-                alert('No se pudo obtener la credencial de Google.');
+                if (typeof window.mostrarToast === 'function') {
+                    window.mostrarToast('No se pudo obtener la credencial de Google.', 'error');
+                }
                 return;
             }
             fetch('index.php?action=login_google', {
@@ -1448,10 +1344,16 @@ foreach ($product_bd as $prod) {
                 if (data.ok) {
                     window.location.reload();
                 } else {
-                    alert(data.mensaje || 'Error al autenticar con Google');
+                    if (typeof window.mostrarToast === 'function') {
+                        window.mostrarToast(data.mensaje || 'Error al autenticar con Google', 'error');
+                    }
                 }
             })
-            .catch(() => alert('Error de conexión con el servidor'));
+            .catch(() => {
+                if (typeof window.mostrarToast === 'function') {
+                    window.mostrarToast('Error de conexión con el servidor', 'error');
+                }
+            });
         }
 
         // ==========================================
@@ -1474,7 +1376,7 @@ foreach ($product_bd as $prod) {
                 contenido = `
                     <div style="font-size:0.95rem; line-height:1.6; color:#334155;">
                         <h4 style="color:#15803d; margin-top:0;">¿Cómo realizo un pedido?</h4>
-                        <p>Solo agrega los productos deseados al carrito haciendo clic en "Agregar al carrito" o el icono de carrito, abre tu bolsa y procede a pagar mediante Yape, Plin, tarjeta o efectivo contraentrega.</p>
+                        <p>Solo agrega los productos deseados al carrito haciendo clic en "Agregar al carrito" o el icono de carrito, abre tu bolsa y procede a pagar mediante Yape, tarjeta o efectivo contraentrega.</p>
                         <h4 style="color:#15803d; margin-top:16px;">¿Cuál es el tiempo de entrega?</h4>
                         <p>El delivery express del barrio llega en un promedio de 25 a 45 minutos dentro de la zona de cobertura.</p>
                         <h4 style="color:#15803d; margin-top:16px;">¿Puedo cancelar o modificar mi orden?</h4>
@@ -1489,18 +1391,15 @@ foreach ($product_bd as $prod) {
                             <li><strong>Zona 1 (Barrio Central / Cercado):</strong> Envío S/ 3.50 (Gratis en compras mayores a S/ 50.00).</li>
                             <li><strong>Zona 2 (Urbanizaciones aledañas):</strong> Envío S/ 5.00.</li>
                         </ul>
-                        <p><strong>Horario de entregas:</strong> Lunes a Domingo de 7:00 AM a 10:00 PM ininterrumpido.</p>
-                    </div>`;
-            } else if (tipo === 'terminos') {
-                titulo = 'Términos y Condiciones';
-                contenido = `
-                    <div style="font-size:0.92rem; line-height:1.6; color:#334155;">
-                        <p>La Caserita Minimarket se compromete a entregar productos frescos y de calidad garantizada en cada despacho.</p>
-                        <p>Los precios y descuentos mostrados en la plataforma web son válidos exclusivamente para compras procesadas a través de nuestro sitio web y sistema POS oficial.</p>
-                        <p>Garantía de frescura: Si algún producto perecible no cumple tus expectativas, te lo cambiamos o reembolsamos de inmediato.</p>
+                        <p><strong>Horario de entregas:</strong> Lunes a Domingo de <?= htmlspecialchars($contactoHoraAp, ENT_QUOTES, 'UTF-8') ?> a <?= htmlspecialchars($contactoHoraCi, ENT_QUOTES, 'UTF-8') ?> ininterrumpido.</p>
                     </div>`;
             }
 
+            // RONDA 12 (QA-91): esta llave cierra el else if (tipo === 'delivery').
+            // Faltaba desde la Ronda 5 (al quitar la rama 'terminos'): sin ella
+            // la función mostrarModalAyuda no se cerraba y TODO este <script> no
+            // se ejecutaba: moverCarrusel (flechas de Ofertas), las flechas del
+            // hero, el buscador y el banner de cookies estaban muertos.
             const modalExistente = document.getElementById('modalAyudaDinamico');
             if (modalExistente) modalExistente.remove();
 
@@ -1509,7 +1408,7 @@ foreach ($product_bd as $prod) {
                     <div class="modal-content" style="max-width:550px; background:#fff; border-radius:18px; padding:26px; box-shadow:0 20px 50px rgba(0,0,0,0.2);">
                         <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:14px; margin-bottom:18px;">
                             <h3 style="margin:0; font-size:1.25rem; font-weight:700; color:#0f172a;">${titulo}</h3>
-                            <button type="button" class="btn-close-universal" onclick="document.getElementById('modalAyudaDinamico').remove()">&times;</button>
+                            <!-- Ronda 9 (QA-82): sin X: el modal ya tiene el botón "Entendido" para cerrarlo. -->
                         </div>
                         <div class="modal-body">${contenido}</div>
                         <div style="margin-top:20px; text-align:right;">
@@ -1647,8 +1546,9 @@ foreach ($product_bd as $prod) {
 
 
 
-    <!-- MODAL DE AUTENTICACIÓN ELEGANTE (AMARANTO STYLE REDESIGN) -->
-    <?php include 'Views/Login/auth_modal.php'; ?>
+    <!-- MODAL DE ACCESO: se incluye UNA sola vez vía Views/Home/partials/header_principal.php:188
+         (include_once de Views/Login/auth_modal.php). No duplicarlo aquí: el
+         segundo include creaba un segundo #authModal en el DOM. -->
 </body>
 
 </html>

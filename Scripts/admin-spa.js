@@ -55,7 +55,7 @@ const SPA = {
         delivery_admin: 'Logística y despacho',
         inventario: 'Productos',
         productos_admin: 'Productos',
-        categorias_admin: 'Categorías',
+        categorias_admin: 'Subcategorías',
         kardex_admin: 'Kardex valorizado',
         proveedores_admin: 'Proveedores',
             caja_admin: 'Supervisión de caja',
@@ -63,6 +63,12 @@ const SPA = {
         usuarios_admin: 'Usuarios',
         mi_perfil_admin: 'Mi perfil'
     },
+
+    // RONDA 38 (QA-177): numero de secuencia de navegacion. Si el usuario
+    // hace clic rapido, varias peticiones AJAX quedan en vuelo; solo la
+    // respuesta de la navegacion mas reciente se aplica, las viejas se
+    // descartan para que no pisen la vista nueva con contenido viejo.
+    _navSeq: 0,
 
     init: function() {
         this.setupAjax();
@@ -96,6 +102,16 @@ const SPA = {
         document.title = `${title} — ERP La Caserita`;
     },
 
+    // Marca en el sidebar el modulo realmente cargado. 'productos_admin' no
+    // tiene enlace propio: comparte el de 'inventario' (igual que en el
+    // render del servidor en admin_sidebar.php).
+    setSidebarActive: function(action) {
+        if (!action) return;
+        const sidebarAction = action === 'productos_admin' ? 'inventario' : action;
+        $('#adminSidebar .sidebar-link').removeClass('active');
+        $('#adminSidebar .sidebar-link[href*="action=' + sidebarAction + '"]').addClass('active');
+    },
+
     setupAjax: function() {
         $.ajaxSetup({
             headers: {
@@ -120,11 +136,16 @@ const SPA = {
 
         switch (jqXHR.status) {
             case 401:
-                SPA.toast('error', 'Sesión expirada', 'Tu sesión ha terminado. Serás redirigido...');
-                setTimeout(() => window.location.href = 'index.php?action=login', 2000);
+                // RONDA 39 (QA-178): sesion expirada por inactividad (30 min,
+                // QA-14): modal con boton de confirmacion en vez del toast con
+                // redireccion automatica. Sin X: hay que confirmar para ir al
+                // login (igual que el modal de error del checkout, QA-110).
+                SPA.showSessionExpiredModal();
                 return;
             case 403:
-                msg = "No tienes permisos para realizar esta acción.";
+                // No tapar el mensaje real del servidor (p. ej. AuthMiddleware
+                // devuelve "Acceso denegado..."): el generico solo si no hay uno.
+                if (msg === "Ocurrió un error inesperado.") msg = "No tienes permisos para realizar esta acción.";
                 break;
             case 419:
                 msg = "Token de seguridad (CSRF) inválido o vencido. Recarga la página.";
@@ -133,11 +154,41 @@ const SPA = {
                 msg = msg || "Error de validación en los datos enviados.";
                 break;
             case 500:
-                msg = "Error interno del servidor. Inténtalo más tarde.";
+                // Si el servidor devolvio un mensaje util en JSON, mostrarlo;
+                // el generico solo cuando la respuesta no trae mensaje (fatal PHP).
+                if (msg === "Ocurrió un error inesperado.") msg = "Error interno del servidor. Inténtalo más tarde.";
                 break;
         }
 
         SPA.toast('error', 'Error', msg);
+    },
+
+    // RONDA 39 (QA-178): modal "Tu sesion expiro" (inactividad 30 min).
+    // Se muestra cuando una llamada AJAX devuelve 401 (la sesion ya no
+    // existe en el servidor). Un solo boton: "Confirmar", que lleva al
+    // login. Sin X y sin redireccion automatica: el usuario confirma cuando
+    // esta listo. Se crea una sola vez aunque lleguen varios 401 seguidos.
+    // RONDA 40: el boton decia "Iniciar sesion"; ahora dice "Confirmar".
+    showSessionExpiredModal: function() {
+        if (document.getElementById('spa-session-modal')) return;
+        const overlay = document.createElement('div');
+        overlay.id = 'spa-session-modal';
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.60);z-index:100020;display:flex;align-items:center;justify-content:center;padding:16px;';
+        overlay.innerHTML =
+            '<div style="background:#ffffff;border-radius:18px;width:min(420px,94vw);padding:28px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.25);">' +
+                '<div style="width:56px;height:56px;border-radius:50%;background:#fef3c7;color:#b45309;display:inline-flex;align-items:center;justify-content:center;margin-bottom:16px;">' +
+                    '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>' +
+                '</div>' +
+                '<h3 style="margin:0 0 8px;font-size:1.2rem;font-weight:800;color:#0f172a;">Tu sesión expiró</h3>' +
+                '<p style="margin:0 0 22px;font-size:.9rem;color:#64748b;line-height:1.5;">Por inactividad, tu sesión terminó. Vuelve a iniciar sesión para continuar.</p>' +
+                '<button type="button" id="spaSessionLoginBtn" style="padding:11px 24px;border-radius:8px;border:none;background:#15803d;color:#fff;font-weight:700;font-size:.9rem;cursor:pointer;">Confirmar</button>' +
+            '</div>';
+        document.body.appendChild(overlay);
+        document.getElementById('spaSessionLoginBtn').addEventListener('click', function() {
+            window.location.href = 'index.php?action=login';
+        });
     },
 
     createLoader: function() {
@@ -255,13 +306,14 @@ const SPA = {
             }
 
             e.preventDefault();
-            
+
             $('#adminSidebar, #adminSidebarOverlay').removeClass('active');
             $('body').css('overflow', '');
 
-            $('#adminSidebar .sidebar-link').removeClass('active');
-            $(this).addClass('active');
-
+            // No marcar el enlace como activo aqui: loadModule lo marca solo
+            // cuando el modulo carga bien, y lo restaura si la carga falla.
+            // Marcarlo antes dejaba el sidebar en el modulo nuevo con el
+            // titulo y el contenido del modulo anterior (captura Ronda 3).
             SPA.loadModule(url, true);
         });
     },
@@ -279,6 +331,8 @@ const SPA = {
             kardex_admin: ['Styles/Vistas/Admin/kardex_admin.css'],
             proveedores_admin: ['Styles/Vistas/Admin/proveedores_admin.css'],
             ventas_admin: ['Styles/Vistas/Admin/ventas_admin.css'],
+            verificacion_pagos: ['Styles/Vistas/Admin/verificacion_pagos.css'],
+            usuarios_admin: ['Styles/styles-users-admin.css'],
             mi_perfil_admin: ['Styles/Vistas/Perfil/mi_perfil.css'],
             inventario: ['Styles/Vistas/Inventario/inventario.css', 'Styles/Vistas/Inventario/inventario_panel.css'],
             productos_admin: ['Styles/Vistas/Inventario/inventario.css', 'Styles/Vistas/Inventario/inventario_panel.css'],
@@ -297,6 +351,18 @@ const SPA = {
             }
         });
 
+        // QA-197 (resto): la version de los CSS que inyecta el SPA se lee de la
+        // propia etiqueta <script> de admin-spa.js (?v=NN), para que siempre sea
+        // la de la ronda actual. Antes era fija (?v=20261021-1) y el navegador
+        // servia el CSS viejo en cache al navegar por el SPA: la linea roja de
+        // Logistica (quitada del CSS en R43) volvia al cambiar de vista y regresar.
+        let versionCss = '47';
+        const etiquetaSpa = document.querySelector('script[src*="admin-spa.js"]');
+        if (etiquetaSpa) {
+            const partesVersion = (etiquetaSpa.getAttribute('src') || '').split('?v=');
+            if (partesVersion.length > 1) { versionCss = partesVersion[1].split('&')[0]; }
+        }
+
         return Promise.all(paths.map(function(stylesheet) {
             const alreadyLoaded = $('link[data-admin-view-style]').filter(function() {
                 return (this.getAttribute('href') || '').split('?')[0] === stylesheet;
@@ -310,14 +376,87 @@ const SPA = {
                 const link = document.createElement('link');
                 link.rel = 'stylesheet';
                 link.setAttribute('data-admin-view-style', '1');
+                // QA-41: SRI del CSS de Font Awesome inyectado por el SPA.
+                if (stylesheet.indexOf('font-awesome/6.4.0/css/all.min.css') !== -1) {
+                    link.integrity = 'sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0';
+                    link.crossOrigin = 'anonymous';
+                }
                 link.href = stylesheet.indexOf('http') === 0
                     ? stylesheet
-                    : `${stylesheet}?v=20261021-1`;
+                    : stylesheet + '?v=' + versionCss;
                 link.onload = resolve;
                 link.onerror = resolve;
                 document.head.appendChild(link);
             });
         }));
+    },
+
+    // QA-19: scripts de una vista (lista blanca) y detección de JS inline.
+    // Un <script> inline no vacío en el fragmento -> carga completa de la
+    // página (sin ejecutar nada), hasta que esa vista se extraiga a
+    // Scripts/Vistas/* (QA-38). Nunca window.eval ni $.parseHTML(..., true).
+    collectInlineScripts: function(html) {
+        const found = [];
+        const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+        let m;
+        while ((m = re.exec(html)) !== null) {
+            const hasSrc = /\bsrc\s*=/.test(m[1] || '');
+            const code = (m[2] || '').trim();
+            if (!hasSrc && code.length > 0) found.push(code);
+        }
+        return found;
+    },
+
+    collectExternalScripts: function(html) {
+        const srcs = [];
+        const re = /<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi;
+        let m;
+        while ((m = re.exec(html)) !== null) srcs.push(m[1]);
+        return srcs;
+    },
+
+    // Solo scripts propios servidos por el mismo origen. Se rechazan rutas
+    // con '..', URLs absolutas/externas y los ya cargados por el layout
+    // (admin-spa.js, jQuery, pagination.js). Los SDK externos (MercadoPago,
+    // Google) se cargan con sus propias etiquetas en la vista, no aquí.
+    isWhitelistedScript: function(src) {
+        if (!src || src.indexOf('..') !== -1) return false;
+        if (/^(https?:)?\/\//i.test(src)) return false;
+        if (src.indexOf('admin-spa.js') !== -1 || src.indexOf('jquery') !== -1 || src.indexOf('pagination.js') !== -1) return false;
+        // RONDA 72: el src trae ?v=NN (version de la ronda) y la lista
+        // compara el nombre sin version. Antes 'Scripts/users-admin.js?v=71'
+        // no coincidia con 'Scripts/users-admin.js' y el script no se
+        // cargaba al navegar por el SPA: el boton Crear Usuario no hacia
+        // nada hasta recargar con F5. Se compara sin la version.
+        const srcSinVersion = src.split('?')[0];
+        const allowedPrefixes = ['Scripts/Admin/', 'Scripts/Vistas/'];
+        for (let i = 0; i < allowedPrefixes.length; i++) {
+            if (srcSinVersion.indexOf(allowedPrefixes[i]) === 0) return true;
+        }
+        const allowedFiles = ['Scripts/users-admin.js', 'Scripts/scanner-camara.js', 'Scripts/table-kebab-menu.js', 'Scripts/normalizador-modales.js', 'Scripts/flash-toast.js'];
+        return allowedFiles.indexOf(srcSinVersion) !== -1;
+    },
+
+    // Carga los scripts en orden con elementos <script> (sin eval: jQuery
+    // $.getScript usa globalEval). Un fallo de carga no bloquea la vista.
+    loadWhitelistedScripts: function(srcs) {
+        let chain = Promise.resolve();
+        srcs.forEach(function(src) {
+            chain = chain.then(function() {
+                if (!SPA.isWhitelistedScript(src)) return;
+                return new Promise(function(resolve) {
+                    const el = document.createElement('script');
+                    el.src = src;
+                    el.onload = resolve;
+                    el.onerror = function() {
+                        console.error('QA-19: no se pudo cargar el script de la vista:', src);
+                        resolve();
+                    };
+                    document.head.appendChild(el);
+                });
+            });
+        });
+        return chain;
     },
 
     loadModule: function(url, pushState = true) {
@@ -327,7 +466,15 @@ const SPA = {
         this.showLoader();
         const $container = $('#admin-container');
         const requestedAction = new URL(url, window.location.href).searchParams.get('action');
-        const stylesReady = this.ensureModuleStyles(requestedAction);
+        // Accion visible antes de navegar: para restaurarla si la carga falla.
+        const previousAction = new URL(window.location.href).searchParams.get('action');
+        // RONDA 38 (QA-177): secuencia de esta navegacion.
+        const navSeq = ++SPA._navSeq;
+        // RONDA 38 (QA-177): NO cambiar los estilos aqui. ensureModuleStyles
+        // quitaba la hoja de la vista anterior mientras su contenido seguia
+        // visible (el fade-out es de 0.12s), asi que la vista vieja quedaba
+        // sin estilos y se veia rota/solapada con la nueva. El cambio de
+        // estilos se hace en .done(), despues de vaciar el contenedor.
 
         $container.addClass('admin-main-transition').removeClass('admin-main-visible');
 
@@ -336,16 +483,27 @@ const SPA = {
             cache: false
         })
             .done(function(htmlFragment) {
-                // Parse and extract inner content to prevent nested layouts and duplicate topbars
-                const $doc = $('<div>').append($.parseHTML(htmlFragment, document, true));
-                
-                // Extract and apply any <style> tags from the response
-                $doc.find('style').each(function() {
-                    const css = $(this).html();
-                    if (css && css.trim().length > 0) {
-                        $('<style class="spa-dynamic-style">').html(css).appendTo('head');
-                    }
-                });
+                // RONDA 38 (QA-177): si esta respuesta ya no es la navegacion
+                // mas reciente (el usuario hizo clic en otra vista mientras
+                // esta cargaba), se descarta: no pisa la vista nueva.
+                if (navSeq !== SPA._navSeq) return;
+                // QA-19: si el fragmento trae JS inline, carga completa.
+                // Ejecutarlo con eval sería XSS; no ejecutarlo rompería la
+                // vista. La carga completa conserva el comportamiento exacto
+                // (mismo HTML, misma URL) hasta su extracción (QA-38).
+                if (SPA.collectInlineScripts(htmlFragment).length > 0) {
+                    // Restaurar el contenido visible antes de la recarga
+                    // completa: si la navegacion tarda, no queda el area en
+                    // blanco con el sidebar ya cambiado.
+                    $container.removeClass('admin-main-transition').addClass('admin-main-visible');
+                    window.location.href = url;
+                    return;
+                }
+
+                // Parse SIN scripts (keepScripts=false) y SIN inyectar
+                // <style>: los estilos de vista solo entran vía
+                // ensureModuleStyles() (QA-19/QA-38).
+                const $doc = $('<div>').append($.parseHTML(htmlFragment, document, false));
 
                 let $extracted = $doc.find('#admin-container');
                 if (!$extracted.length) {
@@ -361,6 +519,7 @@ const SPA = {
                     $('.admin-topbar .admin-topbar-brand').html($newBrand.html());
                 }
                 SPA.updateModuleHeader(requestedAction);
+                SPA.setSidebarActive(requestedAction);
 
                 // Update topbar actions seamlessly to prevent buttons leaking between views
                 const $newActions = $doc.find('.admin-topbar-actions');
@@ -375,7 +534,7 @@ const SPA = {
                         .add($contentNodes.find('link[href*="Styles/Vistas/"], link[href*="Styles/styles-pos.css"], link[href*="Styles/styles-users-admin.css"], link[href*="font-awesome/6.4.0/css/all.min.css"]')).remove();
                     $container.empty().append($contentNodes);
                 } else {
-                    const $contentNodes = $('<div>').append($.parseHTML(htmlFragment, document, true)).contents();
+                    const $contentNodes = $('<div>').append($.parseHTML(htmlFragment, document, false)).contents();
                     $contentNodes.filter('script').add($contentNodes.find('script')).remove();
                     $contentNodes.filter('link[href*="Styles/Vistas/"], link[href*="Styles/styles-pos.css"], link[href*="Styles/styles-users-admin.css"], link[href*="font-awesome/6.4.0/css/all.min.css"]')
                         .add($contentNodes.find('link[href*="Styles/Vistas/"], link[href*="Styles/styles-pos.css"], link[href*="Styles/styles-users-admin.css"], link[href*="font-awesome/6.4.0/css/all.min.css"]')).remove();
@@ -383,30 +542,38 @@ const SPA = {
                 }
                 $container.find('link[rel="stylesheet"]').remove();
 
-                // Execute scripts with window.eval to preserve global function definitions
-                $doc.find('script').each(function() {
-                    const src = $(this).attr('src');
-                    if (src && src.indexOf('admin-spa.js') === -1 && src.indexOf('jquery') === -1 && src.indexOf('pagination.js') === -1) {
-                        $.getScript(src);
-                    } else if (!src) {
-                        const scriptCode = $(this).html();
-                        if (scriptCode && scriptCode.trim().length > 0) {
-                            try { 
-                                window.eval(scriptCode); 
-                            } catch(e) { 
-                                console.error('Error running SPA inline script:', e); 
-                            }
-                        }
-                    }
-                });
+                // RONDA 38 (QA-177): el cambio de estilos se hace AHORA, con
+                // el contenido viejo ya fuera del DOM y el nuevo todavia
+                // invisible: nunca se ve contenido sin estilos. Antes se
+                // hacia al inicio de loadModule y la vista anterior quedaba
+                // rota/solapada mientras cargaba la nueva.
+                const stylesReady = SPA.ensureModuleStyles(requestedAction);
 
-                stylesReady.finally(function() {
-                    $container.addClass('admin-main-visible').removeClass('admin-main-transition');
-                });
+                // Solo scripts externos de la lista blanca, en orden.
+                SPA.loadWhitelistedScripts(SPA.collectExternalScripts(htmlFragment))
+                    .finally(function() {
+                        stylesReady.finally(function() {
+                            $container.addClass('admin-main-visible').removeClass('admin-main-transition');
+                        });
+                    });
 
                 if (pushState) {
                     window.history.pushState({ url: url }, '', url);
                 }
+            })
+            .fail(function() {
+                // RONDA 38 (QA-177): si ya hay una navegacion mas reciente en
+                // vuelo, no restaurar la vista anterior (la nueva la va a
+                // reemplazar); solo se restaura si esta era la ultima.
+                if (navSeq !== SPA._navSeq) return;
+                // La carga AJAX fallo (el toast con el error ya lo mostro el
+                // manejador global de $.ajaxSetup): no dejar el contenedor
+                // invisible (admin-main-transition, opacity 0) ni el sidebar
+                // marcando un modulo que no cargo. Se restaura el modulo
+                // anterior tal cual estaba.
+                $container.removeClass('admin-main-transition').addClass('admin-main-visible');
+                SPA.updateModuleHeader(previousAction);
+                SPA.setSidebarActive(previousAction);
             })
             .always(function() {
                 SPA.hideLoader();

@@ -255,8 +255,13 @@
     white-space: nowrap;
 }
 
+/* RONDA 76: la tabla de Historial de sesiones y arqueos se comia el
+   contenido (la columna ESTADO quedaba cortada) porque el contenedor
+   tenia overflow-x: hidden en escritorio y solo dejaba desplazar en
+   movil. Ahora desplaza en horizontal en todos los tamaños, como las
+   demas tablas. */
 .caja-panel .table-responsive {
-    overflow-x: hidden;
+    overflow-x: auto;
 }
 
 .caja-table {

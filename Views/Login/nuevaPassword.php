@@ -4,10 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tienda La Caserita - Nueva Contraseña</title>
-    <link rel="stylesheet" href="Styles/global.css?v=<?php echo time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-login.css?v=<?php echo time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-carrito.css?v=<?php echo time(); ?>">
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
+    <!-- Ronda 8 (QA-80): ?v=8 en cada hoja y script. Sin versión, el navegador
+         sirve el CSS viejo en caché (el que ocultaba el panel verde de
+         Recuperar en todos los anchos); con ?v=8 descarga el actual. -->
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-login.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-carrito.css?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
 </head>
 <body>
     <div class="container auth-recovery-container">
@@ -20,8 +24,13 @@
         </div>
 
         <div class="right-panel">
-            <div class="login-card" style="position: relative;">
-                <a href="index.php" class="btn-close-cart" style="position: absolute; top: 16px; right: 16px; z-index: 50; text-decoration: none;" title="Volver a la tienda" aria-label="Cerrar">&times;</a>
+            <div class="login-card">
+                <!-- Ronda 6 (QA-77): X igual que la del login: misma clase
+                     (btn-close-cart) y misma regla (.login-card .btn-close-cart
+                     en Styles/styles-login.css); sin style inline.
+                     Ronda 8 (QA-80): el × va en <span class="x-glyph">; en hover
+                     solo gira el glifo, el círculo queda quieto. -->
+                <a href="index.php" class="btn-close-cart" title="Volver a la tienda" aria-label="Cerrar"><span class="x-glyph" aria-hidden="true">&times;</span></a>
 
                 <h2 class="titulo">NUEVA CONTRASEÑA</h2>
                 <p class="subtitulo">Crea una nueva contraseña segura</p>
@@ -33,6 +42,7 @@
                 <?php endif; ?>
 
                 <form id="finalResetForm" action="index.php?action=nueva_password" method="POST">
+                    <?= Csrf::field() ?>
                     <div class="grupo">
                         <label class="label">Nueva Contraseña</label>
                         <div class="input-wrapper">
@@ -75,6 +85,8 @@
 
 
 
-    <script src="Scripts/Vistas/Login/nuevaPassword.js?v=<?= time(); ?>"></script>
+    <!-- Ronda 8 (QA-80): ?v=8, igual que los CSS de arriba: sin versión el
+         navegador puede servir el JS viejo en caché. -->
+    <script src="Scripts/Vistas/Login/nuevaPassword.js?v=8"></script>
 </body>
 </html>

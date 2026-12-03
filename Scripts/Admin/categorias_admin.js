@@ -97,7 +97,20 @@ window.confirmarCambioEstadoCategoria = function(tipo, id, estado, nombre) {
     boton.textContent = accion;
     boton.style.background = activar ? '#15803d' : '#dc2626';
     const action = esGrupo ? 'toggle_grupo' : 'toggle_categoria';
-    boton.href = 'index.php?action=' + action + '&id=' + encodeURIComponent(id) + '&estado=' + (activar ? 1 : 0) + '&redirect_to=categorias_admin';
+    // QA-08: antes era un enlace GET; ahora POST con token CSRF. Sin
+    // cabecera AJAX: el servidor pone el flash y redirige; recargamos.
+    boton.onclick = function(e) {
+        e.preventDefault();
+        const tokenEl = document.querySelector('input[name="csrf_token"]');
+        const fd = new FormData();
+        fd.append('id', id);
+        fd.append('estado', activar ? 1 : 0);
+        fd.append('redirect_to', 'categorias_admin');
+        fd.append('csrf_token', tokenEl ? tokenEl.value : '');
+        fetch('index.php?action=' + action, { method: 'POST', body: fd })
+            .then(function() { window.location.href = 'index.php?action=categorias_admin'; })
+            .catch(function() { window.location.href = 'index.php?action=categorias_admin'; });
+    };
     modal.style.display = 'flex';
     document.body.style.overflow = 'hidden';
 };
@@ -175,21 +188,28 @@ document.addEventListener('click', function(e) {
     if (!e.target.closest('.cat-filter-wrap')) cerrarMenusFiltroCat();
 });
 
-window.previewGrupoFileImage = function(input) {
-    if (input.files && input.files[0]) {
-        var reader = new FileReader();
-        reader.onload = function(e) { document.getElementById('grpImgPreview').src = e.target.result; };
-        reader.readAsDataURL(input.files[0]);
-        document.getElementById('grpFileName').textContent = input.files[0].name;
-    }
-};
-
 window.previewCatFileImage = function(input) {
     if (input.files && input.files[0]) {
+        const file = input.files[0];
+        // QA-47: validación cliente (el backend valida el MIME real con
+        // finfo y el tamaño máx. 3 MB). accept ya limita a JPG/PNG/WebP.
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        const nameEl = document.getElementById('catFileName');
+        if (allowedTypes.indexOf(file.type) === -1 && ['jpg', 'jpeg', 'png', 'webp'].indexOf(ext) === -1) {
+            input.value = '';
+            if (nameEl) { nameEl.textContent = 'Formato no permitido. Solo JPG, PNG o WebP.'; nameEl.style.color = '#dc2626'; }
+            return;
+        }
+        if (file.size > 3145728) {
+            input.value = '';
+            if (nameEl) { nameEl.textContent = 'La imagen supera los 3 MB permitidos.'; nameEl.style.color = '#dc2626'; }
+            return;
+        }
         var reader = new FileReader();
         reader.onload = function(e) { document.getElementById('catImgPreview').src = e.target.result; };
-        reader.readAsDataURL(input.files[0]);
-        document.getElementById('catFileName').textContent = input.files[0].name;
+        reader.readAsDataURL(file);
+        if (nameEl) { nameEl.textContent = file.name; nameEl.style.color = ''; }
     }
 };
 
@@ -230,7 +250,7 @@ window.abrirModalCategoria = function() {
     document.getElementById('catImagenUrl').value = '';
     document.getElementById('catFileInput').value = '';
     document.getElementById('catFileName').textContent = 'Seleccionar archivo PC...';
-    document.getElementById('catImgPreview').src = 'Images/icono.png';
+    document.getElementById('catImgPreview').src = 'Images/logo_backup.png';
     var select = catGrupoSelect();
     if (select) select.value = '';
     syncCategoriaMomento();
@@ -247,7 +267,7 @@ window.editarCategoria = function(cat) {
     document.getElementById('catImagenUrl').value = cat.imagen || '';
     document.getElementById('catFileInput').value = '';
     document.getElementById('catFileName').textContent = 'Seleccionar archivo PC...';
-    document.getElementById('catImgPreview').src = cat.imagen || 'Images/icono.png';
+    document.getElementById('catImgPreview').src = cat.imagen || 'Images/logo_backup.png';
     var select = catGrupoSelect();
     if (select) select.value = String(cat.id_grupo || '');
     syncCategoriaMomento();
@@ -255,10 +275,22 @@ window.editarCategoria = function(cat) {
     document.getElementById('modalCategoriaAdmin').style.display = 'flex';
 };
 
+function leerSubcategoriasData() {
+    var el = document.getElementById('subcategoriasData');
+    if (el) {
+        try { return JSON.parse(el.getAttribute('data-json') || '[]'); } catch (e) { return []; }
+    }
+    return window.__subcategoriasData || [];
+}
+
 window.exportarSubcategoriasPDF = function() {
-    const data = window.__subcategoriasData || [];
+    const data = leerSubcategoriasData();
     if (!data.length) {
-        alert('No hay subcategorías para exportar.');
+        if (typeof SPA !== 'undefined' && typeof SPA.toast === 'function') {
+            SPA.toast('error', 'Atención', 'No hay subcategorías para exportar.');
+        } else if (typeof window.mostrarAvisoToast === 'function') {
+            window.mostrarAvisoToast('error', 'Atención', 'No hay subcategorías para exportar.');
+        }
         return;
     }
 
@@ -275,7 +307,13 @@ window.exportarSubcategoriasPDF = function() {
         const s = document.createElement('script');
         s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
         s.onload = function() { cb(); };
-        s.onerror = function() { alert('No se pudo cargar la librería para exportar PDF.'); };
+        s.onerror = function() {
+            if (typeof SPA !== 'undefined' && typeof SPA.toast === 'function') {
+                SPA.toast('error', 'Error', 'No se pudo cargar la librería para exportar PDF.');
+            } else if (typeof window.mostrarAvisoToast === 'function') {
+                window.mostrarAvisoToast('error', 'Error', 'No se pudo cargar la librería para exportar PDF.');
+            }
+        };
         document.head.appendChild(s);
     }
 

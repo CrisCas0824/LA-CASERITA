@@ -9,42 +9,15 @@ class UserModel{
         $this->conn = $dataBase->getConnection();
     }
 
-    public function getUser(){
-        $query = "SELECT * FROM usuario";
-        $stmt = $this->conn->prepare($query);
-        $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
     
-    public function createUser($nombre, $apellido, $correo, $password, $telefono, $rol, $fecha_registro): void{
-        $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-        $query = "INSERT INTO usuario(nombre, apellido, correo, password, telefono, rol, fecha_registro) 
-                    VALUES (:nombre, :apellido, :correo, :password, :telefono, :rol, :fecha_registro)";
-        $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(':nombre', $nombre);
-        $stmt->bindParam(':apellido', $apellido);
-        $stmt->bindParam(':correo', $correo);
-        $stmt->bindParam(':password', $passwordHash);
-        $stmt->bindParam(':telefono', $telefono);
-        $stmt->bindParam(':rol', $rol);
-        $stmt->bindParam(':fecha_registro', $fecha_registro);
-        $stmt->execute();
-    }
-
-    public function contarUsuarios(): int {
-        $query = "SELECT COUNT(*) FROM usuario";
-        $stmt = $this->conn->prepare($query);
-        $stmt->execute();
-        return (int)$stmt->fetchColumn();
-    }
-
     public function registrarUsuario($nombre, $correo, $password): void{
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
         $fecha_registro = date('Y-m-d H:i:s');
-        
-        // Si no hay usuarios en el sistema, el primero se crea como 'admin' (máximo poder)
-        $totalUsuarios = $this->contarUsuarios();
-        $rol = ($totalUsuarios === 0) ? 'admin' : 'cliente';
+
+        // QA-05: el registro publico SIEMPRE crea 'cliente'. El primer admin
+        // se crea por seed/CLI con contrasena temporal de cambio obligatorio;
+        // jamas por este formulario.
+        $rol = 'cliente';
 
         $query = "INSERT INTO usuario(nombre, correo, password, rol, fecha_registro, activo) 
                     VALUES (:nombre, :correo, :password, :rol, :fecha_registro, 1)";
@@ -74,8 +47,8 @@ class UserModel{
     }
 
     public function crearUsuarioGoogle($correo, $googleId, $nombre, $apellido = '', $avatar = null){
-        $total = $this->contarUsuarios();
-        $rol = ($total === 0) ? 'admin' : 'cliente';
+        // QA-05: tambien por Google el alta publica es siempre 'cliente'.
+        $rol = 'cliente';
         $fecha = date('Y-m-d H:i:s');
 
         $query = "INSERT INTO usuario (nombre, apellido, correo, rol, auth_provider, google_id, avatar_url, fecha_registro, activo) 
@@ -91,6 +64,19 @@ class UserModel{
         $stmt->execute();
 
         return $this->getUserById($this->conn->lastInsertId());
+    }
+
+    /**
+     * QA-06: registra el google_id al vincular una cuenta existente.
+     * Solo se llama cuando la vinculacion ya fue autorizada; no cambia el rol.
+     */
+    public function vincularGoogleId($idUsuario, $googleId): bool{
+        $query = "UPDATE usuario SET google_id = :google_id, auth_provider = 'google' WHERE id_usuario = :id AND (google_id IS NULL OR google_id = :google_id2)";
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(':google_id', $googleId);
+        $stmt->bindParam(':google_id2', $googleId);
+        $stmt->bindParam(':id', $idUsuario, PDO::PARAM_INT);
+        return $stmt->execute() && $stmt->rowCount() === 1;
     }
 
     public function getUserById($id){

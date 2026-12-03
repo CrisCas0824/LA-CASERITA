@@ -18,6 +18,7 @@ $flash_success = $flash_success ?? null;
 $flash_error = $flash_error ?? null;
 
 require_once 'Core/ajaxHelper.php';
+require_once 'Core/productoHelper.php';
 ?>
 <?php if (!AjaxHelper::isAjax()): ?>
 <!DOCTYPE html>
@@ -26,19 +27,20 @@ require_once 'Core/ajaxHelper.php';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Inventario — La Caserita</title>
-    <link rel="stylesheet" href="Styles/global.css?v=<?php echo time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-home.css?v=<?php echo time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=<?php echo time(); ?>">
-    <link rel="stylesheet" href="Styles/admin-spa.css?v=<?php echo time(); ?>">
-    <link rel="stylesheet" href="Styles/Vistas/Inventario/inventario.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/Vistas/Inventario/inventario_panel.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="Scripts/admin-spa.js?v=<?php echo time(); ?>" defer></script>
-    <script src="Scripts/pagination.js?v=<?php echo time(); ?>"></script>
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-home.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=90">
+    <link rel="stylesheet" href="Styles/admin-spa.css?v=90">
+    <link rel="stylesheet" href="Styles/Vistas/Inventario/inventario.css?v=90">
+    <link rel="stylesheet" href="Styles/Vistas/Inventario/inventario_panel.css?v=90">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
+    <script src="Scripts/admin-spa.js?v=90" defer></script>
+    <script src="Scripts/pagination.js?v=90"></script>
     <!-- Lector remoto desde el celular vinculado -->
-    <script src="Scripts/scanner-camara.js?v=<?= filemtime(__DIR__ . '/../../Scripts/scanner-camara.js') ?>"></script>
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
+    <script src="Scripts/scanner-camara.js?v=90"></script>
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
 </head>
 <body>
     <div class="admin-layout">
@@ -90,10 +92,14 @@ require_once 'Core/ajaxHelper.php';
                         $countInactivos++;
                     }
 
-                    if((float)$item['stock_actual'] <= (float)$item['stock_minimo']){
-                        $countCriticos++;
-                    }else{
+                    // Estado de STOCK con la misma regla que en cajero
+                    // (Core/productoHelper.php): 'ok' = disponible, resto = stock bajo.
+                    // No confundir con Activo/Inactivo, que es otro atributo y se
+                    // muestra en la columna ESTADO.
+                    if (ProductoHelper::estadoStock(ProductoHelper::stockActual($item), ProductoHelper::stockMinimo($item))['clave'] === 'ok') {
                         $countDisponibles++;
+                    } else {
+                        $countCriticos++;
                     }
                     if ((int)($item['ventas_count'] ?? 0) > 0) {
                         $countMasVendidos++;
@@ -107,94 +113,22 @@ require_once 'Core/ajaxHelper.php';
 
 
         <?php if ($flash_success || $flash_error): ?>
-            <script>
-                (function() {
-                    const mensaje = <?= json_encode($flash_error ?: $flash_success, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
-                    const tipo = <?= json_encode($flash_error ? 'error' : 'success'); ?>;
-                    function mostrarNotificacionInventario() {
-                        if (typeof SPA !== 'undefined' && typeof SPA.toast === 'function') {
-                            if (typeof SPA.createToastContainer === 'function') SPA.createToastContainer();
-                            SPA.toast(tipo, tipo === 'error' ? 'Error' : 'Éxito', mensaje, 4000);
-                            return;
-                        }
-
-                        let container = document.getElementById('toast-container');
-                        if (!container) {
-                            container = document.createElement('div');
-                            container.id = 'toast-container';
-                            document.body.appendChild(container);
-                        }
-                        const toast = document.createElement('div');
-                        toast.className = 'custom-toast toast-' + tipo + ' toast-show';
-                        toast.setAttribute('role', tipo === 'error' ? 'alert' : 'status');
-                        toast.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:12001;display:flex;align-items:center;gap:12px;width:min(420px,calc(100vw - 32px));padding:14px 18px;background:#fff;border-radius:14px;box-shadow:0 12px 32px rgba(15,23,42,.2);border:1px solid ' + (tipo === 'error' ? '#fecaca' : '#bbf7d0') + ';color:#0f172a;';
-                        const icon = document.createElement('span');
-                        icon.className = 'toast-icon';
-                        icon.innerHTML = tipo === 'error'
-                            ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6m0-6 6 6"></path></svg>'
-                            : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><path d="m9 11 3 3L22 4"></path></svg>';
-                        const text = document.createElement('span');
-                        text.textContent = mensaje;
-                        const close = document.createElement('button');
-                        close.type = 'button';
-                        close.className = 'toast-close';
-                        close.setAttribute('aria-label', 'Cerrar notificación');
-                        close.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 6-12 12M6 6l12 12"></path></svg>';
-                        const progress = document.createElement('div');
-                        progress.className = 'toast-progress';
-                        progress.style.animationDuration = '4000ms';
-                        toast.append(icon, text, close, progress);
-                        container.appendChild(toast);
-                        const cerrarToast = function() {
-                            toast.classList.remove('toast-show');
-                            toast.classList.add('toast-hide');
-                            setTimeout(function() { toast.remove(); }, 300);
-                        };
-                        close.addEventListener('click', cerrarToast);
-                        setTimeout(cerrarToast, 4000);
-                    }
-                    if (document.readyState === 'loading') {
-                        document.addEventListener('DOMContentLoaded', mostrarNotificacionInventario, { once: true });
-                    } else {
-                        mostrarNotificacionInventario();
-                    }
-                })();
-            </script>
+            <!-- QA-19/QA-38: datos flash para Scripts/flash-toast.js (sin JS inline). -->
+            <div id="flashToastData" hidden data-tipo="<?= $flash_error ? 'error' : 'success'; ?>" data-mensaje="<?= htmlspecialchars($flash_error ?: $flash_success, ENT_QUOTES, 'UTF-8'); ?>"></div>
+            <script src="Scripts/flash-toast.js?v=90"></script>
         <?php endif; ?>
 
         <!-- Tarjetas Cuadradas Pequeñas de Métricas -->
         <div class="stats-grid-square">
+            <!-- RONDA 84: vuelven las tarjetas de Stock bajo y Mas vendidos
+                 (la R78 las quito). El usuario las pidio como tarjetas: el
+                 filtro las tenia pero quiere verlas arriba. Quedan 5: TOTAL,
+                 CON SKU, CON BARRAS, BAJO STOCK y MAS VENDIDOS. Las demas
+                 (Activos, Inactivos, Disponible, Reposicion, Menos vendido)
+                 siguen solo en el desplegable "Filtrar por". -->
             <div class="stat-card-square active-card" onclick="filterByStatCard('all', this)">
                 <span class="stat-title">TOTAL</span>
                 <span class="stat-val"><?php echo count($inventario_bd); ?></span>
-            </div>
-            <div class="stat-card-square" onclick="filterByStatCard('activos', this)">
-                <span class="stat-title">ACTIVOS</span>
-                <span class="stat-val"><?php echo $countActivos; ?></span>
-            </div>
-            <div class="stat-card-square" onclick="filterByStatCard('inactivos', this)">
-                <span class="stat-title">INACTIVOS</span>
-                <span class="stat-val"><?php echo $countInactivos; ?></span>
-            </div>
-            <div class="stat-card-square" onclick="filterByStatCard('disponible', this)">
-                <span class="stat-title">DISPONIBLE</span>
-                <span class="stat-val"><?php echo $countDisponibles; ?></span>
-            </div>
-            <div class="stat-card-square" onclick="filterByStatCard('stock_bajo', this)">
-                <span class="stat-title">STOCK BAJO</span>
-                <span class="stat-val"><?php echo $countCriticos; ?></span>
-            </div>
-            <div class="stat-card-square" onclick="filterByStatCard('reposiciones', this)">
-                <span class="stat-title">REPOSICIÓN</span>
-                <span class="stat-val"><?php echo count($historial_reposicion); ?></span>
-            </div>
-            <div class="stat-card-square" onclick="filterByStatCard('mas_vendido', this)">
-                <span class="stat-title">MÁS VENDIDO</span>
-                <span class="stat-val"><?php echo $countMasVendidos; ?></span>
-            </div>
-            <div class="stat-card-square" onclick="filterByStatCard('menos_vendido', this)">
-                <span class="stat-title">MENOS VENDIDO</span>
-                <span class="stat-val"><?php echo $countMenosVendidos; ?></span>
             </div>
             <div class="stat-card-square" onclick="filterByCodeMetric('sku', this)" title="Productos con SKU registrado" aria-pressed="false">
                 <span class="stat-title">CON SKU</span>
@@ -203,6 +137,19 @@ require_once 'Core/ajaxHelper.php';
             <div class="stat-card-square" onclick="filterByCodeMetric('barcode', this)" title="Productos con código de barras registrado" aria-pressed="false">
                 <span class="stat-title">CON BARRAS</span>
                 <span class="stat-val"><?= $countConCodigoBarras ?></span>
+            </div>
+            <!-- RONDA 84: BAJO STOCK = stock actual igual o menor al minimo
+                 (misma regla que el filtro "Stock bajo" y que la fila rosa).
+                 MAS VENDIDOS = con al menos una unidad vendida (misma regla
+                 que el filtro "Mas vendidos"). Los conteos ya se calculaban
+                 arriba ($countCriticos, $countMasVendidos). -->
+            <div class="stat-card-square" onclick="filterByStatCard('stock_bajo', this)" title="Productos con stock igual o menor al mínimo">
+                <span class="stat-title">BAJO STOCK</span>
+                <span class="stat-val"><?= $countCriticos ?></span>
+            </div>
+            <div class="stat-card-square" onclick="filterByStatCard('mas_vendido', this)" title="Productos con al menos una venta">
+                <span class="stat-title">MÁS VENDIDOS</span>
+                <span class="stat-val"><?= $countMasVendidos ?></span>
             </div>
         </div>
 
@@ -227,7 +174,7 @@ require_once 'Core/ajaxHelper.php';
                     <!-- Barra de búsqueda estética con botón de cámara integrado en el input (Imagen 4) -->
                     <div class="inventory-search-control">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); pointer-events: none;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                        <input type="text" id="searchInventario" class="search-input" placeholder="Buscar producto, SKU o código..." style="width: 100%; padding: 8px 40px 8px 34px; border: 1.5px solid #cbd5e1; border-radius: 24px; font-size: 0.82rem; outline: none; background: #f8fafc; box-sizing: border-box;">
+                        <input type="text" id="searchInventario" class="search-input" placeholder="Buscar producto, SKU, código o subcategoría..." style="width: 100%; padding: 8px 40px 8px 34px; border: 1.5px solid #cbd5e1; border-radius: 24px; font-size: 0.82rem; outline: none; background: #f8fafc; box-sizing: border-box;">
                         <button type="button" onclick="UniversalCameraScanner.open({ targetInputId: 'searchInventario', title: 'Buscar Producto por Código de Barras' })" class="btn-inline-input-scanner" style="right: 12px;" title="Usar celular vinculado para escanear" aria-label="Escanear con celular vinculado">
                             <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
@@ -276,7 +223,6 @@ require_once 'Core/ajaxHelper.php';
                             <th style="padding: 12px 10px; font-size: 0.7rem; font-weight: 800; color: #64748b; text-transform: uppercase; white-space: nowrap;">PRECIO COMPRA</th>
                             <th style="padding: 12px 10px; font-size: 0.7rem; font-weight: 800; color: #64748b; text-transform: uppercase; white-space: nowrap;">PRECIO VENTA</th>
                             <th style="padding: 12px 10px; font-size: 0.7rem; font-weight: 800; color: #64748b; text-transform: uppercase; white-space: nowrap;">STOCK ACTUAL</th>
-                            <th style="padding: 12px 10px; font-size: 0.7rem; font-weight: 800; color: #64748b; text-transform: uppercase; white-space: nowrap;">STOCK MÍNIMO</th>
                             <th style="padding: 12px 10px; font-size: 0.7rem; font-weight: 800; color: #64748b; text-transform: uppercase; white-space: nowrap;">ESTADO</th>
                             <th style="padding: 12px 10px; font-size: 0.7rem; font-weight: 800; color: #64748b; text-transform: uppercase; white-space: nowrap;">ÚLTIMA ACT.</th>
                             <th class="actions-col" style="padding: 12px 10px; text-align: center;"></th>
@@ -286,35 +232,36 @@ require_once 'Core/ajaxHelper.php';
                         <?php if(!empty($inventario_bd)): ?>
                             <?php foreach($inventario_bd as $item): ?>
                                 <?php
-                                    $stockActual = (float)$item['stock_actual'];
-                                    $stockMinimo = (float)$item['stock_minimo'];
-                                    $unidad = $item['unidad_medida'] === 'KG' ? 'kg' : 'und.';
+                                    // Lógica compartida con el cajero (Core/productoHelper.php):
+                                    // mismo stock, misma unidad, mismo descuento y mismo
+                                    // estado de stock (Agotado / Poco stock / Disponible).
+                                    $stockActual = ProductoHelper::stockActual($item);
+                                    $stockMinimo = ProductoHelper::stockMinimo($item);
+                                    $unidad = ProductoHelper::unidad($item);
                                     $precioVenta = (float)($item['precio'] ?? 0);
                                     $precioAnterior = (float)($item['precio_anterior'] ?? 0);
-                                    $tieneDescuento = $precioAnterior > $precioVenta && $precioVenta > 0;
-                                    $pctDescuento = $tieneDescuento ? (int)round((($precioAnterior - $precioVenta) / $precioAnterior) * 100) : 0;
-
-                                    if($stockActual <= $stockMinimo){
-                                        $estadoClase = 'status-tag-error';
-                                        $estadoTexto = 'Stock Bajo';
-                                    }else{
-                                        $estadoClase = 'status-tag-success';
-                                        $estadoTexto = 'Disponible';
-                                    }
-                                    $skuProd = !empty($item['codigo']) ? $item['codigo'] : ('PROD-' . str_pad($item['id_producto'], 4, '0', STR_PAD_LEFT));
+                                    $descuentoProd = ProductoHelper::descuento($precioVenta, $precioAnterior);
+                                    $tieneDescuento = $descuentoProd['tiene'];
+                                    $pctDescuento = $descuentoProd['pct'];
+                                    $estadoStockProd = ProductoHelper::estadoStock($stockActual, $stockMinimo);
+                                    $nombreProd = ProductoHelper::nombre($item) ?: 'Producto';
+                                    $skuProd = ProductoHelper::skuTexto($item);
                                     $ventasCount = (int)($item['ventas_registradas'] ?? 0);
                                     $puedeEliminar = $ventasCount === 0
                                         && (int)($item['movimientos_count'] ?? 0) === 0
                                         && (int)($item['reposiciones_count'] ?? 0) === 0;
                                 ?>
                                 <?php $isActivoProd = (int)($item['activo'] ?? 1) === 1; ?>
-                                <tr class="inv-row<?= $stockActual <= $stockMinimo ? ' is-stock-low' : '' ?>" data-id="<?= (int)$item['id_producto']; ?>" data-name="<?= htmlspecialchars($item['titulo'], ENT_QUOTES); ?>" data-unit="<?= htmlspecialchars($unidad, ENT_QUOTES); ?>" data-sku="<?= htmlspecialchars((string)($item['codigo'] ?? ''), ENT_QUOTES); ?>" data-barcode="<?= htmlspecialchars((string)($item['codigo_barras'] ?? ''), ENT_QUOTES); ?>" data-has-sku="<?= !empty(trim((string)($item['codigo'] ?? ''))) ? 1 : 0; ?>" data-has-barcode="<?= !empty(trim((string)($item['codigo_barras'] ?? ''))) ? 1 : 0; ?>" data-stock="<?= $stockActual; ?>" data-stockmin="<?= $stockMinimo; ?>" data-vendidos="<?= (int)($item['ventas_count'] ?? 0); ?>" data-activo="<?= $isActivoProd ? 1 : 0; ?>" style="border-bottom: 1px solid #f1f5f9;">
+                                <tr class="inv-row<?= $estadoStockProd['clave'] !== 'ok' ? ' is-stock-low' : '' ?>" data-id="<?= (int)$item['id_producto']; ?>" data-name="<?= htmlspecialchars($nombreProd, ENT_QUOTES); ?>" data-search="<?= htmlspecialchars(ProductoHelper::textoBusqueda($item), ENT_QUOTES); ?>" data-unit="<?= htmlspecialchars($unidad, ENT_QUOTES); ?>" data-sku="<?= htmlspecialchars((string)($item['codigo'] ?? ''), ENT_QUOTES); ?>" data-barcode="<?= htmlspecialchars((string)($item['codigo_barras'] ?? ''), ENT_QUOTES); ?>" data-has-sku="<?= !empty(trim((string)($item['codigo'] ?? ''))) ? 1 : 0; ?>" data-has-barcode="<?= !empty(trim((string)($item['codigo_barras'] ?? ''))) ? 1 : 0; ?>" data-stock="<?= $stockActual; ?>" data-stockmin="<?= $stockMinimo; ?>" data-vendidos="<?= (int)($item['ventas_count'] ?? 0); ?>" data-activo="<?= $isActivoProd ? 1 : 0; ?>" style="border-bottom: 1px solid #f1f5f9;">
                                     <!-- Columna Producto: SOLO nombre y SKU -->
                                     <td style="padding: 14px 20px;">
                                         <div class="inv-producto" style="display: flex; align-items: center; gap: 12px;">
-                                            <img src="<?php echo htmlspecialchars($item['imagen']); ?>" alt="<?php echo htmlspecialchars($item['titulo']); ?>" class="inv-thumb" onerror="this.onerror=null;this.src='Images/logo.png';" style="width: 44px; height: 44px; border-radius: 8px; object-fit: cover; border: 1px solid #e2e8f0; flex-shrink: 0;">
+                                            <img src="<?php echo htmlspecialchars($item['imagen']); ?>" alt="<?php echo htmlspecialchars($nombreProd); ?>" class="inv-thumb" onerror="this.onerror=null;this.src='Images/logo_backup.png';" style="width: 44px; height: 44px; border-radius: 8px; object-fit: cover; border: 1px solid #e2e8f0; flex-shrink: 0;">
                                             <div class="inv-details" style="display: flex; flex-direction: column; gap: 3px;">
-                                                <strong style="font-size: 0.92rem; color: #0f172a; font-weight: 700; line-height: 1.25;"><?php echo htmlspecialchars($item['titulo']); ?></strong>
+                                                <strong style="font-size: 0.92rem; color: #0f172a; font-weight: 700; line-height: 1.25;"><?php echo htmlspecialchars($nombreProd); ?></strong>
+                                                <?php if ($estadoStockProd['clave'] !== 'ok'): ?>
+                                                    <small class="inv-stock-mobile">Stock bajo: <?php echo number_format($stockActual, 2); ?> <?php echo $unidad; ?></small>
+                                                <?php endif; ?>
                                                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                                                     <small style="color: #64748b; font-size: 0.78rem; font-weight: 600;">SKU: <?php echo htmlspecialchars($skuProd); ?></small>
                                                     <?php if (!empty($item['codigo_barras'])): ?>
@@ -344,9 +291,6 @@ require_once 'Core/ajaxHelper.php';
                                             <?php echo number_format($stockActual, 2); ?> <?php echo $unidad; ?>
                                         </span>
                                     </td>
-                                    <td style="padding: 14px 16px; color: #475569; font-weight: 600;">
-                                        <?php echo number_format($stockMinimo, 2); ?> <?php echo $unidad; ?>
-                                    </td>
                                     <td style="padding: 14px 16px;">
                                         <span class="badge-deliv <?= $isActivoProd ? 'disponible' : 'inactivo'; ?>">
                                             <?= $isActivoProd ? 'Activo' : 'Inactivo'; ?>
@@ -361,19 +305,15 @@ require_once 'Core/ajaxHelper.php';
                                                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
                                             </button>
                                             <div class="table-kebab-menu">
-                                                <button type="button" class="table-kebab-item" onclick='abrirModalEditarProducto(<?php echo json_encode($item, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>)'>
+                                                <button type="button" class="table-kebab-item" onclick='abrirModalEditarProducto(<?php echo json_encode($item, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE); ?>)'>
                                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                                                     Editar
                                                 </button>
-                                                <button type="button" class="table-kebab-item" onclick="abrirModalReposicion('<?php echo (int)$item['id_producto']; ?>', '<?php echo htmlspecialchars($item['titulo'], ENT_QUOTES); ?>', '<?php echo $unidad; ?>', '<?php echo htmlspecialchars($item['codigo'] ?? '', ENT_QUOTES); ?>', '<?php echo htmlspecialchars($item['codigo_barras'] ?? '', ENT_QUOTES); ?>')">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v8"></path><path d="m8 12 4 4 4-4"></path><path d="M20 16.5A9 9 0 1 1 19.2 7"></path></svg>
-                                                    Reponer stock
-                                                </button>
-                                                <button type="button" class="table-kebab-item" onclick="registrarCompraProducto('<?php echo (int)$item['id_producto']; ?>')">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
-                                                    Registrar compra
-                                                </button>
-                                                <button type="button" class="table-kebab-item" onclick='window.confirmarCambioEstadoProducto(<?= (int)$item['id_producto']; ?>, <?= $isActivoProd ? 0 : 1; ?>, <?= json_encode($item['titulo'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>)'>
+                                                <!-- RONDA 77: Desactivar en rojo (danger),
+                                                     igual que en Proveedores. Cuando esta
+                                                     activo la accion es Desactivar (rojo);
+                                                     cuando esta inactivo es Activar (normal). -->
+                                                <button type="button" class="table-kebab-item<?= $isActivoProd ? ' danger' : '' ?>" onclick='window.confirmarCambioEstadoProducto(<?= (int)$item['id_producto']; ?>, <?= $isActivoProd ? 0 : 1; ?>, <?= json_encode($nombreProd, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE); ?>)'>
                                                     <?php if ($isActivoProd): ?>
                                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
                                                         Desactivar
@@ -383,7 +323,7 @@ require_once 'Core/ajaxHelper.php';
                                                     <?php endif; ?>
                                                 </button>
                                                 <?php if ($puedeEliminar): ?>
-                                                <button type="button" class="table-kebab-item danger" onclick="confirmarEliminarProducto('<?php echo (int)$item['id_producto']; ?>', '<?php echo htmlspecialchars($item['titulo'], ENT_QUOTES); ?>', 0)">
+                                                <button type="button" class="table-kebab-item danger" onclick="confirmarEliminarProducto('<?php echo (int)$item['id_producto']; ?>', '<?php echo htmlspecialchars($nombreProd, ENT_QUOTES); ?>', 0)">
                                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="m19 6-1 14H6L5 6"></path><path d="M10 11v5"></path><path d="M14 11v5"></path></svg>
                                                     Eliminar
                                                 </button>
@@ -414,12 +354,16 @@ require_once 'Core/ajaxHelper.php';
         <div class="modal-content" style="max-width: 480px;">
             <div class="modal-header">
                 <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800;">Reponer Stock</h3>
+                <!-- RONDA 75: la X es igual a la del login: el × va en un
+                     <span class="x-glyph">; en hover solo gira el glifo, el
+                     círculo queda quieto. Antes era un SVG. -->
                 <button type="button" class="modal-close" onclick="cerrarModal('modalReposicion')" aria-label="Cerrar">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    <span class="x-glyph" aria-hidden="true">&times;</span>
                 </button>
             </div>
             <div class="modal-body" style="padding: 20px;">
                 <form method="POST" action="index.php?action=reponer_stock" id="formReposicion">
+                    <?= Csrf::field() ?>
                     <input type="hidden" name="id_producto" id="repoIdProducto">
 
                     <div class="grupo" style="margin-bottom: 14px;">
@@ -492,10 +436,11 @@ require_once 'Core/ajaxHelper.php';
         <div class="modal-content" style="max-width: 560px; border-radius: 16px;">
             <div class="modal-header" style="padding: 18px 24px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
                 <h3 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: #0f172a;">Registrar Nuevo Producto</h3>
-                <button type="button" class="btn-close-universal" onclick="cerrarModal('modalNuevoProducto')" aria-label="Cerrar">&times;</button>
+                <button type="button" class="btn-close-universal" onclick="cerrarModal('modalNuevoProducto')" aria-label="Cerrar"><span class="x-glyph" aria-hidden="true">&times;</span></button>
             </div>
             <div class="modal-body" style="padding: 24px; max-height: 80vh; overflow-y: auto;">
                 <form method="POST" action="index.php?action=crear_producto" enctype="multipart/form-data" id="formNuevoProductoInventario">
+                    <?= Csrf::field() ?>
                     <input type="hidden" name="redirect_to" value="inventario">
 
                     <!-- Nombre / Título -->
@@ -529,6 +474,34 @@ require_once 'Core/ajaxHelper.php';
                         </div>
                     </div>
 
+                    <!-- RONDA 84: los 4 campos en dos columnas (costo, unidad,
+                         stock inicial, stock minimo). Antes el costo iba solo
+                         a todo lo ancho y el stock minimo tambien. El costo
+                         sigue fuera de la caja de oferta (R83). -->
+                    <!-- RONDA 85: la caja de oferta va DEBAJO de estos 4
+                         campos (antes estaba arriba, despues del SKU). -->
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;">
+                        <div class="grupo">
+                            <label class="label" style="display: block; font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; margin-bottom: 6px;">COSTO UNITARIO (S/)</label>
+                            <input type="number" step="0.01" min="0" name="costo_unitario" id="nuevoProdCosto" class="input-modern" placeholder="Ej. 8.50" style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; box-sizing: border-box;">
+                        </div>
+                        <div class="grupo">
+                            <label class="label" style="display: block; font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; margin-bottom: 6px;">UNIDAD DE MEDIDA *</label>
+                            <select name="unidad_medida" class="input-modern" style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; box-sizing: border-box; background: #fff;">
+                                <option value="UND">Unidad (UND)</option>
+                                <option value="KG">Kilogramo (KG)</option>
+                            </select>
+                        </div>
+                        <div class="grupo">
+                            <label class="label" style="display: block; font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; margin-bottom: 6px;">STOCK INICIAL *</label>
+                            <input type="number" step="0.01" name="stock" class="input-modern" required placeholder="Ej. 50" style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; box-sizing: border-box;">
+                        </div>
+                        <div class="grupo">
+                            <label class="label" style="display: block; font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; margin-bottom: 6px;">STOCK MÍNIMO ALERTA</label>
+                            <input type="number" step="0.01" name="stock_minimo" value="5" class="input-modern" style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; box-sizing: border-box;">
+                        </div>
+                    </div>
+
                     <!-- Fila Oferta y Precios -->
                     <div style="margin-bottom: 16px; padding: 14px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
@@ -551,28 +524,6 @@ require_once 'Core/ajaxHelper.php';
                         </div>
                     </div>
 
-                    <!-- Fila Unidad y Stock -->
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;">
-                        <div class="grupo">
-                            <label class="label" style="display: block; font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; margin-bottom: 6px;">UNIDAD DE MEDIDA *</label>
-                            <select name="unidad_medida" class="input-modern" style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; box-sizing: border-box; background: #fff;">
-                                <option value="UND">Unidad (UND)</option>
-                                <option value="KG">Kilogramo (KG)</option>
-                            </select>
-                        </div>
-                        <div class="grupo">
-                            <label class="label" style="display: block; font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; margin-bottom: 6px;">STOCK INICIAL *</label>
-                            <input type="number" step="0.01" name="stock" class="input-modern" required placeholder="Ej. 50" style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; box-sizing: border-box;">
-                        </div>
-                    </div>
-
-                    <div style="margin-bottom: 16px;">
-                        <div class="grupo">
-                            <label class="label" style="display: block; font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; margin-bottom: 6px;">STOCK MÍNIMO ALERTA</label>
-                            <input type="number" step="0.01" name="stock_minimo" value="5" class="input-modern" style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; box-sizing: border-box;">
-                        </div>
-                    </div>
-
                     <!-- SUBCATEGORÍA (N3) con búsqueda en vivo -->
                     <div class="grupo" style="margin-bottom: 16px;">
                         <label class="label" style="display: block; font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; margin-bottom: 6px;">SUBCATEGORÍA *</label>
@@ -587,7 +538,7 @@ require_once 'Core/ajaxHelper.php';
                                             <span class="subcat-opt-name"><?= htmlspecialchars($cat['nombre']); ?></span>
                                             <?php $__grpNom = $cat['grupo_nombre'] ?? ($__subcatGrupoNombres[(string)$cat['id_grupo']] ?? ''); ?>
                                             <?php $__macroNom = $cat['momento_nombre'] ?? ''; ?>
-                                            <?php if ($__grpNom !== ''): ?><span class="subcat-opt-path"><?= htmlspecialchars(($__macroNom !== '' ? $__macroNom . ' › ' : '') . $__grpNom); ?></span><?php endif; ?>
+                                            <?php if ($__grpNom !== ''): ?><span class="subcat-opt-path"><?= htmlspecialchars(($__macroNom !== '' ? $__macroNom . ' > ' : '') . $__grpNom); ?></span><?php endif; ?>
                                         </div>
                                     <?php endforeach; ?>
                                 <?php endif; ?>
@@ -605,10 +556,10 @@ require_once 'Core/ajaxHelper.php';
                                 <span style="display:block; font-size: 0.72rem; font-weight: 800; color: #15803d; text-transform: uppercase; margin-bottom: 4px;">1. Imagen Principal *</span>
                                 <label for="nuevoProdFile1" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #15803d; color: #fff; font-size: 0.75rem; font-weight: 700; border-radius: 6px; cursor: pointer;">
                                     <span>Subir archivo</span>
-                                    <input type="file" id="nuevoProdFile1" name="imagen" accept="image/*" style="display:none;" onchange="previewImgModal(this, 'prevNuevo1', 'lblNuevo1')">
+                                    <input type="file" id="nuevoProdFile1" name="imagen" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="previewImgModal(this, 'prevNuevo1', 'lblNuevo1')">
                                 </label>
                                 <span id="lblNuevo1" style="display:block; font-size: 0.72rem; color: #64748b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Principal</span>
-                                <img id="prevNuevo1" src="" style="display:none; max-height: 48px; border-radius: 6px; margin: 4px auto 0 auto; border: 1px solid #cbd5e1;">
+                                <img id="prevNuevo1" src="" style="display:none; max-height: 48px; border-radius: 6px; margin: 4px auto 0 auto; border: 1px solid #cbd5e1;" alt="">
                                 <input type="text" name="imagen_url" placeholder="o URL directo..." style="width:100%; margin-top: 6px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.78rem; box-sizing: border-box;" oninput="document.getElementById('prevNuevo1').src = this.value; document.getElementById('prevNuevo1').style.display = 'block';">
                             </div>
 
@@ -616,10 +567,10 @@ require_once 'Core/ajaxHelper.php';
                                 <span style="display:block; font-size: 0.72rem; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 4px;">2. Imagen 2 (Galería)</span>
                                 <label for="nuevoProdFile2" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #475569; color: #fff; font-size: 0.75rem; font-weight: 700; border-radius: 6px; cursor: pointer;">
                                     <span>Subir archivo</span>
-                                    <input type="file" id="nuevoProdFile2" name="imagen_2" accept="image/*" style="display:none;" onchange="previewImgModal(this, 'prevNuevo2', 'lblNuevo2')">
+                                    <input type="file" id="nuevoProdFile2" name="imagen_2" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="previewImgModal(this, 'prevNuevo2', 'lblNuevo2')">
                                 </label>
                                 <span id="lblNuevo2" style="display:block; font-size: 0.72rem; color: #64748b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Galería 2</span>
-                                <img id="prevNuevo2" src="" style="display:none; max-height: 48px; border-radius: 6px; margin: 4px auto 0 auto; border: 1px solid #cbd5e1;">
+                                <img id="prevNuevo2" src="" style="display:none; max-height: 48px; border-radius: 6px; margin: 4px auto 0 auto; border: 1px solid #cbd5e1;" alt="">
                                 <input type="text" name="imagen_url_2" placeholder="o URL directo..." style="width:100%; margin-top: 6px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.78rem; box-sizing: border-box;" oninput="document.getElementById('prevNuevo2').src = this.value; document.getElementById('prevNuevo2').style.display = 'block';">
                             </div>
 
@@ -627,10 +578,10 @@ require_once 'Core/ajaxHelper.php';
                                 <span style="display:block; font-size: 0.72rem; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 4px;">3. Imagen 3 (Galería)</span>
                                 <label for="nuevoProdFile3" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #475569; color: #fff; font-size: 0.75rem; font-weight: 700; border-radius: 6px; cursor: pointer;">
                                     <span>Subir archivo</span>
-                                    <input type="file" id="nuevoProdFile3" name="imagen_3" accept="image/*" style="display:none;" onchange="previewImgModal(this, 'prevNuevo3', 'lblNuevo3')">
+                                    <input type="file" id="nuevoProdFile3" name="imagen_3" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="previewImgModal(this, 'prevNuevo3', 'lblNuevo3')">
                                 </label>
                                 <span id="lblNuevo3" style="display:block; font-size: 0.72rem; color: #64748b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Galería 3</span>
-                                <img id="prevNuevo3" src="" style="display:none; max-height: 48px; border-radius: 6px; margin: 4px auto 0 auto; border: 1px solid #cbd5e1;">
+                                <img id="prevNuevo3" src="" style="display:none; max-height: 48px; border-radius: 6px; margin: 4px auto 0 auto; border: 1px solid #cbd5e1;" alt="">
                                 <input type="text" name="imagen_url_3" placeholder="o URL directo..." style="width:100%; margin-top: 6px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.78rem; box-sizing: border-box;" oninput="document.getElementById('prevNuevo3').src = this.value; document.getElementById('prevNuevo3').style.display = 'block';">
                             </div>
 
@@ -638,10 +589,10 @@ require_once 'Core/ajaxHelper.php';
                                 <span style="display:block; font-size: 0.72rem; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 4px;">4. Imagen 4 (Galería)</span>
                                 <label for="nuevoProdFile4" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #475569; color: #fff; font-size: 0.75rem; font-weight: 700; border-radius: 6px; cursor: pointer;">
                                     <span>Subir archivo</span>
-                                    <input type="file" id="nuevoProdFile4" name="imagen_4" accept="image/*" style="display:none;" onchange="previewImgModal(this, 'prevNuevo4', 'lblNuevo4')">
+                                    <input type="file" id="nuevoProdFile4" name="imagen_4" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="previewImgModal(this, 'prevNuevo4', 'lblNuevo4')">
                                 </label>
                                 <span id="lblNuevo4" style="display:block; font-size: 0.72rem; color: #64748b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Galería 4</span>
-                                <img id="prevNuevo4" src="" style="display:none; max-height: 48px; border-radius: 6px; margin: 4px auto 0 auto; border: 1px solid #cbd5e1;">
+                                <img id="prevNuevo4" src="" style="display:none; max-height: 48px; border-radius: 6px; margin: 4px auto 0 auto; border: 1px solid #cbd5e1;" alt="">
                                 <input type="text" name="imagen_url_4" placeholder="o URL directo..." style="width:100%; margin-top: 6px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.78rem; box-sizing: border-box;" oninput="document.getElementById('prevNuevo4').src = this.value; document.getElementById('prevNuevo4').style.display = 'block';">
                             </div>
                         </div>
@@ -666,10 +617,11 @@ require_once 'Core/ajaxHelper.php';
         <div class="modal-content" style="max-width: 560px; border-radius: 16px;">
             <div class="modal-header" style="padding: 18px 24px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
                 <h3 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: #0f172a;">Editar Información del Producto</h3>
-                <button type="button" class="btn-close-universal" onclick="cerrarModal('modalEditarProducto')" aria-label="Cerrar">&times;</button>
+                <button type="button" class="btn-close-universal" onclick="cerrarModal('modalEditarProducto')" aria-label="Cerrar"><span class="x-glyph" aria-hidden="true">&times;</span></button>
             </div>
             <div class="modal-body" style="padding: 24px; max-height: 80vh; overflow-y: auto;">
                 <form method="POST" action="index.php?action=actualizar_producto" enctype="multipart/form-data" id="formEditarProductoInventario">
+                    <?= Csrf::field() ?>
                     <input type="hidden" name="id_producto" id="editProdId">
                     <input type="hidden" name="redirect_to" value="inventario">
                     <input type="hidden" name="imagen_actual" id="editProdImagenActual">
@@ -708,6 +660,32 @@ require_once 'Core/ajaxHelper.php';
                         </div>
                     </div>
 
+                    <!-- RONDA 84: los 4 campos en dos columnas (igual que en Nuevo
+                         Producto). El costo sigue fuera de la caja de oferta. -->
+                    <!-- RONDA 85: la caja de oferta va DEBAJO de estos 4
+                         campos (igual que en Nuevo Producto). -->
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;">
+                        <div class="grupo">
+                            <label class="label" style="display: block; font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; margin-bottom: 6px;">COSTO UNITARIO (S/)</label>
+                            <input type="number" step="0.01" min="0" name="costo_unitario" id="editProdCosto" class="input-modern" placeholder="Ej. 8.50" style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; box-sizing: border-box;">
+                        </div>
+                        <div class="grupo">
+                            <label class="label" style="display: block; font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; margin-bottom: 6px;">Unidad de Medida *</label>
+                            <select name="unidad_medida" id="editProdUnidad" class="input-modern" style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; box-sizing: border-box; background: #fff;">
+                                <option value="UND">Unidad (UND)</option>
+                                <option value="KG">Kilogramo (KG)</option>
+                            </select>
+                        </div>
+                        <div class="grupo">
+                            <label class="label" style="display: block; font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; margin-bottom: 6px;">Stock Actual *</label>
+                            <input type="number" step="0.01" name="stock" id="editProdStock" class="input-modern" required placeholder="Ej. 25" style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; box-sizing: border-box;">
+                        </div>
+                        <div class="grupo">
+                            <label class="label" style="display: block; font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; margin-bottom: 6px;">Stock Mínimo Alerta</label>
+                            <input type="number" step="0.01" name="stock_minimo" id="editProdStockMinimo" class="input-modern" placeholder="Ej. 10" style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; box-sizing: border-box;">
+                        </div>
+                    </div>
+
                     <!-- Fila Oferta y Precios Edit -->
                     <div style="margin-bottom: 16px; padding: 14px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
@@ -730,28 +708,6 @@ require_once 'Core/ajaxHelper.php';
                         </div>
                     </div>
 
-                    <!-- Fila Unidad y Stock -->
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;">
-                        <div class="grupo">
-                            <label class="label" style="display: block; font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; margin-bottom: 6px;">Unidad de Medida *</label>
-                            <select name="unidad_medida" id="editProdUnidad" class="input-modern" style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; box-sizing: border-box; background: #fff;">
-                                <option value="UND">Unidad (UND)</option>
-                                <option value="KG">Kilogramo (KG)</option>
-                            </select>
-                        </div>
-                        <div class="grupo">
-                            <label class="label" style="display: block; font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; margin-bottom: 6px;">Stock Actual *</label>
-                            <input type="number" step="0.01" name="stock" id="editProdStock" class="input-modern" required placeholder="Ej. 25" style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; box-sizing: border-box;">
-                        </div>
-                    </div>
-
-                    <div style="margin-bottom: 16px;">
-                        <div class="grupo">
-                            <label class="label" style="display: block; font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; margin-bottom: 6px;">Stock Mínimo de Alerta</label>
-                            <input type="number" step="0.01" name="stock_minimo" id="editProdStockMinimo" class="input-modern" placeholder="Ej. 10" style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; box-sizing: border-box;">
-                        </div>
-                    </div>
-
                 <!-- SUBCATEGORÍA (N3) con búsqueda en vivo -->
                 <div class="grupo" style="margin-bottom: 16px;">
                     <label class="label" style="display: block; font-weight: 700; font-size: 0.78rem; color: #334155; text-transform: uppercase; margin-bottom: 6px;">SUBCATEGORÍA *</label>
@@ -766,7 +722,7 @@ require_once 'Core/ajaxHelper.php';
                                             <span class="subcat-opt-name"><?= htmlspecialchars($cat['nombre']); ?></span>
                                             <?php $__grpNom = $cat['grupo_nombre'] ?? ($__subcatGrupoNombres[(string)$cat['id_grupo']] ?? ''); ?>
                                             <?php $__macroNom = $cat['momento_nombre'] ?? ''; ?>
-                                            <?php if ($__grpNom !== ''): ?><span class="subcat-opt-path"><?= htmlspecialchars(($__macroNom !== '' ? $__macroNom . ' › ' : '') . $__grpNom); ?></span><?php endif; ?>
+                                            <?php if ($__grpNom !== ''): ?><span class="subcat-opt-path"><?= htmlspecialchars(($__macroNom !== '' ? $__macroNom . ' > ' : '') . $__grpNom); ?></span><?php endif; ?>
                                         </div>
                                     <?php endforeach; ?>
                                 <?php endif; ?>
@@ -784,10 +740,10 @@ require_once 'Core/ajaxHelper.php';
                                 <span style="display:block; font-size: 0.72rem; font-weight: 800; color: #15803d; text-transform: uppercase; margin-bottom: 4px;">1. Imagen Principal</span>
                                 <label for="editProdFileInput" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #15803d; color: #fff; font-size: 0.75rem; font-weight: 700; border-radius: 6px; cursor: pointer;">
                                     <span>Cambiar Imagen</span>
-                                    <input type="file" id="editProdFileInput" name="imagen" accept="image/*" style="display: none;" onchange="previewImgModal(this, 'editProdPreviewImg', 'editProdFileName')">
+                                    <input type="file" id="editProdFileInput" name="imagen" accept="image/jpeg,image/png,image/webp" style="display: none;" onchange="previewImgModal(this, 'editProdPreviewImg', 'editProdFileName')">
                                 </label>
                                 <span id="editProdFileName" style="display:block; font-size: 0.72rem; color: #64748b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Principal</span>
-                                <img src="" id="editProdPreviewImg" alt="Preview" style="max-height: 48px; border-radius: 6px; margin: 4px auto 0 auto; border: 1px solid #cbd5e1;" onerror="this.onerror=null;this.src='Images/logo.png';">
+                                <img src="" id="editProdPreviewImg" alt="Preview" style="max-height: 48px; border-radius: 6px; margin: 4px auto 0 auto; border: 1px solid #cbd5e1;" onerror="this.onerror=null;this.src='Images/logo_backup.png';">
                                 <input type="text" name="imagen_url" id="editProdImagenUrl" placeholder="o URL directo..." style="width: 100%; margin-top: 6px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.78rem; box-sizing: border-box;" oninput="document.getElementById('editProdPreviewImg').src = this.value;">
                             </div>
 
@@ -795,10 +751,10 @@ require_once 'Core/ajaxHelper.php';
                                 <span style="display:block; font-size: 0.72rem; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 4px;">2. Imagen 2 (Galería)</span>
                                 <label for="editFile2" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #475569; color: #fff; font-size: 0.75rem; font-weight: 700; border-radius: 6px; cursor: pointer;">
                                     <span>Cambiar Imagen</span>
-                                    <input type="file" id="editFile2" name="imagen_2" accept="image/*" style="display: none;" onchange="previewImgModal(this, 'prevEdit2', 'lblEdit2')">
+                                    <input type="file" id="editFile2" name="imagen_2" accept="image/jpeg,image/png,image/webp" style="display: none;" onchange="previewImgModal(this, 'prevEdit2', 'lblEdit2')">
                                 </label>
                                 <span id="lblEdit2" style="display:block; font-size: 0.72rem; color: #64748b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Galería 2</span>
-                                <img src="" id="prevEdit2" style="max-height: 48px; border-radius: 6px; margin: 4px auto 0 auto; border: 1px solid #cbd5e1; display:none;">
+                                <img src="" id="prevEdit2" style="max-height: 48px; border-radius: 6px; margin: 4px auto 0 auto; border: 1px solid #cbd5e1; display:none;" alt="">
                                 <input type="text" name="imagen_url_2" id="editProdImagenUrl2" placeholder="o URL directo..." style="width: 100%; margin-top: 6px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.78rem; box-sizing: border-box;" oninput="document.getElementById('prevEdit2').src = this.value; document.getElementById('prevEdit2').style.display = 'block';">
                             </div>
 
@@ -806,10 +762,10 @@ require_once 'Core/ajaxHelper.php';
                                 <span style="display:block; font-size: 0.72rem; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 4px;">3. Imagen 3 (Galería)</span>
                                 <label for="editFile3" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #475569; color: #fff; font-size: 0.75rem; font-weight: 700; border-radius: 6px; cursor: pointer;">
                                     <span>Cambiar Imagen</span>
-                                    <input type="file" id="editFile3" name="imagen_3" accept="image/*" style="display: none;" onchange="previewImgModal(this, 'prevEdit3', 'lblEdit3')">
+                                    <input type="file" id="editFile3" name="imagen_3" accept="image/jpeg,image/png,image/webp" style="display: none;" onchange="previewImgModal(this, 'prevEdit3', 'lblEdit3')">
                                 </label>
                                 <span id="lblEdit3" style="display:block; font-size: 0.72rem; color: #64748b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Galería 3</span>
-                                <img src="" id="prevEdit3" style="max-height: 48px; border-radius: 6px; margin: 4px auto 0 auto; border: 1px solid #cbd5e1; display:none;">
+                                <img src="" id="prevEdit3" style="max-height: 48px; border-radius: 6px; margin: 4px auto 0 auto; border: 1px solid #cbd5e1; display:none;" alt="">
                                 <input type="text" name="imagen_url_3" id="editProdImagenUrl3" placeholder="o URL directo..." style="width: 100%; margin-top: 6px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.78rem; box-sizing: border-box;" oninput="document.getElementById('prevEdit3').src = this.value; document.getElementById('prevEdit3').style.display = 'block';">
                             </div>
 
@@ -817,10 +773,10 @@ require_once 'Core/ajaxHelper.php';
                                 <span style="display:block; font-size: 0.72rem; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 4px;">4. Imagen 4 (Galería)</span>
                                 <label for="editFile4" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: #475569; color: #fff; font-size: 0.75rem; font-weight: 700; border-radius: 6px; cursor: pointer;">
                                     <span>Cambiar Imagen</span>
-                                    <input type="file" id="editFile4" name="imagen_4" accept="image/*" style="display: none;" onchange="previewImgModal(this, 'prevEdit4', 'lblEdit4')">
+                                    <input type="file" id="editFile4" name="imagen_4" accept="image/jpeg,image/png,image/webp" style="display: none;" onchange="previewImgModal(this, 'prevEdit4', 'lblEdit4')">
                                 </label>
                                 <span id="lblEdit4" style="display:block; font-size: 0.72rem; color: #64748b; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Galería 4</span>
-                                <img src="" id="prevEdit4" style="max-height: 48px; border-radius: 6px; margin: 4px auto 0 auto; border: 1px solid #cbd5e1; display:none;">
+                                <img src="" id="prevEdit4" style="max-height: 48px; border-radius: 6px; margin: 4px auto 0 auto; border: 1px solid #cbd5e1; display:none;" alt="">
                                 <input type="text" name="imagen_url_4" id="editProdImagenUrl4" placeholder="o URL directo..." style="width: 100%; margin-top: 6px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.78rem; box-sizing: border-box;" oninput="document.getElementById('prevEdit4').src = this.value; document.getElementById('prevEdit4').style.display = 'block';">
                             </div>
                         </div>
@@ -843,13 +799,15 @@ require_once 'Core/ajaxHelper.php';
     <!-- Modal Confirmar Eliminar -->
     <div class="modal-overlay" id="modalConfirmarEliminarProd" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); z-index: 12000; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
         <div style="background: #ffffff; width: 100%; max-width: 400px; border-radius: 16px; padding: 26px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.2); margin: 16px; position: relative;">
-            <button type="button" class="btn-close-universal" onclick="cerrarModal('modalConfirmarEliminarProd')" aria-label="Cerrar modal" style="position: absolute; top: 14px; right: 14px;">&times;</button>
+            <!-- RONDA 76: sin X y con boton Cancelar, como el modal
+                 "Vaciar carrito" (regla QA-82). -->
             <div style="width: 56px; height: 56px; border-radius: 50%; background: #fee2e2; color: #dc2626; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto;">
                 <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
             </div>
             <h3 style="margin: 0 0 8px 0; color: #0f172a; font-size: 1.2rem; font-weight: 800;">¿Eliminar producto?</h3>
             <p id="textoEliminarProd" style="color: #64748b; font-size: 0.92rem; margin: 0 0 22px 0;">Esta acción no se puede deshacer.</p>
             <div style="display: flex; gap: 10px; justify-content: center;">
+                <button type="button" class="modal-confirm-cancel" onclick="cerrarModal('modalConfirmarEliminarProd')">Cancelar</button>
                 <a id="btnEliminarProdLink" href="#" style="padding: 10px 22px; border-radius: 8px; background: #dc2626; color: #ffffff; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center;">Sí, Eliminar</a>
             </div>
         </div>
@@ -857,20 +815,22 @@ require_once 'Core/ajaxHelper.php';
 
     <div class="modal-overlay" id="modalConfirmarEstadoProd" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); z-index: 12000; align-items: center; justify-content: center; backdrop-filter: blur(4px);" onclick="if (event.target === this) cerrarModal('modalConfirmarEstadoProd')">
         <div style="background:#fff;width:100%;max-width:400px;border-radius:16px;padding:26px;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,.2);margin:16px;position:relative;">
-            <button type="button" class="btn-close-universal" onclick="cerrarModal('modalConfirmarEstadoProd')" aria-label="Cerrar modal" style="position: absolute; top: 14px; right: 14px;">&times;</button>
+            <!-- RONDA 76: sin X y con boton Cancelar, como el modal
+                 "Vaciar carrito": el modal ya tiene como cerrarse con
+                 Cancelar, asi que no lleva X (regla QA-82). -->
             <div id="iconoConfirmarEstadoProd" style="width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;"></div>
             <h3 id="tituloConfirmarEstadoProd" style="margin:0 0 8px;color:#0f172a;font-size:1.2rem;font-weight:800;">Confirmar cambio de estado</h3>
             <p id="textoConfirmarEstadoProd" style="color:#64748b;font-size:.92rem;margin:0 0 22px;"></p>
             <div style="display:flex;gap:10px;justify-content:center;">
+                <button type="button" class="modal-confirm-cancel" onclick="cerrarModal('modalConfirmarEstadoProd')">Cancelar</button>
                 <a id="btnConfirmarEstadoProd" href="#" style="padding:10px 22px;border-radius:8px;color:#fff;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;">Confirmar</a>
             </div>
         </div>
     </div>
 
-    <script src="Scripts/Vistas/Inventario/inventario.js?v=<?= time(); ?>"></script>
-    <script src="Scripts/inventario.js?v=<?php echo time(); ?>"></script>
+    <script src="Scripts/Vistas/Inventario/inventario.js?v=90"></script>
     <!-- Librerías de escáner cámara y celular siempre incluidas en el contenedor SPA -->
-    <script src="Scripts/scanner-camara.js?v=<?= filemtime(__DIR__ . '/../../Scripts/scanner-camara.js') ?>"></script>
+    <script src="Scripts/scanner-camara.js?v=90"></script>
 
 <?php if (!AjaxHelper::isAjax()): ?>
             </div> 

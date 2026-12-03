@@ -1,5 +1,22 @@
 window.previewImgModal = function(input, imgId, labelId) {
             if (input.files && input.files[0]) {
+                const file = input.files[0];
+                // QA-47: validación cliente (el backend valida el MIME real
+                // con finfo y el tamaño máx. 3 MB; aquí solo se evita subir
+                // lo que seguro se rechazará). accept ya limita a JPG/PNG/WebP.
+                const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+                const ext = (file.name.split('.').pop() || '').toLowerCase();
+                const lbl0 = document.getElementById(labelId);
+                if (allowedTypes.indexOf(file.type) === -1 && ['jpg', 'jpeg', 'png', 'webp'].indexOf(ext) === -1) {
+                    input.value = '';
+                    if (lbl0) { lbl0.textContent = 'Formato no permitido. Solo JPG, PNG o WebP.'; lbl0.style.color = '#dc2626'; }
+                    return;
+                }
+                if (file.size > 3145728) {
+                    input.value = '';
+                    if (lbl0) { lbl0.textContent = 'La imagen supera los 3 MB permitidos.'; lbl0.style.color = '#dc2626'; }
+                    return;
+                }
                 const reader = new FileReader();
                 reader.onload = function(e) {
                     const img = document.getElementById(imgId);
@@ -9,11 +26,11 @@ window.previewImgModal = function(input, imgId, labelId) {
                     }
                     const lbl = document.getElementById(labelId);
                     if (lbl) {
-                        lbl.textContent = input.files[0].name;
+                        lbl.textContent = file.name;
                         lbl.style.color = '#15803d';
                     }
                 };
-                reader.readAsDataURL(input.files[0]);
+                reader.readAsDataURL(file);
             }
         };
 
@@ -108,7 +125,13 @@ window.previewImgModal = function(input, imgId, labelId) {
 
             const abrir = function() {
                 dd.classList.add('open');
+                dd.classList.remove('open-up');
                 input.setAttribute('aria-expanded', 'true');
+                // RONDA 67: el modal tiene scroll y recorta el desplegable cuando el
+                // campo queda abajo; si no cabe abajo, se abre hacia arriba.
+                var rect = input.getBoundingClientRect();
+                var alto = dd.offsetHeight || 220;
+                if (window.innerHeight - rect.bottom < alto + 8) dd.classList.add('open-up');
             };
             const cerrar = function() {
                 dd.classList.remove('open');
@@ -172,11 +195,38 @@ window.previewImgModal = function(input, imgId, labelId) {
             }
         });
 
+        /* RONDA 85: el modal Nuevo Producto abre limpio. Antes no se
+           reseteaba: si se habia marcado la oferta y se cerraba sin guardar,
+           al reabrir quedaba marcada y el porcentaje podia quedar visible
+           con precios viejos. */
         window.abrirModalCrearProducto = function() {
+            var form = document.getElementById('formNuevoProductoInventario');
+            if (form) form.reset();
+            var chk = document.getElementById('nuevoProdEnOferta');
+            if (chk) chk.checked = false;
+            var wrap = document.getElementById('wrapPrecioInicialNuevo');
+            if (wrap) wrap.style.display = 'none';
+            var lbl = document.getElementById('lblPrecioNuevo');
+            if (lbl) lbl.textContent = 'PRECIO VENTA (S/) *';
+            var badge = document.getElementById('badgePctNuevo');
+            if (badge) { badge.style.display = 'none'; badge.innerHTML = ''; }
             if (typeof window.initSubcatCombo === 'function') {
                 window.initSubcatCombo('nuevoSubcatInput', 'nuevoSubcatDropdown', 'nuevoSubcatId', 'nuevoSubcatGrupo');
             }
             window.abrirModal('modalNuevoProducto');
+        };
+
+        // QA-08: las mutaciones de producto van por POST con token CSRF
+        // (antes eran enlaces GET). Sin cabecera AJAX: el servidor pone el
+        // flash y redirige; el fetch sigue la redireccion y recargamos.
+        window.enviarMutacionInventario = function(action, datos) {
+            const tokenEl = document.querySelector('input[name="csrf_token"]');
+            const fd = new FormData();
+            fd.append('csrf_token', tokenEl ? tokenEl.value : '');
+            Object.keys(datos).forEach(function(k) { fd.append(k, datos[k]); });
+            fetch('index.php?action=' + action, { method: 'POST', body: fd })
+                .then(function() { window.location.href = 'index.php?action=inventario'; })
+                .catch(function() { window.location.href = 'index.php?action=inventario'; });
         };
 
         window.confirmarEliminarProducto = function(id, nombre, ventasCount) {
@@ -189,7 +239,10 @@ window.previewImgModal = function(input, imgId, labelId) {
                 txt.textContent = '¿Estás seguro de que deseas eliminar el producto "' + nombre + '"? Esta acción no se puede deshacer.';
                 if (btnLink) {
                     btnLink.style.display = 'inline-flex';
-                    btnLink.href = 'index.php?action=eliminar_producto&id=' + id + '&redirect_to=inventario';
+                    btnLink.onclick = function(e) {
+                        e.preventDefault();
+                        window.enviarMutacionInventario('eliminar_producto', { id: id, redirect_to: 'inventario' });
+                    };
                 }
             }
 
@@ -214,7 +267,10 @@ window.previewImgModal = function(input, imgId, labelId) {
                 : '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>';
             boton.textContent = accion;
             boton.style.background = activar ? '#15803d' : '#dc2626';
-            boton.href = 'index.php?action=toggle_status&id=' + encodeURIComponent(id) + '&estado=' + (activar ? 1 : 0) + '&redirect_to=inventario';
+            boton.onclick = function(e) {
+                e.preventDefault();
+                window.enviarMutacionInventario('toggle_status', { id: id, estado: activar ? 1 : 0, redirect_to: 'inventario' });
+            };
             window.abrirModal('modalConfirmarEstadoProd');
         };
 
@@ -267,17 +323,16 @@ window.previewImgModal = function(input, imgId, labelId) {
             window.abrirModal('modalReposicion');
         };
 
-        window.registrarCompraProducto = function(idProducto) {
-            if (!idProducto) return;
-            window.location.href = 'index.php?action=compras_admin&producto=' + encodeURIComponent(idProducto);
-        };
-
         window.exportarInventarioCSV = function() {
             const table = document.getElementById('inventarioTable');
             if (!table) return;
             const rows = Array.from(table.querySelectorAll('tbody tr[data-id]'));
             if (!rows.length) {
-                alert('No hay productos para exportar.');
+                if (typeof SPA !== 'undefined' && typeof SPA.toast === 'function') {
+                    SPA.toast('error', 'Atención', 'No hay productos para exportar.');
+                } else if (typeof window.mostrarAvisoToast === 'function') {
+                    window.mostrarAvisoToast('error', 'Atención', 'No hay productos para exportar.');
+                }
                 return;
             }
 
@@ -327,7 +382,10 @@ window.previewImgModal = function(input, imgId, labelId) {
             };
 
             setVal('editProdId', item.id_producto);
-            setVal('editProdTitulo', item.titulo);
+            // Nombre unificado (nombre, si no titulo): al guardar, el backend
+            // escribe ese valor en nombre Y titulo, así que editar repara las
+            // filas antiguas donde ambos diferían (p. ej. id 19).
+            setVal('editProdTitulo', (item.nombre && String(item.nombre).trim() !== '' ? item.nombre : item.titulo) || '');
             setVal('editProdCodigo', item.codigo || ('PROD-' + String(item.id_producto).padStart(4, '0')));
             setVal('editProdCodigoBarras', item.codigo_barras || '');
             setVal('editProdUnidad', item.unidad_medida || 'UND');
@@ -357,13 +415,15 @@ window.previewImgModal = function(input, imgId, labelId) {
                 setVal('editProdPrecioAnterior', '');
                 setVal('editProdPrecio', parseFloat(item.precio || 0).toFixed(2));
             }
+            // RONDA 81: el costo actual del producto, para poder corregirlo.
+            setVal('editProdCosto', (item.precio_costo !== undefined && item.precio_costo !== null && item.precio_costo !== '') ? parseFloat(item.precio_costo).toFixed(2) : '');
             calcDescuentoEdit();
 
             setSubcatCombo('editSubcatInput', 'editSubcatDropdown', 'editSubcatId', 'editSubcatGrupo', item.id_categoria || '');
 
             const preview = document.getElementById('editProdPreviewImg');
             if (preview) {
-                preview.src = item.imagen || 'Images/logo.png';
+                preview.src = item.imagen || 'Images/logo_backup.png';
                 preview.style.display = 'block';
             }
 
@@ -455,10 +515,17 @@ window.previewImgModal = function(input, imgId, labelId) {
             function filterAndPaginate() {
                 const query = (searchInput ? searchInput.value : '').toLowerCase().trim();
                 
-                // 1. Filtrar filas
+                // 1. Filtrar filas (misma búsqueda que en cajero: nombre, SKU,
+                // código de barras, marca, subcategoría y categoría, en
+                // data-search; antes se buscaba en todo el texto de la fila,
+                // incluidos precios y fechas, y no encontraba por marca ni
+                // por subcategoría porque no se muestran en esta tabla).
                 let filteredRows = allRows.filter(row => {
-                    if (query && !row.textContent.toLowerCase().includes(query)) {
-                        return false;
+                    if (query) {
+                        const haystack = (row.dataset.search || row.textContent).toLowerCase();
+                        if (!haystack.includes(query)) {
+                            return false;
+                        }
                     }
                     if (window.activeCodeFilter === 'sku' && row.dataset.hasSku !== '1') return false;
                     if (window.activeCodeFilter === 'barcode' && row.dataset.hasBarcode !== '1') return false;
@@ -495,7 +562,7 @@ window.previewImgModal = function(input, imgId, labelId) {
                         return (a.dataset.name || '').localeCompare(b.dataset.name || '', 'es', { sensitivity: 'base' });
                     });
                 } else if (ordenVal === 'nombre_asc') {
-                    filteredRows.sort((a, b) => a.textContent.localeCompare(b.textContent));
+                    filteredRows.sort((a, b) => (a.dataset.name || '').localeCompare(b.dataset.name || '', 'es', { sensitivity: 'base' }));
                 } else if (ordenVal === 'stock_asc') {
                     filteredRows.sort((a, b) => parseFloat(a.dataset.stock) - parseFloat(b.dataset.stock));
                 } else if (ordenVal === 'stock_desc') {
@@ -547,3 +614,139 @@ window.previewImgModal = function(input, imgId, labelId) {
         } else {
             initializeInventoryTable();
         }
+
+// QA-39: portado desde Scripts/inventario.js (eliminado). Solo lo que el
+// archivo nuevo no cubría: buscarProductoParaReposicion (lo usa el modal de
+// reposición, Views/Inventario/inventario.php:378-379), los envíos AJAX de
+// formReposicion y formEditarProductoInventario, y el cierre de modales al
+// hacer clic fuera del contenido. NO se portan abrirModalManualReposicion,
+// verDetallesProducto, previewImgFile ni filtrarInventario: no tienen
+// ninguna referencia fuera del archivo viejo (grep en todo el árbol).
+
+window.buscarProductoParaReposicion = function(codigo) {
+    const normalized = String(codigo || '').trim().toLowerCase();
+    if (!normalized) return;
+    const rows = Array.from(document.querySelectorAll('#inventarioTable tbody tr[data-id]'));
+    const row = rows.find(item => [item.dataset.sku, item.dataset.barcode].some(value => (value || '').trim().toLowerCase() === normalized));
+    if (!row) {
+        const message = `No se encontró el producto con el código "${codigo}".`;
+        if (typeof SPA !== 'undefined' && typeof SPA.toast === 'function') SPA.toast('error', 'Producto no encontrado', message, 1800);
+        else if (typeof window.mostrarAvisoToast === 'function') window.mostrarAvisoToast('error', 'Producto no encontrado', message);
+        return;
+    }
+    window.abrirModalReposicion(row.dataset.id, row.dataset.name, row.dataset.unit, row.dataset.sku, row.dataset.barcode);
+};
+
+// Escuchadores globales registrados solo una vez para evitar envíos múltiples en navegación SPA
+if (!window.__inventarioListenersInitialized) {
+    window.__inventarioListenersInitialized = true;
+
+    // Cerrar modales al hacer clic fuera del contenido
+    document.addEventListener('click', function(e) {
+        if (e.target && e.target.classList.contains('modal-overlay')) {
+            window.cerrarModal(e.target.id);
+        }
+    });
+
+    // Envío AJAX del formulario de reposición
+    document.addEventListener('submit', function(e) {
+        if (e.target && e.target.id === 'formReposicion') {
+            e.preventDefault();
+            const form = e.target;
+            const url = form.getAttribute('action') || 'index.php?action=reponer_stock';
+            const formData = new FormData(form);
+            const btnSave = form.querySelector('.btn-save');
+            const btnText = btnSave ? btnSave.textContent : '';
+
+            if (btnSave) {
+                btnSave.disabled = true;
+                btnSave.textContent = 'Guardando...';
+            }
+
+            fetch(url, {
+                method: 'POST',
+                body: formData,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(res => res.json())
+            .then(response => {
+                if (response.success) {
+                    window.cerrarModal('modalReposicion');
+                    if (typeof SPA !== 'undefined' && typeof SPA.toast === 'function') {
+                        SPA.toast('success', 'Éxito', response.message);
+                        SPA.loadModule('index.php?action=inventario', false);
+                    } else {
+                        window.location.reload();
+                    }
+                } else {
+                    const msg = response.message || 'Ocurrió un error al registrar la reposición.';
+                    if (typeof SPA !== 'undefined' && typeof SPA.toast === 'function') {
+                        SPA.toast('error', 'Error', msg);
+                    } else if (typeof window.mostrarAvisoToast === 'function') {
+                        window.mostrarAvisoToast('error', 'Error', msg);
+                    }
+                }
+            })
+            .catch(err => {
+                console.error('Error al guardar reposición:', err);
+                form.submit();
+            })
+            .finally(() => {
+                if (btnSave) {
+                    btnSave.disabled = false;
+                    btnSave.textContent = btnText;
+                }
+            });
+        }
+
+        // Envío AJAX del formulario de editar producto
+        if (e.target && e.target.id === 'formEditarProductoInventario') {
+            e.preventDefault();
+            const form = e.target;
+            const url = form.getAttribute('action') || 'index.php?action=actualizar_producto';
+            const formData = new FormData(form);
+            const btnSubmit = form.querySelector('button[type="submit"]');
+            const btnText = btnSubmit ? btnSubmit.textContent : '';
+
+            if (btnSubmit) {
+                btnSubmit.disabled = true;
+                btnSubmit.textContent = 'Guardando...';
+            }
+
+            fetch(url, {
+                method: 'POST',
+                body: formData,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(res => res.json())
+            .then(response => {
+                if (response.success) {
+                    window.cerrarModal('modalEditarProducto');
+                    if (typeof SPA !== 'undefined' && typeof SPA.toast === 'function') {
+                        SPA.toast('success', 'Éxito', response.message || 'Producto actualizado con éxito.');
+                        SPA.loadModule('index.php?action=inventario', false);
+                    } else {
+                        window.location.reload();
+                    }
+                } else {
+                    const msg = response.message || 'Error al actualizar producto.';
+                    if (typeof SPA !== 'undefined' && typeof SPA.toast === 'function') {
+                        SPA.toast('error', 'Error', msg);
+                    } else if (typeof window.mostrarAvisoToast === 'function') {
+                        window.mostrarAvisoToast('error', 'Error', msg);
+                    }
+                }
+            })
+            .catch(err => {
+                console.error('Error al actualizar producto:', err);
+                form.submit();
+            })
+            .finally(() => {
+                if (btnSubmit) {
+                    btnSubmit.disabled = false;
+                    btnSubmit.textContent = btnText;
+                }
+            });
+        }
+    });
+}

@@ -123,22 +123,38 @@
                     justify-content: center;
                     font-size: 1.25rem;
                 }
+                /* RONDA 5 Ampliación X: la X del escáner usa el mismo diseño que la del
+                   login (círculo claro #f0fdf4 con X verde #15803d, giro 90° en hover),
+                   también sobre la cabecera verde del modal. Antes: X blanca sin borde
+                   sobre fondo semitransparente. */
                 .ucs-btn-close {
-                    background: rgba(255, 255, 255, 0.15);
-                    border: none;
-                    color: #ffffff;
-                    width: 34px;
-                    height: 34px;
+                    width: clamp(36px, 8vw, 44px);
+                    height: clamp(36px, 8vw, 44px);
+                    min-width: clamp(36px, 8vw, 44px);
+                    min-height: clamp(36px, 8vw, 44px);
+                    aspect-ratio: 1 / 1;
+                    box-sizing: border-box;
+                    background: #f0fdf4;
+                    border: 2px solid #15803d;
                     border-radius: 50%;
+                    color: #15803d;
                     cursor: pointer;
                     display: flex;
                     align-items: center;
                     justify-content: center;
-                    font-size: 1.3rem;
-                    transition: background 0.2s;
+                    flex-shrink: 0;
+                    padding: 0;
+                    font-size: clamp(1.4rem, 4vw, 1.8rem);
+                    font-weight: 200;
+                    line-height: 1;
+                    box-shadow: none;
+                    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
                 }
                 .ucs-btn-close:hover {
-                    background: rgba(255, 255, 255, 0.3);
+                    background: #f0fdf4;
+                    color: #15803d;
+                    border-color: #15803d;
+                    transform: rotate(90deg);
                 }
                 .ucs-body {
                     padding: 18px 20px;
@@ -307,13 +323,13 @@
                     justify-content: center;
                     box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.8);
                 }
-                #ucsCameraReader {
-                    width: 100% !important;
-                    height: 100% !important;
+                html body #ucsCameraReader {
+                    width: 100%;
+                    height: 100%;
                 }
-                #ucsCameraReader video {
-                    width: 100% !important;
-                    height: auto !important;
+                html body #ucsCameraReader video {
+                    width: 100%;
+                    height: auto;
                     border-radius: 16px;
                     object-fit: cover;
                 }
@@ -415,18 +431,34 @@
                     html body .ucs-theme-pos #ucsModalSubtitle {
                         display: none;
                     }
+                    /* RONDA 5 Ampliación X: variante POS del escáner, mismo diseño que
+                       la del login. Antes: teal #0d5f6e con fondo blanco. */
                     html body .ucs-theme-pos .ucs-btn-close {
-                        width: 34px;
-                        height: 34px;
-                        border: 2px solid #0d5f6e;
+                        width: clamp(36px, 8vw, 44px);
+                        height: clamp(36px, 8vw, 44px);
+                        min-width: clamp(36px, 8vw, 44px);
+                        min-height: clamp(36px, 8vw, 44px);
+                        aspect-ratio: 1 / 1;
+                        box-sizing: border-box;
+                        border: 2px solid #15803d;
                         border-radius: 50%;
-                        background: #fff;
-                        color: #0d5f6e;
-                        font-size: 1.3rem;
+                        background: #f0fdf4;
+                        color: #15803d;
+                        font-size: clamp(1.4rem, 4vw, 1.8rem);
+                        font-weight: 200;
                         line-height: 1;
+                        flex-shrink: 0;
+                        padding: 0;
+                        box-shadow: none;
+                        transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
                     }
+                    /* RONDA 82 (auditoria): el circulo ya NO gira; solo gira el
+                       glifo dentro del <span class="x-glyph"> (regla R75). */
                     html body .ucs-theme-pos .ucs-btn-close:hover {
-                        background: #ecfdf5;
+                        background: #f0fdf4;
+                        color: #15803d;
+                        border-color: #15803d;
+                        transform: none;
                     }
                     html body .ucs-theme-pos .ucs-body {
                         gap: 12px;
@@ -552,7 +584,7 @@
                                 <small id="ucsModalSubtitle" style="opacity:0.85; font-size:0.75rem;">Celular vinculado por cable o Bluetooth</small>
                             </div>
                         </div>
-                        <button type="button" class="ucs-btn-close btn-close-universal" id="ucsBtnClose" title="Cerrar (Esc)" aria-label="Cerrar escáner">&times;</button>
+                        <button type="button" class="ucs-btn-close btn-close-universal" id="ucsBtnClose" title="Cerrar (Esc)" aria-label="Cerrar escáner"><span class="x-glyph" aria-hidden="true">&times;</span></button>
                     </div>
 
                     <div class="ucs-body">
@@ -564,7 +596,6 @@
                             </div>
                             <div class="ucs-pairing-status" id="ucsPairingStatus" role="status">Esperando lector m\u00f3vil \u00b7 Bluetooth/Cable USB</div>
                             <div class="ucs-qr-box" id="ucsQrCode" aria-label="Código QR para conectar el celular"></div>
-                            <span id="ucsPairingToken"></span>
                             <button type="button" class="ucs-open-usb" id="ucsOpenUsb">Abrir automáticamente en celular (Cable USB)</button>
                             <a class="ucs-pairing-link" id="ucsPairingLink" href="#" target="_blank" rel="noopener">Abrir enlace del escáner móvil</a>
                             <span class="ucs-pairing-error" id="ucsPairingError" role="alert" hidden></span>
@@ -691,7 +722,6 @@
         renderRemotePairing: function () {
             const token = UniversalCameraScanner.remoteScannerToken;
             const container = document.getElementById('ucsQrCode');
-            const label = document.getElementById('ucsPairingToken');
             const link = document.getElementById('ucsPairingLink');
             if (!container || !token) return;
 
@@ -702,7 +732,10 @@
             url.searchParams.set('transporte', UniversalCameraScanner.remoteTransport);
             url.searchParams.set('scanner_destino', 'campo');
             container.replaceChildren();
-            if (label) label.textContent = `Token de sesión: ${token.slice(0, 12)}...`;
+            // QA-42: el token NUNCA se muestra en la UI, ni siquiera su prefijo.
+            // (#ucsPairingToken queda vacío.) La URL del QR sí lleva el token
+            // porque el teléfono lo necesita para emparejar (excepción QA-04:
+            // eliminarlo exige un intercambio por código en el backend).
             if (link) link.href = url.toString();
             const usbButton = document.getElementById('ucsOpenUsb');
             if (usbButton) usbButton.classList.toggle('visible', UniversalCameraScanner.remoteTransport === 'usb');
@@ -725,6 +758,8 @@
                 window.ucsQrLoading = true;
                 const script = document.createElement('script');
                 script.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+                script.integrity = 'sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU';
+                script.crossOrigin = 'anonymous';
                 script.onload = () => {
                     window.ucsQrLoading = false;
                     drawQr();
@@ -739,7 +774,9 @@
         updateRemotePhoneStatus: function () {
             const token = UniversalCameraScanner.remoteScannerToken;
             if (!token) return;
-            fetch(`index.php?action=pos_estado_sesion&token=${encodeURIComponent(token)}`)
+            const formDataEstado = new FormData();
+            formDataEstado.append('token', token);
+            fetch('index.php?action=pos_estado_sesion', { method: 'POST', body: formDataEstado, headers: { 'X-Scanner-Token': token } })
                 .then(res => res.json())
                 .then(data => {
                     if (data.status !== 'success') {
@@ -877,10 +914,13 @@
                 const focusedTarget = isEditableScanTarget(focusedElement);
                 const callbackTarget = UniversalCameraScanner.isOpen && config && typeof config.onScan === 'function';
                 if (!configuredTarget && !focusedTarget && !callbackTarget) return;
-                const tokenQuery = UniversalCameraScanner.remoteScannerToken
-                    ? `&token=${encodeURIComponent(UniversalCameraScanner.remoteScannerToken)}`
-                    : '';
-                fetch(`index.php?action=pos_escaneos_pendientes${tokenQuery}&scanner_destino=campo`)
+                const tokenPendientes = UniversalCameraScanner.remoteScannerToken || '';
+                const formDataPendientes = new FormData();
+                if (tokenPendientes) formDataPendientes.append('token', tokenPendientes);
+                formDataPendientes.append('scanner_destino', 'campo');
+                const headersPendientes = {};
+                if (tokenPendientes) headersPendientes['X-Scanner-Token'] = tokenPendientes;
+                fetch('index.php?action=pos_escaneos_pendientes', { method: 'POST', body: formDataPendientes, headers: headersPendientes })
                     .then(res => res.json())
                     .then(res => {
                         if (res.status === 'success' && Array.isArray(res.data) && res.data.length > 0) {

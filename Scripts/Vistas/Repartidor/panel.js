@@ -1,4 +1,11 @@
 (() => {
+    // RONDA 64: el toast de notificacion se cierra solo y con la X.
+    document.querySelectorAll('.delivery-flash').forEach((toast) => {
+        const cerrar = () => toast.classList.add('is-hidden');
+        toast.querySelector('.delivery-flash-close')?.addEventListener('click', cerrar);
+        setTimeout(cerrar, 4000);
+    });
+
     document.querySelectorAll('[data-card-action]').forEach((action) => action.addEventListener('click', (event) => event.stopPropagation()));
     document.querySelectorAll('[data-detail-url] a, [data-detail-url] button, [data-detail-url] input, [data-detail-url] textarea, [data-detail-url] select').forEach((control) => control.addEventListener('click', (event) => event.stopPropagation()));
     document.querySelectorAll('[data-detail-url]').forEach((card) => {

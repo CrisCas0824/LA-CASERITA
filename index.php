@@ -5,9 +5,21 @@ error_reporting(E_ALL);
 ini_set('display_errors', 0); 
 ini_set('log_errors', 1); 
 
+require_once __DIR__ . '/Core/AppLogger.php';
+AppLogger::bootstrap(); 
+
 
 require_once __DIR__ . '/Core/Security.php';
+require_once __DIR__ . '/Core/Csrf.php';
+require_once __DIR__ . '/Core/UploadHelper.php';
 Security::bootstrap();
+
+// QA-36: APP_DEBUG (de .env) gobierna display_errors. En produccion debe
+// ser 0: display_errors ya quedo en 0 arriba y aqui solo se abre a 1 cuando
+// el entorno lo pide de forma explicita (APP_DEBUG=1). No tocar a mano.
+if (Env::get('APP_DEBUG', '0') === '1') {
+    ini_set('display_errors', '1');
+}
 
 require_once __DIR__ . '/Core/SessionManager.php';
 session_set_save_handler(new DatabaseSessionHandler(), true);
@@ -19,6 +31,26 @@ if (session_status() === PHP_SESSION_NONE) {
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
+
+// QA-14: inactividad de 30 minutos: destruir la sesion y pedir login de
+// nuevo. Solo aplica a sesiones con usuario (los endpoints del telefono del
+// POS no tienen sesion web y se autentican por token).
+if (isset($_SESSION['usuario_id'])) {
+    $ultimaActividad = (int)($_SESSION['last_activity'] ?? 0);
+    if ($ultimaActividad > 0 && (time() - $ultimaActividad) > 1800) {
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
+        }
+        session_destroy();
+        session_start();
+        $_SESSION['auth_error'] = 'Tu sesión expiró por inactividad. Vuelve a iniciar sesión.';
+        header('Location: index.php?action=login');
+        exit();
+    }
+}
+$_SESSION['last_activity'] = time();
 
 
 require_once 'Core/AuthMiddleware.php';
@@ -76,6 +108,13 @@ $rutasPublicas = [
     'home_usuario',
     'detalle_producto',
     'ver_categoria',
+    // Ronda 5 (Trabajo 3): pagina estatica de Terminos y Condiciones,
+    // publica como el home (sin login ni BD).
+    'terminos_condiciones',
+    // Ronda 27 (QA-157): paginas de Ayuda del pie, publicas como Terminos.
+    'preguntas_frecuentes',
+    'zonas_delivery',
+    'preferencias_cookies',
     'agregar_carrito',
     'listar_carrito',
     'actualizar_carrito',
@@ -90,11 +129,13 @@ $rutasPublicas = [
     'nueva_password',
     'pos_escaner_movil',
     'pos_escanear_movil',
-    'pos_abrir_lector_celular',
     'pos_validar_emparejamiento',
     'pos_estado_sesion',
     'pos_escaneos_pendientes',
     'logout',
+    // QA-02: el webhook de MercadoPago no tiene sesion web; se autentica
+    // por firma HMAC (ver ControllerPedido::mercadopagoWebhook).
+    'mercadopago_webhook',
 ];
 
 
@@ -112,17 +153,12 @@ $rutasAdmin = [
     'cambiar_estado_usuario',
     'eliminar_usuario',
     'crear_categoria',
-    'eliminar_categoria',
     'actualizar_categoria',
     'toggle_categoria',
-    'agregar_grupo',
-    'eliminar_grupo',
-    'actualizar_grupo',
     'toggle_grupo',
     'crear_producto',
     'eliminar_producto',
     'actualizar_producto',
-    'toggle_producto',
     'toggle_status',
     'categorias_admin',
     'productos_admin',
@@ -142,17 +178,27 @@ $rutasAdmin = [
     'ajustar_kardex',
     'compras_admin',
     'proveedores_admin',
-    'crear_proveedor',
     'guardar_proveedor',
     'actualizar_proveedor',
     'toggle_proveedor',
-    'registrar_compra_proveedor',
+    'eliminar_proveedor',
     'guardar_compra',
     'delivery_admin',
+    'delivery_admin_datos',
     'asignar_repartidor',
     'actualizar_estado_delivery',
     'guardar_carrusel',
     'carrusel_admin',
+    // QA-22: rutas de caja por logica normal (la vista caja_admin sigue
+    // siendo solo lectura y no renderiza estos botones; las rutas existen
+    // para el cierre de sesiones heredadas y el uso por POST directo).
+    'apertura_caja',
+    'cierre_caja',
+    'movimiento_caja',
+    // QA-13: bandeja de verificacion de pagos.
+    'verificacion_pagos',
+    'aprobar_verificacion_pago',
+    'rechazar_verificacion_pago',
 ];
 
 
@@ -162,14 +208,13 @@ $rutasCajero = [
     'logistica_cajero',
     'logistica_detalle_cajero',
     'logistica_estado_cajero',
+    'logistica_asignar_cajero',
     'arqueo_caja',
-    'cajero_arqueo',
     'abrir_caja_cajero',
     'movimiento_caja_cajero',
     'cerrar_caja_cajero',
     'pos',
     'historial_pos',
-    'cajero_pos',
     'pos_generar_qr',
     'pos_validar_emparejamiento',
     'pos_estado_sesion',
@@ -216,8 +261,8 @@ $rutasAutenticado = [
     'eliminar_direccion',
     'listar_pedidos_usuario',
     'detalle_pedido_usuario',
+    'seguimiento_pedido',
     'marcar_pedido_leido',
-    'marcar_todos_pedidos_leidos',
     'crear_pedido',
     'pedido_confirmado',
     'mercadopago_retorno',
@@ -243,7 +288,7 @@ if (in_array($_SESSION['usuario_rol'] ?? '', ['admin', 'cajero', 'repartidor'], 
 
 if (in_array($action, $rutasPublicas, true)) {
     
-} elseif (in_array($action, ['pos', 'cajero_pos'], true)) {
+} elseif (in_array($action, ['pos'], true)) {
     AuthMiddleware::verificarAcceso(['cajero', 'admin']);
 } elseif (in_array($action, $rutasAdmin, true)) {
     AuthMiddleware::verificarAcceso(['admin']);
@@ -267,7 +312,6 @@ if (in_array($action, $rutasPublicas, true)) {
 switch($action) {
     
     case 'pos':
-    case 'cajero_pos':
         $posController->pos();
         break;
     case 'panel_cajero':
@@ -285,8 +329,10 @@ switch($action) {
     case 'logistica_estado_cajero':
         $posController->actualizarEstadoLogisticaCajero();
         break;
+    case 'logistica_asignar_cajero':
+        $posController->asignarRepartidorLogisticaCajero();
+        break;
     case 'arqueo_caja':
-    case 'cajero_arqueo':
         $posController->arqueoCaja();
         break;
     case 'abrir_caja_cajero':
@@ -387,6 +433,24 @@ switch($action) {
     case 'home_usuario':
         $controller->homeUsuario();
         break;
+    case 'terminos_condiciones':
+        // Ronda 5 (Trabajo 3): pagina estatica, sin BD ni login.
+        // Se incluye la vista directamente, sin controlador.
+        include 'Views/Home/terminos_condiciones.php';
+        break;
+    case 'preguntas_frecuentes':
+        // Ronda 27 (QA-157): pagina estatica, sin BD ni login.
+        include 'Views/Home/preguntas_frecuentes.php';
+        break;
+    case 'zonas_delivery':
+        // Ronda 27 (QA-157): pagina con los distritos de distrito_delivery
+        // (la consulta vive en la vista, con respaldo fijo si falla la BD).
+        include 'Views/Home/zonas_delivery.php';
+        break;
+    case 'preferencias_cookies':
+        // Ronda 27 (QA-157): pagina estatica, sin BD ni login.
+        include 'Views/Home/preferencias_cookies.php';
+        break;
     case 'home_admin':
         $controller->homeAdmin();
         break;
@@ -439,9 +503,6 @@ switch($action) {
     case 'crear_categoria':
         $catController->createCategoria();
         break;
-    case 'eliminar_categoria':
-        $catController->eliminarCategoria();
-        break;
     case 'actualizar_categoria':
         $catController->actualizarCategoria();
         break;
@@ -450,15 +511,6 @@ switch($action) {
         break;
 
     
-    case 'agregar_grupo':
-        $grupController->crearGrupo();
-        break;
-    case 'eliminar_grupo':
-        $grupController->eliminarGrupo();
-        break;
-    case 'actualizar_grupo':
-        $grupController->actualizarGrupo();
-        break;
     case 'toggle_grupo':
         $grupController->toggleStatus();
         break;
@@ -477,7 +529,6 @@ switch($action) {
         $producto->actualizarProducto();
         break;
     case 'toggle_status':
-    case 'toggle_producto':
         $producto->toggleStatus();
         break;
 
@@ -486,7 +537,6 @@ switch($action) {
     case 'inventario':
         $inventario->inventario();
         break;
-    case 'reponen_stock':
     case 'reponer_stock':
         $inventario->reponerStock();
         break;
@@ -549,14 +599,23 @@ switch($action) {
     case 'marcar_pedido_leido':
         $pedidoController->marcarPedidoLeido();
         break;
-    case 'marcar_todos_pedidos_leidos':
-        $pedidoController->marcarTodosPedidosLeidos();
-        break;
     case 'crear_pedido':
         $pedidoController->crearPedido();
         break;
     case 'mercadopago_retorno':
         $pedidoController->mercadopagoRetorno();
+        break;
+    case 'mercadopago_webhook':
+        $pedidoController->mercadopagoWebhook();
+        break;
+    case 'verificacion_pagos':
+        $pedidoController->verificacionPagos();
+        break;
+    case 'aprobar_verificacion_pago':
+        $pedidoController->aprobarVerificacionPago();
+        break;
+    case 'rechazar_verificacion_pago':
+        $pedidoController->rechazarVerificacionPago();
         break;
     case 'pedido_confirmado':
         $pedidoController->pedidoConfirmado();
@@ -573,6 +632,9 @@ switch($action) {
         break;
     case 'detalle_pedido_admin':
         $pedidoController->detallePedidoAdmin();
+        break;
+    case 'seguimiento_pedido':
+        $pedidoController->seguimientoPedido();
         break;
     case 'actualizar_estado_pedido':
         $pedidoController->actualizarEstadoPedido();
@@ -606,7 +668,6 @@ switch($action) {
     case 'proveedores_admin':
         $adminERP->proveedoresAdmin();
         break;
-    case 'crear_proveedor':
     case 'guardar_proveedor':
         $adminERP->crearProveedor();
         break;
@@ -616,7 +677,9 @@ switch($action) {
     case 'toggle_proveedor':
         $adminERP->toggleProveedor();
         break;
-    case 'registrar_compra_proveedor':
+    case 'eliminar_proveedor':
+        $adminERP->eliminarProveedor();
+        break;
     case 'guardar_compra':
         $adminERP->registrarCompraProveedor();
         break;
@@ -634,6 +697,9 @@ switch($action) {
         break;
     case 'delivery_admin':
         $adminERP->deliveryAdmin();
+        break;
+    case 'delivery_admin_datos':
+        $adminERP->deliveryAdminDatos();
         break;
     case 'asignar_repartidor':
         $adminERP->asignarRepartidor();

@@ -49,7 +49,20 @@ class UserAdminModel {
         $stmt->bindParam(':telefono', $telefono);
         $stmt->bindParam(':password', $passwordHash);
         $stmt->bindParam(':fecha_registro', $fecha_registro);
-        return $stmt->execute();
+        // RONDA 82 (auditoria): antes un correo duplicado lanzaba la
+        // PDOException 1062 y, si el llamador no la capturaba, el usuario
+        // veia un error 500. El controlador ya comprueba correoExiste()
+        // antes, pero por carrera (dos altas a la vez) la insercion tambien
+        // captura el 23000 y devuelve false. Toma: los datos del usuario.
+        // Devuelve: true si se creo, false si el correo ya existe.
+        try {
+            return $stmt->execute();
+        } catch (PDOException $e) {
+            if ($e->getCode() === '23000') {
+                return false;
+            }
+            throw $e;
+        }
     }
 
     public function createCajero($nombre, $apellido, $correo, $telefono, $password) {
@@ -64,7 +77,20 @@ class UserAdminModel {
         $stmt->bindParam(':telefono', $telefono);
         $stmt->bindParam(':password', $passwordHash);
         $stmt->bindParam(':fecha_registro', $fecha_registro);
-        return $stmt->execute();
+        // RONDA 82 (auditoria): antes un correo duplicado lanzaba la
+        // PDOException 1062 y, si el llamador no la capturaba, el usuario
+        // veia un error 500. El controlador ya comprueba correoExiste()
+        // antes, pero por carrera (dos altas a la vez) la insercion tambien
+        // captura el 23000 y devuelve false. Toma: los datos del usuario.
+        // Devuelve: true si se creo, false si el correo ya existe.
+        try {
+            return $stmt->execute();
+        } catch (PDOException $e) {
+            if ($e->getCode() === '23000') {
+                return false;
+            }
+            throw $e;
+        }
     }
 
     public function createRepartidor($nombre, $apellido, $correo, $telefono, $password) {
@@ -79,7 +105,20 @@ class UserAdminModel {
         $stmt->bindParam(':telefono', $telefono);
         $stmt->bindParam(':password', $passwordHash);
         $stmt->bindParam(':fecha_registro', $fecha_registro);
-        return $stmt->execute();
+        // RONDA 82 (auditoria): antes un correo duplicado lanzaba la
+        // PDOException 1062 y, si el llamador no la capturaba, el usuario
+        // veia un error 500. El controlador ya comprueba correoExiste()
+        // antes, pero por carrera (dos altas a la vez) la insercion tambien
+        // captura el 23000 y devuelve false. Toma: los datos del usuario.
+        // Devuelve: true si se creo, false si el correo ya existe.
+        try {
+            return $stmt->execute();
+        } catch (PDOException $e) {
+            if ($e->getCode() === '23000') {
+                return false;
+            }
+            throw $e;
+        }
     }
 
     public function updateUsuario($id_usuario, $nombre, $apellido, $correo, $telefono, $rol, $password = null) {

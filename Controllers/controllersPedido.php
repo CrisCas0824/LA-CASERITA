@@ -1,6 +1,7 @@
 <?php
 require_once 'Models/pedidoModel.php';
 require_once 'Core/ajaxHelper.php';
+require_once 'Core/Csrf.php';
 
 class ControllerPedido{
     private $pedidoModel;
@@ -52,8 +53,10 @@ class ControllerPedido{
     public function marcarPedidoLeido()
     {
         $this->validarSesion();
+        // QA-08: mutacion solo por POST + CSRF (antes aceptaba GET).
+        Csrf::requirePostAndToken('home_usuario');
         $idUsuario = (int)$_SESSION['usuario_id'];
-        $idPedido = (int)($_POST['id_pedido'] ?? ($_GET['id_pedido'] ?? 0));
+        $idPedido = (int)($_POST['id_pedido'] ?? 0);
         if ($idPedido > 0) {
             $this->pedidoModel->marcarPedidoLeido($idPedido, $idUsuario);
         }
@@ -65,17 +68,6 @@ class ControllerPedido{
         exit();
     }
 
-    public function marcarTodosPedidosLeidos()
-    {
-        $this->validarSesion();
-        $idUsuario = (int)$_SESSION['usuario_id'];
-        $this->pedidoModel->marcarTodosPedidosLeidos($idUsuario);
-        if (AjaxHelper::isAjax()) {
-            AjaxHelper::jsonResponse(true, 'Todos los pedidos marcados como leídos', ['restantes' => 0]);
-        }
-        header('Location: index.php?action=home_usuario');
-        exit();
-    }
 
     public function detallePedidoUsuario(){
         $this->validarSesion();
@@ -134,18 +126,45 @@ class ControllerPedido{
                 $idUsuario
             );
 
+        // RONDA 86: el historial de estados (seguimiento). El cliente ve
+        // TODO el historial (todas las horas de cambio de estado).
+        $historial = $this->pedidoModel->getHistorialEstados((int)$idPedido, 'cliente');
+
         if (AjaxHelper::isAjax()) {
             AjaxHelper::jsonResponse(
                 true,
                 'Detalle del pedido cargado.',
                 [
                     'pedido' => $pedido,
-                    'detalle' => $detalle
+                    'detalle' => $detalle,
+                    'historial' => $historial
                 ]
             );
         }
 
         include 'Views/Cuenta/detalle_pedido.php';
+    }
+
+    // QA-55: true si alguno de los campos escritos difiere de la dirección
+    // guardada (comparación normalizada; null y '' se consideran iguales).
+    private function direccionEscritaDifiere(array $guardada, $calle, $numero, $loteManzana, $distrito, $referencia): bool
+    {
+        $norm = static function ($v) {
+            return mb_strtolower(trim((string)($v ?? '')), 'UTF-8');
+        };
+        $pares = [
+            [$guardada['calle'] ?? '', $calle],
+            [$guardada['numero'] ?? '', $numero],
+            [$guardada['lote_manzana'] ?? '', $loteManzana],
+            [$guardada['distrito'] ?? '', $distrito],
+            [$guardada['referencia'] ?? '', $referencia],
+        ];
+        foreach ($pares as [$a, $b]) {
+            if ($norm($a) !== $norm($b)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public function crearPedido(){
@@ -237,16 +256,51 @@ class ControllerPedido{
             $referencia = trim($_POST['referencia'] ?? '');
             $idDistrito = filter_input(INPUT_POST, 'id_distrito', FILTER_VALIDATE_INT) ?: null;
 
+            // QA-55: la dirección escrita en el checkout ES la dirección de la
+            // venta (una sola fuente en `direccion`). Si el usuario tenía una
+            // guardada seleccionada pero escribió otra distinta, la escrita
+            // manda y se crea una dirección nueva con ella; nunca se usa la
+            // guardada ignorando lo escrito (eso divergía perfil vs venta).
+            // Si no tenía principal, la escrita pasa a ser su principal.
+            if ($idDireccion) {
+                $direccionGuardada = $direccionModel->getDireccionById((int)$idDireccion, $idUsuario);
+                if (!$direccionGuardada) {
+                    $this->responderErrorPedido(
+                        'La dirección no existe o no pertenece a tu cuenta.',
+                        403
+                    );
+                }
+                // Solo si escribió calle y distrito: con los campos vacíos se
+                // conserva la guardada (el formulario siempre los prellena).
+                if (!empty($calle) && !empty($distrito) && $this->direccionEscritaDifiere($direccionGuardada, $calle, $numero, $loteManzana, $distrito, $referencia)) {
+                    $idDireccion = null;
+                }
+            }
+
             // Si el usuario envió los campos de dirección directamente en el formulario
             if (!$idDireccion && !empty($calle) && !empty($distrito)) {
+                if (empty($idDistrito)) {
+                    $idDistrito = $direccionModel->obtenerIdDistritoPorNombre($distrito);
+                }
+                // Reutilizar una dirección idéntica ya guardada para no duplicar
+                // filas en cada compra con la misma dirección escrita.
+                // RONDA 25 (QA-141): la igualdad se compara por id_distrito.
+                $direccionIgual = $direccionModel->buscarDireccionIgual($idUsuario, $calle, $numero, $idDistrito, $loteManzana);
+                if ($direccionIgual) {
+                    $idDireccion = (int)$direccionIgual['id_direccion'];
+                    if (!$direccionModel->tieneDireccionPrincipal($idUsuario)) {
+                        $direccionModel->marcarComoPrincipal($idDireccion, $idUsuario);
+                    }
+                }
+            }
+            if (!$idDireccion && !empty($calle) && !empty($distrito)) {
+                $esPrincipal = $direccionModel->tieneDireccionPrincipal($idUsuario) ? 0 : 1;
+                // RONDA 25 (QA-140): sin departamento/provincia.
                 $idNueva = $direccionModel->crearDireccionCompleta(
                     $idUsuario,
-                    'Lambayeque',
-                    'Chiclayo',
-                    $distrito,
                     $calle,
                     $referencia,
-                    1,
+                    $esPrincipal,
                     $numero,
                     $loteManzana,
                     $idDistrito
@@ -292,118 +346,97 @@ class ControllerPedido{
         $metodoInfo = $this->pedidoModel->getMetodoPagoById((int)$idMetodo);
         $requiereVoucher = !empty($metodoInfo['requiere_comprobante']);
 
+        // QA-03: en ecommerce NUNCA llegan datos de tarjeta al backend
+        // (cc_numero/cc_cvv no se leen; el frontend tokeniza con el SDK de
+        // MercadoPago y la tarjeta se cobra por preferencia). Se eliminan
+        // del POST por si algun cliente antiguo los enviara.
+        unset($_POST['cc_numero'], $_POST['cc_cvv'], $_POST['cc_vencimiento']);
+
         $celularYP = trim($_POST['celular_yape_plin'] ?? $_POST['celular_remitente'] ?? '');
         $codigoYP = trim($_POST['codigo_yape_plin'] ?? $_POST['codigo_operacion'] ?? '');
-        $billetera = trim($_POST['billetera_seleccionada'] ?? 'Yape');
-
-        $ccNumero = trim($_POST['cc_numero'] ?? '');
-        $ccNombre = trim($_POST['cc_nombre'] ?? '');
 
         $nombreMetodo = strtolower($metodoInfo['nombre'] ?? '');
-        $esYapePlin = (strpos($nombreMetodo, 'yape') !== false || strpos($nombreMetodo, 'plin') !== false);
-        $esTarjeta = (strpos($nombreMetodo, 'tarjeta') !== false || strpos($nombreMetodo, 'crédito') !== false || strpos($nombreMetodo, 'debito') !== false);
+
+        // QA-03 / RONDA 16 (QA-111): en compras en linea se aceptan Yape,
+        // tarjeta y efectivo contra entrega. Plin y Transferencia siguen
+        // fuera del checkout online (tambien se filtran en
+        // CheckoutModel::getMetodosPagoActivos). El efectivo se excluia
+        // aqui desde la Ronda 1 y por eso el pedido se rechazaba al
+        // confirmar aunque el metodo apareciera activo en el checkout.
+        if (strpos($nombreMetodo, 'plin') !== false
+            || strpos($nombreMetodo, 'transferencia') !== false) {
+            $this->responderErrorPedido('Este método de pago no está disponible para compras en línea. Puedes pagar con Yape, tarjeta o efectivo contra entrega.', 422);
+        }
+
+        // RONDA 17 (QA-117): el monto en efectivo no puede ser negativo
+        // (defensa en el servidor; el cliente ya lo corrige a 0 al teclear).
+        if ((strpos($nombreMetodo, 'efectivo') !== false || strpos($nombreMetodo, 'recibir') !== false)
+            && isset($_POST['monto_efectivo']) && (float)$_POST['monto_efectivo'] < 0) {
+            $this->responderErrorPedido('El monto en efectivo no puede ser negativo.', 422);
+        }
+
+        $esYape = strpos($nombreMetodo, 'yape') !== false;
+        $esTarjeta = (strpos($nombreMetodo, 'tarjeta') !== false || strpos($nombreMetodo, 'crédito') !== false || strpos($nombreMetodo, 'credito') !== false || strpos($nombreMetodo, 'debito') !== false || strpos($nombreMetodo, 'débito') !== false);
 
         $datosVoucher = [];
+        $celularRemitente = '';
+        $codigoOperacion = '';
+        $titularOrigen = '';
 
-        if ($esYapePlin) {
+        if ($esYape) {
+            // Yape online: celular + codigo de aprobacion de la app (ver
+            // bloque de abajo). RONDA 16 (QA-109): ya NO se pide la captura
+            // de pantalla: el codigo de 6 digitos de la misma app Yape es
+            // la prueba. Queda "Pendiente" hasta que el cajero o el
+            // administrador lo acepte (RONDA 22, QA-130): no hay aprobacion
+            // directa (antes un codigo de 6 digitos lo marcaba pagado con
+            // un voucher ficticio).
             $celularLimpio = preg_replace('/\D/', '', $celularYP);
             $codigoLimpio = preg_replace('/\D/', '', $codigoYP);
 
             if (empty($celularLimpio) || strlen($celularLimpio) < 9 || !str_starts_with($celularLimpio, '9')) {
-                $this->responderErrorPedido('Ingresa un número de celular válido para ' . $billetera . ' (9 dígitos que inicie con 9).', 422);
+                $this->responderErrorPedido('Ingresa un número de celular válido para Yape (9 dígitos que inicie con 9).', 422);
             }
             if (empty($codigoLimpio) || strlen($codigoLimpio) < 6) {
-                $this->responderErrorPedido('Ingresa el código de aprobación de 6 dígitos de tu app ' . $billetera . '.', 422);
+                $this->responderErrorPedido('Ingresa el código de aprobación de 6 dígitos de tu app Yape.', 422);
             }
 
-            // Simulación Sandbox para Yape
-            if ($codigoLimpio === '000000' || substr($celularLimpio, -3) === '000') {
-                $this->responderErrorPedido('Pago rechazado por ' . $billetera . ': Saldo insuficiente en la cuenta. Por favor recarga tu saldo o intenta con otro medio de pago.', 422);
+            $celularRemitente = $celularLimpio;
+            $codigoOperacion = $codigoLimpio;
+            $titularOrigen = 'Cliente Yape';
+        }
+        // Tarjeta online: no se pide ni se usa ningun dato de tarjeta aqui.
+        // El pedido nace como pasarela y se cobra con la preferencia de
+        // MercadoPago (ver abajo). QA-17: el frontend envia mp_card_token
+        // (tokenizacion en cliente); el flujo de preferencia no lo consume:
+        // el token caduca sin usarse y nunca se lee ni se registra. Si se
+        // quiere cobrar directo con el token, ver docs (pendiente QA-17).
+
+        // RONDA 25 (QA-137): ningun metodo activo sube comprobante (Yape
+        // usa codigo + celular desde la Ronda 16; Transferencia esta
+        // inactiva). La columna captura_voucher se elimino de
+        // pago_verificacion: ya no se sube ni se guarda ningun archivo.
+        // El flujo Yape de codigo + celular NO se toca.
+        if ($esYape || $requiereVoucher) {
+            if (!$esYape) {
+                $celularRemitente = trim($_POST['celular_remitente'] ?? '');
+                $codigoOperacion = trim($_POST['codigo_operacion'] ?? '');
+                $titularOrigen = trim($_POST['titular_origen'] ?? '');
+
+                if (empty($celularRemitente) || strlen($celularRemitente) < 8) {
+                    $this->responderErrorPedido('Ingresa el número celular emisor del pago digital.', 422);
+                }
+                if (empty($codigoOperacion) || strlen($codigoOperacion) < 3) {
+                    $this->responderErrorPedido('Ingresa el código de operación que figura en tu constancia.', 422);
+                }
             }
 
-            $datosVoucher = [
-                'celular' => $celularLimpio,
-                'codigo' => $codigoLimpio,
-                'titular' => 'Cliente ' . $billetera,
-                'voucher' => 'PAGO_DIRECTO_' . strtoupper($billetera),
-                'billetera' => $billetera,
-                'aprobacion_directa' => true,
-                'pasarela_id' => 'mercadopago_' . strtolower($billetera)
-            ];
-        } elseif ($esTarjeta && !empty($ccNumero)) {
-            $nombreTitularUpper = strtoupper(trim($ccNombre));
-
-            // Simulación Sandbox oficial Mercado Pago para evaluación de rechazo
-            if (strpos($nombreTitularUpper, 'FUND') !== false) {
-                $this->responderErrorPedido('Pago rechazado: Tu tarjeta no cuenta con fondos suficientes. Por favor verifica tu saldo o intenta con otra tarjeta.', 422);
-            }
-            if (strpos($nombreTitularUpper, 'CONT') !== false || strpos($nombreTitularUpper, 'CALL') !== false) {
-                $this->responderErrorPedido('Pago rechazado: Tu banco requiere autorización previa para esta compra. Comunícate con tu entidad bancaria o usa otra tarjeta.', 422);
-            }
-            if (strpos($nombreTitularUpper, 'REJ') !== false || strpos($nombreTitularUpper, 'DECLINED') !== false || strpos($nombreTitularUpper, 'FAIL') !== false) {
-                $this->responderErrorPedido('Pago rechazado: La operación fue declinada por tu entidad financiera. Por favor intenta con otra tarjeta o medio de pago.', 422);
-            }
-            if (strpos($nombreTitularUpper, 'SECU') !== false) {
-                $this->responderErrorPedido('Pago rechazado: El código de seguridad (CVV) ingresado es incorrecto. Por favor verifica los 3 o 4 dígitos al reverso de tu tarjeta.', 422);
-            }
-            if (strpos($nombreTitularUpper, 'DATE') !== false) {
-                $this->responderErrorPedido('Pago rechazado: La fecha de vencimiento es inválida o ha expirado. Por favor revisa el mes y año de tu tarjeta.', 422);
-            }
-
-            $ultimos4 = substr(preg_replace('/\D/', '', $ccNumero), -4);
-            $datosVoucher = [
-                'celular' => '',
-                'codigo' => 'TC-' . $ultimos4,
-                'titular' => $ccNombre ?: 'Cliente Tarjeta',
-                'voucher' => 'PAGO_DIRECTO_TARJETA',
-                'billetera' => 'Tarjeta',
-                'aprobacion_directa' => true,
-                'pasarela_id' => 'mercadopago_tarjeta'
-            ];
-        } elseif ($requiereVoucher) {
-            $celularRemitente = trim($_POST['celular_remitente'] ?? '');
-            $codigoOperacion = trim($_POST['codigo_operacion'] ?? '');
-            $titularOrigen = trim($_POST['titular_origen'] ?? '');
-
-            if (empty($celularRemitente) || strlen($celularRemitente) < 8) {
-                $this->responderErrorPedido('Ingresa el número celular emisor del pago digital.', 422);
-            }
-            if (empty($codigoOperacion) || strlen($codigoOperacion) < 3) {
-                $this->responderErrorPedido('Ingresa el código de operación que figura en tu constancia.', 422);
-            }
-
-            if (!isset($_FILES['captura_voucher']) || $_FILES['captura_voucher']['error'] !== UPLOAD_ERR_OK) {
-                $this->responderErrorPedido('Debes adjuntar la captura de pantalla o foto del comprobante de pago.', 422);
-            }
-
-            $file = $_FILES['captura_voucher'];
-            $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
-            $finfo = finfo_open(FILEINFO_MIME_TYPE);
-            $mime = finfo_file($finfo, $file['tmp_name']);
-            finfo_close($finfo);
-
-            if (!in_array($mime, $allowedMimes, true)) {
-                $this->responderErrorPedido('El comprobante debe ser una imagen válida (JPG, PNG o WEBP).', 422);
-            }
-
-            $extensiones = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-            $ext = $extensiones[$mime] ?? 'jpg';
-            $nombreArchivo = 'voucher_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
-            $dirDestino = __DIR__ . '/../uploads/vouchers/';
-            if (!is_dir($dirDestino)) {
-                mkdir($dirDestino, 0777, true);
-            }
-
-            $rutaCompleta = $dirDestino . $nombreArchivo;
-            if (!move_uploaded_file($file['tmp_name'], $rutaCompleta)) {
-                $this->responderErrorPedido('Error al guardar el archivo del voucher en el servidor.', 500);
-            }
-
+            // Se guarda el codigo + celular para la aprobacion manual
+            // (tabla pago_verificacion). Sin archivo de comprobante.
             $datosVoucher = [
                 'celular' => $celularRemitente,
                 'codigo' => $codigoOperacion,
                 'titular' => $titularOrigen,
-                'voucher' => 'uploads/vouchers/' . $nombreArchivo,
                 'requiere' => true
             ];
         }
@@ -455,7 +488,37 @@ class ControllerPedido{
             );
         }
 
-        // Si es pago digital con Pasarela (Mercado Pago: Tarjetas, Yape, Plin)
+        // RONDA 32 (QA-168): simulador Yape — valida el codigo de
+        // aprobacion automaticamente, sin pasarela. Solo para Yape en
+        // ecommerce (el POS no pasa por crearPedido). Si el simulador esta
+        // activo (YAPE_SIMULADOR=true en .env, por defecto): el codigo
+        // 000000 significa que el numero NO tiene saldo -> se rechaza el
+        // pago (el pedido se cancela y el stock se restaura) y el cliente
+        // ve el error. CUALQUIER OTRO codigo se trata como si tuviera
+        // saldo -> se aprueba el pago (el pedido queda 'Pendiente' para que
+        // el administrador lo acepte, igual que un pago con tarjeta
+        // confirmado). Si el simulador esta apagado, el Yape sigue el flujo
+        // manual (el admin aprueba en Verificacion de pagos). Esto es un
+        // doble de prueba, NO una consulta real de saldo: ninguna pasarela
+        // puede verificar el saldo de un Yape por codigo sin una cuenta.
+        if ($esYape && Env::bool('YAPE_SIMULADOR', true)) {
+            require_once __DIR__ . '/../Models/verificacionPagoModel.php';
+            $verifModel = new VerificacionPagoModel();
+            if (($codigoOperacion ?? '') === '000000') {
+                $resSim = $verifModel->rechazarPagoSimulador((int)$resultado['id_pedido'], (int)$idUsuario, 'Saldo insuficiente (código de prueba 000000).');
+                if (!empty($resSim['ok'])) {
+                    $this->responderErrorPedido('El pago con Yape no pudo ser validado: la cuenta no tiene saldo suficiente. Revisa el código e inténtalo de nuevo.', 422);
+                }
+                error_log('QA-168 simulador Yape: no se pudo rechazar el pedido ' . $resultado['id_pedido'] . ' (queda manual).');
+            } else {
+                $resSim = $verifModel->aprobarPagoSimulador((int)$resultado['id_pedido'], (int)$idUsuario);
+                if (empty($resSim['ok'])) {
+                    error_log('QA-168 simulador Yape: no se pudo aprobar el pedido ' . $resultado['id_pedido'] . ' (queda manual): ' . ($resSim['mensaje'] ?? ''));
+                }
+            }
+        }
+
+        // Si es pago digital con Pasarela (Mercado Pago: Tarjetas)
         if (!empty($resultado['es_pasarela'])) {
             try {
                 require_once __DIR__ . '/../Core/MercadoPagoService.php';
@@ -499,7 +562,7 @@ class ControllerPedido{
 
             } catch (Throwable $e) {
                 error_log("Error creando preferencia Mercado Pago: " . $e->getMessage());
-                $this->responderErrorPedido('Error al conectar con la pasarela de pagos: ' . $e->getMessage(), 500);
+                $this->responderErrorPedido('Error al conectar con la pasarela de pagos. Inténtalo de nuevo.', 500);
             }
         }
 
@@ -543,22 +606,14 @@ class ControllerPedido{
         $this->validarSesion();
         $idUsuario = (int)$_SESSION['usuario_id'];
 
+        // QA-02: nunca se confia en $_GET['status']: la decision sale de
+        // consultar la API de MercadoPago con el payment_id.
         $paymentId   = trim($_GET['payment_id'] ?? ($_GET['collection_id'] ?? ''));
-        $status      = trim($_GET['status'] ?? ($_GET['collection_status'] ?? ''));
         $prefId      = trim($_GET['preference_id'] ?? '');
         $externalRef = trim($_GET['external_reference'] ?? '');
 
         require_once __DIR__ . '/../Core/MercadoPagoService.php';
         $mpService = new MercadoPagoService();
-
-        $paymentType = 'credit_card';
-        if (!empty($paymentId)) {
-            $pagoApi = $mpService->consultarPago($paymentId);
-            if ($pagoApi) {
-                $status = $pagoApi['status'] ?? $status;
-                $paymentType = $pagoApi['payment_type_id'] ?? $paymentType;
-            }
-        }
 
         $pedido = null;
         if (!empty($externalRef)) {
@@ -575,14 +630,45 @@ class ControllerPedido{
 
         $idPedido = (int)$pedido['id_pedido'];
 
-        if ($status === 'approved') {
-            // Confirmar y aprobar pedido automáticamente
-            $this->pedidoModel->confirmarPagoPasarela($idPedido, $paymentId, 'approved', $paymentType);
+        // Sin payment_id el usuario cancelo en el checkout (o la
+        // redireccion llego sin pago): el pedido NO debe quedar Pendiente
+        // como si fuera una compra valida. Se cancela si es un pedido de
+        // pasarela (tiene preference_id), sigue Pendiente y el pago nunca
+        // se aprobo.
+        // RONDA 36 (QA-175): antes solo se cancelaba si pasarela_status
+        // era 'pending', pero un pedido recien creado tiene pasarela_status
+        // NULL, asi que quedaba Pendiente con cualquier estado de pago
+        // (rechazado, cancelado, sin pago). Ahora se cancela siempre que
+        // el pago no se haya aprobado.
+        if ($paymentId === '') {
+            $esPasarela = !empty($pedido['pasarela_preference_id']);
+            $nuncaAprobado = ($pedido['pasarela_status'] ?? '') !== 'approved';
+            if ($esPasarela && $nuncaAprobado && ($pedido['estado'] ?? '') === 'Pendiente') {
+                $this->pedidoModel->cancelarPedidoPasarela($idPedido, 'cancelled');
+            }
+            $_SESSION['flash_error'] = 'El pago fue cancelado o rechazado por la pasarela de pagos. Por favor intenta de nuevo.';
+            header('Location: index.php?action=checkout');
+            exit();
+        }
 
-            // Vaciar carrito del usuario
+        $pagoApi = $mpService->consultarPago($paymentId);
+        if (!$pagoApi) {
+            $_SESSION['flash_error'] = 'No se pudo verificar el pago con la pasarela. Tu pedido sigue pendiente; revisa su estado en Mis pedidos.';
+            header('Location: index.php?action=pedido_confirmado&id=' . $idPedido);
+            exit();
+        }
+
+        $pedidoConfirmado = $this->confirmarPagoDesdeApi($pagoApi, $mpService);
+        if ($pedidoConfirmado === null) {
+            error_log('mercadopagoRetorno: verificacion fallida para payment ' . $paymentId . ' pedido ' . $idPedido . '.');
+            $_SESSION['flash_error'] = 'No se pudo verificar el pago con la pasarela. Tu pedido sigue pendiente; revisa su estado en Mis pedidos.';
+            header('Location: index.php?action=pedido_confirmado&id=' . $idPedido);
+            exit();
+        }
+
+        $statusApi = $pagoApi['status'] ?? '';
+        if ($statusApi === 'approved') {
             $_SESSION['carritos'][$idUsuario] = [];
-
-            // Enviar notificación por correo
             try {
                 require_once __DIR__ . '/../Models/notificacionEmailModel.php';
                 $notifEmail = new NotificacionEmailModel();
@@ -590,25 +676,107 @@ class ControllerPedido{
             } catch (Throwable $e) {
                 error_log("Error enviando correo de confirmación de pedido: " . $e->getMessage());
             }
-
             $_SESSION['flash_success'] = '¡Tu pago ha sido aprobado exitosamente! Tu pedido ya está en preparación.';
             header('Location: index.php?action=pedido_confirmado&id=' . $idPedido);
             exit();
-
-        } elseif ($status === 'in_process' || $status === 'pending') {
-            $this->pedidoModel->confirmarPagoPasarela($idPedido, $paymentId, 'pending', $paymentType);
+        } elseif ($statusApi === 'in_process' || $statusApi === 'pending') {
             $_SESSION['carritos'][$idUsuario] = [];
             $_SESSION['flash_info'] = 'Tu pago está en proceso de verificación por la entidad financiera.';
             header('Location: index.php?action=pedido_confirmado&id=' . $idPedido);
             exit();
-
         } else {
-            // Rechazado o cancelado
-            $this->pedidoModel->cancelarPedidoPasarela($idPedido, 'rejected');
             $_SESSION['flash_error'] = 'El pago fue cancelado o rechazado por la pasarela de pagos. Por favor intenta de nuevo.';
             header('Location: index.php?action=checkout');
             exit();
         }
+    }
+
+    /**
+     * QA-02: webhook de MercadoPago (confirmacion oficial). Sin sesion: se
+     * autentica por la firma HMAC (x-signature + x-request-id) contra el
+     * secreto MP_WEBHOOK_SECRET; sin secreto configurado falla cerrado.
+     * Despues de verificar la firma se consulta la API y se confirma con la
+     * misma logica compartida del retorno.
+     */
+    public function mercadopagoWebhook()
+    {
+        $raw = file_get_contents('php://input');
+        $datos = is_string($raw) ? json_decode($raw, true) : null;
+        $signature = $_SERVER['HTTP_X_SIGNATURE'] ?? '';
+        $requestId = $_SERVER['HTTP_X_REQUEST_ID'] ?? '';
+        $dataId = (string)($datos['data']['id'] ?? '');
+
+        require_once __DIR__ . '/../Core/MercadoPagoService.php';
+        $mpService = new MercadoPagoService();
+
+        if ($dataId === '' || !$mpService->verificarFirmaWebhook($dataId, $requestId, $signature)) {
+            http_response_code(401);
+            echo json_encode(['ok' => false]);
+            exit();
+        }
+
+        if (($datos['type'] ?? '') !== 'payment') {
+            http_response_code(200);
+            echo json_encode(['ok' => true]);
+            exit();
+        }
+
+        $pagoApi = $mpService->consultarPago($dataId);
+        if (!$pagoApi) {
+            http_response_code(200);
+            echo json_encode(['ok' => false]);
+            exit();
+        }
+
+        if ($this->confirmarPagoDesdeApi($pagoApi, $mpService) === null) {
+            error_log('mercadopagoWebhook: verificacion fallida para payment ' . $dataId . '.');
+        }
+
+        http_response_code(200);
+        echo json_encode(['ok' => true]);
+        exit();
+    }
+
+    /**
+     * QA-02: confirmacion compartida retorno/webhook a partir del pago de la
+     * API (nunca de $_GET). Verifica external_reference, monto, moneda y no
+     * reutilizacion del payment_id. Devuelve el pedido o null si algo falla.
+     */
+    private function confirmarPagoDesdeApi(array $pagoApi, MercadoPagoService $mpService): ?array
+    {
+        $paymentId = (string)($pagoApi['id'] ?? '');
+        $externalRef = (string)($pagoApi['external_reference'] ?? '');
+        if ($paymentId === '' || $externalRef === '') {
+            return null;
+        }
+        $pedido = $this->pedidoModel->getPedidoByCodigo($externalRef);
+        if (!$pedido || ($pedido['estado'] ?? '') === 'Cancelado') {
+            return null;
+        }
+        if (($pagoApi['currency_id'] ?? '') !== $mpService->getCurrencyId()) {
+            return null;
+        }
+        if (abs((float)($pagoApi['transaction_amount'] ?? 0) - (float)$pedido['total']) > 0.01) {
+            return null;
+        }
+        $otro = $this->pedidoModel->getPedidoByPaymentId($paymentId);
+        if ($otro && (int)$otro['id_pedido'] !== (int)$pedido['id_pedido']) {
+            return null;
+        }
+
+        $status = $pagoApi['status'] ?? '';
+        $paymentType = $pagoApi['payment_type_id'] ?? 'credit_card';
+        $idPedido = (int)$pedido['id_pedido'];
+        if ($status === 'approved') {
+            $this->pedidoModel->confirmarPagoPasarela($idPedido, $paymentId, 'approved', $paymentType);
+        } elseif ($status === 'pending' || $status === 'in_process') {
+            $this->pedidoModel->confirmarPagoPasarela($idPedido, $paymentId, 'pending', $paymentType);
+        } elseif (in_array($status, ['rejected', 'cancelled', 'refunded', 'charged_back'], true)) {
+            $this->pedidoModel->cancelarPedidoPasarela($idPedido, 'rejected');
+        } else {
+            return null;
+        }
+        return $pedido;
     }
 
     private function responderErrorPedido(
@@ -716,9 +884,69 @@ class ControllerPedido{
             AjaxHelper::jsonError('Pedido no encontrado.', 404);
         }
 
+        // RONDA 86: el historial de estados (seguimiento), ya filtrado
+        // segun el rol de quien lo mira.
+        $rolViewer = $_SESSION['usuario_rol'] ?? 'admin';
         AjaxHelper::jsonResponse(true, 'Detalle cargado.', [
-            'pedido'  => $pedido,
-            'detalle' => $detalle
+            'pedido'    => $pedido,
+            'detalle'   => $detalle,
+            'historial' => $this->pedidoModel->getHistorialEstados($idPedido, $rolViewer)
+        ]);
+    }
+
+    /**
+     * RONDA 86: seguimiento de un pedido (boton "Seguimiento" en Logistica
+     * de admin y cajero, y en el detalle del repartidor solo si es delivery).
+     * Toma: el id del pedido por GET. Devuelve (JSON): el codigo, el estado
+     * y el tipo de entrega del pedido, mas el historial de cambios de estado
+     * ya filtrado segun el rol de quien lo mira (admin/cajero/cliente: todo;
+     * repartidor: solo salio, entrego y cancelo). El repartidor solo puede
+     * ver pedidos que tiene asignados; el cliente solo los suyos.
+     */
+    public function seguimientoPedido()
+    {
+        $this->validarSesion();
+
+        $idPedido = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+        if (!$idPedido) {
+            AjaxHelper::jsonError('ID de pedido inválido.', 422);
+        }
+
+        $rol = $_SESSION['usuario_rol'] ?? '';
+        $idUsuario = (int)($_SESSION['usuario_id'] ?? 0);
+
+        if ($rol === 'repartidor') {
+            // Solo sus entregas asignadas.
+            require_once __DIR__ . '/../Models/deliveryModel.php';
+            $envio = (new DeliveryModel())->obtenerEnvioPorPedido((int)$idPedido);
+            if (!$envio || (int)($envio['id_repartidor'] ?? 0) !== $idUsuario) {
+                AjaxHelper::jsonError('Este pedido no está asignado a tu cuenta.', 403);
+            }
+            $pedido = $this->pedidoModel->getPedidoByIdAdmin((int)$idPedido);
+            if (!$pedido) {
+                AjaxHelper::jsonError('Pedido no encontrado.', 404);
+            }
+        } elseif ($rol === 'cliente') {
+            $pedido = $this->pedidoModel->getPedidoByIdAndUsuario((int)$idPedido, $idUsuario);
+            if (!$pedido) {
+                AjaxHelper::jsonError('El pedido no existe o no te pertenece.', 404);
+            }
+        } else {
+            // admin y cajero ven cualquier pedido.
+            $pedido = $this->pedidoModel->getPedidoByIdAdmin((int)$idPedido);
+            if (!$pedido) {
+                AjaxHelper::jsonError('Pedido no encontrado.', 404);
+            }
+        }
+
+        AjaxHelper::jsonResponse(true, 'Seguimiento cargado.', [
+            'pedido' => [
+                'id_pedido' => (int)$pedido['id_pedido'],
+                'codigo_pedido' => $pedido['codigo_pedido'] ?? '',
+                'estado' => $pedido['estado'] ?? '',
+                'tipo_entrega' => $pedido['tipo_entrega'] ?? '',
+            ],
+            'historial' => $this->pedidoModel->getHistorialEstados((int)$idPedido, $rol)
         ]);
     }
 
@@ -726,9 +954,8 @@ class ControllerPedido{
     {
         $this->validarAdmin();
 
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            AjaxHelper::jsonError('Método no permitido.', 405);
-        }
+        // QA-08: POST + CSRF (antes solo exigia POST).
+        Csrf::requirePostAndToken();
 
         $idPedido    = filter_input(INPUT_POST, 'id_pedido', FILTER_VALIDATE_INT);
         $nuevoEstado = trim($_POST['estado'] ?? '');
@@ -759,12 +986,15 @@ class ControllerPedido{
             }
         }
 
-        $ok = $this->pedidoModel->updateEstadoPedido($idPedido, $nuevoEstado);
+        // RONDA 22 (QA-131): updateEstadoPedido devuelve ['ok', 'mensaje']
+        // (al aceptar sin stock, el mensaje dice que producto falta).
+        $resEstado = $this->pedidoModel->updateEstadoPedido($idPedido, $nuevoEstado);
 
-        if ($ok) {
-            if ($esDelivery) {
-                $deliveryModel->sincronizarEstadoPorPedido($idPedido, $nuevoEstado);
-            }
+        if (!empty($resEstado['ok'])) {
+            // RONDA 82 (auditoria): la sincronizacion pedido<->envio ya la
+            // hace updateEstadoPedido dentro de su transaccion; llamar aqui
+            // era redundante (y con el texto crudo el switch no reconocia
+            // algunos estados).
 
             try {
                 require_once __DIR__ . '/../Models/notificacionEmailModel.php';
@@ -778,7 +1008,55 @@ class ControllerPedido{
                 'estado'    => $nuevoEstado
             ]);
         } else {
-            AjaxHelper::jsonError('No se pudo actualizar el estado.', 500);
+            AjaxHelper::jsonError($resEstado['mensaje'] ?? 'No se pudo actualizar el estado.', 422);
         }
     }
+
+    // QA-13: bandeja de verificacion de pagos (antes la vista
+    // Views/Admin/verificacion_pagos.php era inalcanzable: no existia ruta).
+    public function verificacionPagos()
+    {
+        $this->validarAdmin();
+        require_once 'Models/verificacionPagoModel.php';
+        $verifModel = new VerificacionPagoModel();
+        $filtro = $_GET['estado'] ?? null;
+        $verificaciones = $verifModel->listarVerificaciones($filtro);
+        include 'Views/Admin/verificacion_pagos.php';
+    }
+
+    public function aprobarVerificacionPago()
+    {
+        $this->validarAdmin();
+        Csrf::requirePostAndToken('verificacion_pagos');
+        $idVerificacion = filter_input(INPUT_POST, 'id_verificacion', FILTER_VALIDATE_INT);
+        if (!$idVerificacion) {
+            AjaxHelper::jsonError('Verificación inválida.', 422);
+        }
+        require_once 'Models/verificacionPagoModel.php';
+        $verifModel = new VerificacionPagoModel();
+        $res = $verifModel->aprobarPago((int)$idVerificacion, (int)$_SESSION['usuario_id']);
+        if (!empty($res['ok'])) {
+            AjaxHelper::jsonResponse(true, $res['mensaje'], ['id_pedido' => $res['id_pedido'] ?? null]);
+        }
+        AjaxHelper::jsonError($res['mensaje'] ?? 'No se pudo aprobar el pago.', 422);
+    }
+
+    public function rechazarVerificacionPago()
+    {
+        $this->validarAdmin();
+        Csrf::requirePostAndToken('verificacion_pagos');
+        $idVerificacion = filter_input(INPUT_POST, 'id_verificacion', FILTER_VALIDATE_INT);
+        $motivo = trim($_POST['motivo_rechazo'] ?? $_POST['motivo'] ?? '');
+        if (!$idVerificacion || $motivo === '') {
+            AjaxHelper::jsonError('Indica el motivo del rechazo.', 422);
+        }
+        require_once 'Models/verificacionPagoModel.php';
+        $verifModel = new VerificacionPagoModel();
+        $res = $verifModel->rechazarPago((int)$idVerificacion, (int)$_SESSION['usuario_id'], mb_substr($motivo, 0, 500));
+        if (!empty($res['ok'])) {
+            AjaxHelper::jsonResponse(true, $res['mensaje'], ['id_pedido' => $res['id_pedido'] ?? null]);
+        }
+        AjaxHelper::jsonError($res['mensaje'] ?? 'No se pudo rechazar el pago.', 422);
+    }
+
 }

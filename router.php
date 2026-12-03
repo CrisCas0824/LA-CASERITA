@@ -6,7 +6,7 @@ $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $path = rawurldecode($path);
 
 $blocked = '#/(?:\.git|\.agents|Config|Core|Controllers|Models|Views|database|scratch|backups)(?:/|$)#i';
-$blockedFiles = '#(?:^|/)\.|\.(?:env|sql|log|zip|token|timestamp|bak|ini|md|ya?ml|toml)$|(?:^|/)composer\.(?:json|lock)$#i';
+$blockedFiles = '#(?:^|/)\.|\.(?:env|sql|log|zip|token|timestamp|bak|ini|md|ya?ml|toml|json|txt|csv)$|(?:^|/)composer\.(?:json|lock)$#i';
 if (preg_match($blocked, $path) || preg_match($blockedFiles, $path)) {
     http_response_code(404);
     exit('Not found');

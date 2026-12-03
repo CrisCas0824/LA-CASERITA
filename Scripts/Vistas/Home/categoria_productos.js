@@ -188,20 +188,25 @@ $(document).ready(function () {
             });
 
             // Abrir Drawer de Filtros Móvil (IMAGEN 3)
+            // RONDA 26 (QA-154): tambien se bloquea <html> (clase filtros-open),
+            // no solo <body>: en movil el fondo de detras se seguia moviendo.
             $('#btnOpenMobileFiltros').on('click', function() {
                 $('#mobileFiltrosOverlay').addClass('active');
+                $('html').addClass('filtros-open');
                 $('body').css('overflow', 'hidden');
             });
 
             // Cerrar Drawer
             $('#btnCloseMobileFiltros, #btnAplicarFiltrosMobile').on('click', function() {
                 $('#mobileFiltrosOverlay').removeClass('active');
+                $('html').removeClass('filtros-open');
                 $('body').css('overflow', '');
             });
 
             $('#mobileFiltrosOverlay').on('click', function(e) {
                 if (e.target === this) {
                     $('#mobileFiltrosOverlay').removeClass('active');
+                    $('html').removeClass('filtros-open');
                     $('body').css('overflow', '');
                 }
             });

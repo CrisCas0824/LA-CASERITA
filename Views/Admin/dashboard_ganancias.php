@@ -71,18 +71,20 @@ $coloresMetodo = ['#7c3aed', '#16a34a', '#2563eb'];
 <!DOCTYPE html>
 <html lang="es">
 <head>
+    <!-- La Caserita — versión corregida v5 — 2026-11-06 — Rondas 1-5 (ver VERSION.txt en la raíz) -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard financiero — ERP La Caserita</title>
-    <link rel="icon" type="image/png" href="Images/logo_backup.png">
-    <link rel="stylesheet" href="Styles/global.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-home.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/admin-spa.css?v=<?= time(); ?>">
-    <link rel="stylesheet" href="Styles/Vistas/Admin/dashboard_ganancias.css?v=<?= filemtime(__DIR__ . '/../../Styles/Vistas/Admin/dashboard_ganancias.css'); ?>">
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="Scripts/admin-spa.js?v=<?= time(); ?>" defer></script>
-    <script src="Scripts/pagination.js?v=<?= time(); ?>"></script>
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="icon" type="image/png" href="Images/logo_backup.png?v=90">
+    <link rel="stylesheet" href="Styles/global.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-home.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-users-admin.css?v=90">
+    <link rel="stylesheet" href="Styles/admin-spa.css?v=90">
+    <link rel="stylesheet" href="Styles/Vistas/Admin/dashboard_ganancias.css?v=90">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
+    <script src="Scripts/admin-spa.js?v=90" defer></script>
+    <script src="Scripts/pagination.js?v=90"></script>
 </head>
 <body>
     <div class="admin-layout">
@@ -112,6 +114,16 @@ $coloresMetodo = ['#7c3aed', '#16a34a', '#2563eb'];
         <div class="fin-alert <?= $flash_error ? 'is-error' : ''; ?>">
             <?= htmlspecialchars($flash_error ?: $flash_success); ?>
         </div>
+    <?php endif; ?>
+
+    <?php if (!empty($mpConfigMsg)): ?>
+    <!-- RONDA 29 (QA-163): aviso de claves de MercadoPago (solo el
+         administrador lo ve). Las claves de pruebas empiezan por TEST- y
+         las de produccion por APP_USR-; si no son del modo configurado,
+         la tarjeta no se puede validar en el checkout. -->
+    <div class="fin-alert is-error">
+        <?= htmlspecialchars($mpConfigMsg); ?> Revisa las claves en el archivo .env (MP_PUBLIC_KEY y MP_ACCESS_TOKEN).
+    </div>
     <?php endif; ?>
 
     <section class="fin-summary-grid" aria-label="Indicadores principales">

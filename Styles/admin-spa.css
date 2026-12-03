@@ -94,25 +94,38 @@
 }
 
 
+/* RONDA 5 Ampliación X: X de cierre del toast del admin (SPA y respaldo de
+   flash-toast.js), mismo diseño que la del login (círculo claro #f0fdf4 con X
+   verde #15803d, giro 90° en hover). Antes: × gris #9ca3af sin borde ni fondo.
+   El icono SVG hereda currentColor, así que queda verde. */
 .toast-close {
-  background: none;
-  border: none;
-  color: #9ca3af;
-  cursor: pointer;
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    min-height: 20px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: #64748b;
+    font-size: 1.15rem;
+    font-family: Arial, sans-serif;
+    line-height: 1;
+    cursor: pointer;
+    text-decoration: none;
+    box-shadow: none;
+    transition: color 0.2s ease;
   margin-left: 10px;
-  padding: 4px;
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition:
-    background-color 0.2s,
-    color 0.2s;
 }
 
 .toast-close:hover {
-  background-color: #f3f4f6;
-  color: #4b5563;
+    background: transparent;
+    color: #0f172a;
 }
 
 

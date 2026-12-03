@@ -71,7 +71,11 @@ body {
     min-width: 0;
 }
 
+/* Ronda 6 (QA-77): Hace: la tarjeta es la referencia de posición de su X de
+   cierre (la X es position:absolute dentro de ella); sin esto la X se
+   colocaría respecto a la página y no respecto a la tarjeta. */
 .login-card {
+    position: relative;
     background: white;
     border-radius: clamp(12px, 2vw, 20px);
     padding: clamp(1.5rem, 4vw, 3rem) clamp(1.25rem, 3.5vw, 3rem);
@@ -611,6 +615,22 @@ html body input.success {
 
 /* ==============================================================================
    BOTÓN CERRAR CON EFECTO HOVER MODERNO
+   Ronda 6 (QA-77): Hace: esta regla es LA MISMA X del login (mismo círculo
+   clamp(36px, 8vw, 44px), borde 2px #15803d, fondo #f0fdf4, X #15803d, giro
+   90° en hover) para las páginas standalone de acceso (Recuperar, Nueva
+   contraseña, PIN), que NO cargan styles-auth-modal.css. Los valores son
+   idénticos a los de Styles/styles-auth-modal.css:45-81 y a la regla
+   unificada de Styles/global.css:557; por eso la X se ve igual en el login
+   y en Recuperar aunque cada página cargue hojas distintas. La posición
+   (absolute, top/right 16px) también la da esta regla, así que el enlace
+   de cierre ya no lleva style inline de posición.
+   Ronda 7 (QA-79): el glifo × de esta X ya NO lo define esta regla, sino
+   la regla única compartida de Styles/global.css (Ronda 7, QA-79), que
+   fija font-family: Arial y font-weight: 400 para que el × se vea igual
+   en el <a> de estas páginas que en el <button> del login (medido: el ×
+   de Arial tiene 64 píxeles verdes y trazo de 3px; el de Inter, 23
+   píxeles y trazo de 1px). Esta regla conserva la geometría (círculo,
+   anillo, relleno, posición) con los mismos valores que el login.
    ============================================================================== */
 .auth-modal-close-btn,
 .btn-close-cart,
@@ -630,10 +650,10 @@ html body input.success {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    border: 2px solid transparent;
+    border: 2px solid #15803d;
     border-radius: 50%;
-    background: #f1f5f9;
-    color: #64748b;
+    background: #f0fdf4;
+    color: #15803d;
     font-size: clamp(1.4rem, 4vw, 1.8rem);
     line-height: 1;
     cursor: pointer;
@@ -646,6 +666,11 @@ html body input.success {
         transform 0.2s ease;
 }
 
+/* Ronda 8 (QA-80): Hace: el botón (círculo) ya NO gira en hover:
+   transform none. Solo gira el glifo × (span .x-glyph), con la regla
+   compartida de Styles/global.css (Ronda 8, QA-80). Esta regla por hoja
+   se conserva por si global.css no carga, pero la compartida (0,3,2)
+   manda sobre ella (esta: 0,3,0 como máximo). El círculo queda quieto. */
 .auth-modal-close-btn:hover,
 .btn-close-cart:hover,
 .login-card .btn-close-universal:hover,
@@ -653,7 +678,7 @@ html body input.success {
     background: #f0fdf4;
     color: #15803d;
     border-color: #15803d;
-    transform: rotate(90deg);
+    transform: none;
 }
 
 /* ==============================================================================
@@ -729,12 +754,25 @@ html body input.success {
     text-decoration: none;
 }
 
-.auth-recovery-container {
-    grid-template-columns: 1fr;
+/* RONDA 5 (QA-70): Recuperar Contraseña ya NO oculta el panel de marca en
+   escritorio: usa el mismo .left-panel verde sólido (#15803d) que el PIN.
+   En móvil (<=768px) sigue oculto, ver la media query de abajo. */
+/* Ronda 6 (QA-76): Hace: en escritorio, Recuperar y PIN son una rejilla de 2
+   columnas (panel verde a la izquierda, formulario a la derecha), igual que
+   el modal de login (.auth-container-redesign). Sin esta regla, la rejilla
+   base .container usa auto-fit y la columna del panel no está garantizada.
+   NOTA: a propósito SIN el prefijo `html body`: con más especificidad esta
+   regla ganaría también dentro de la media query de móvil y el panel no se
+   ocultaría; así, en móvil, la regla de la media query (más abajo en el
+   archivo, misma especificidad) es la que manda: 1 columna, panel oculto. */
+.auth-recovery-container,
+.auth-pin-container {
+    grid-template-columns: minmax(280px, 1fr) minmax(340px, 1.05fr);
 }
 
-.auth-recovery-container .left-panel {
-    display: none;
+.auth-recovery-container .left-panel,
+.auth-pin-container .left-panel {
+    display: flex;
 }
 
 .auth-recovery-container .right-panel {
@@ -747,6 +785,14 @@ html body input.success {
     }
 
     .auth-pin-container .left-panel {
+        display: none;
+    }
+
+    .auth-recovery-container {
+        grid-template-columns: 1fr;
+    }
+
+    .auth-recovery-container .left-panel {
         display: none;
     }
 

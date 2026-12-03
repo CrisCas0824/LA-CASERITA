@@ -1,5 +1,6 @@
 <?php
 include_once 'Core/dataBase.php';
+require_once __DIR__ . '/../Core/Cache.php';
 
 class ProductoModel{
     private $conn;
@@ -25,34 +26,56 @@ class ProductoModel{
         return (bool)$stmt->fetchColumn();
     }
 
+    private function obtenerFirmaCatalogoDb() {
+        try {
+            $st = $this->conn->query("SELECT COUNT(*), COALESCE(SUM(p.stock), 0), COALESCE(SUM(inv.stock_actual), 0), COALESCE(SUM(p.precio), 0), COALESCE(SUM(p.activo), 0), COALESCE(MAX(inv.ultima_act), '') FROM producto p LEFT JOIN inventario inv ON p.id_producto = inv.id_producto");
+            return md5(json_encode($st->fetch(PDO::FETCH_NUM)));
+        } catch (Throwable $e) {
+            return '';
+        }
+    }
+
     public function getProduct(){
-        $query = "SELECT p.*, COALESCE(inv.stock_minimo, 5) AS stock_minimo, COALESCE(inv.stock_actual, p.stock) AS stock_actual
+        $firmaDb = $this->obtenerFirmaCatalogoDb();
+        $cached = Cache::get('cat:productos_todos');
+        if (is_array($cached) && isset($cached['firma'], $cached['rows']) && $firmaDb !== '' && $cached['firma'] === $firmaDb) {
+            return $cached['rows'];
+        }
+        // RONDA 25 (QA-145): id_grupo sale de categoria por el JOIN.
+        $query = "SELECT p.*, c.id_grupo AS id_grupo, COALESCE(inv.stock_minimo, 5) AS stock_minimo,
+                         COALESCE(inv.stock_actual, p.stock, 0) AS stock,
+                         COALESCE(inv.stock_actual, p.stock, 0) AS stock_actual
                   FROM producto p
+                  LEFT JOIN categoria c ON p.id_categoria = c.id_categoria
                   LEFT JOIN inventario inv ON p.id_producto = inv.id_producto";
         $stmt = $this->conn->prepare($query);
         $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $resultado = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        Cache::set('cat:productos_todos', ['firma' => $firmaDb, 'rows' => $resultado]);
+        return $resultado;
     }
 
     public function obtenerTodos(){
         return $this->getProduct();
     }
 
-    public function createProduct($id_categoria, $id_grupo, $titulo, $descripcion, $precio, $unidad_medida, $stock, $imagen, $es_sugerencia, $stock_minimo = 5, $ubicacion = 'Almacén principal', $codigo = null, $precio_anterior = null, $imagen_2 = null, $imagen_3 = null, $imagen_4 = null, $codigo_barras = null, $id_usuario = null){
+    // RONDA 25 (QA-145): sin $id_grupo (se resuelve por id_categoria ->
+    // categoria.id_grupo); el grupo sale del JOIN, no de la columna.
+    public function createProduct($id_categoria, $titulo, $descripcion, $precio, $unidad_medida, $stock, $imagen, $es_sugerencia, $stock_minimo = 5, $ubicacion = 'Almacén principal', $codigo = null, $precio_anterior = null, $imagen_2 = null, $imagen_3 = null, $imagen_4 = null, $codigo_barras = null, $id_usuario = null, $precio_costo = 0){
         try {
             $this->conn->beginTransaction();
 
-            $query = "INSERT INTO producto (id_categoria, id_grupo, nombre, titulo, descripcion, precio, precio_anterior, unidad_medida, stock, imagen, imagen_2, imagen_3, imagen_4, es_sugerencia, codigo, codigo_barras, activo) 
-                VALUES (:id_categoria, :id_grupo, :nombre, :titulo, :descripcion, :precio, :precio_anterior, :unidad_medida, :stock, :imagen, :imagen_2, :imagen_3, :imagen_4, :es_sugerencia, :codigo, :codigo_barras, 1)";
+            // RONDA 81: se guarda el precio_costo del producto nuevo.
+            $query = "INSERT INTO producto (id_categoria, titulo, descripcion, precio, precio_costo, precio_anterior, unidad_medida, stock, imagen, imagen_2, imagen_3, imagen_4, es_sugerencia, codigo, codigo_barras, activo) 
+                VALUES (:id_categoria, :titulo, :descripcion, :precio, :precio_costo, :precio_anterior, :unidad_medida, :stock, :imagen, :imagen_2, :imagen_3, :imagen_4, :es_sugerencia, :codigo, :codigo_barras, 1)";
 
             $stmt = $this->conn->prepare($query);
 
             $stmt->bindValue(':id_categoria', $id_categoria ?: null, PDO::PARAM_INT);
-            $stmt->bindValue(':id_grupo', $id_grupo ?: null, PDO::PARAM_INT);
-            $stmt->bindParam(':nombre', $titulo);
             $stmt->bindParam(':titulo', $titulo);
             $stmt->bindParam(':descripcion', $descripcion);
             $stmt->bindParam(':precio', $precio);
+            $stmt->bindValue(':precio_costo', ($precio_costo === null || $precio_costo === false || $precio_costo < 0) ? 0 : $precio_costo);
             $stmt->bindValue(':precio_anterior', ($precio_anterior !== null && $precio_anterior !== '') ? $precio_anterior : null);
             $stmt->bindParam(':unidad_medida', $unidad_medida);
             $stmt->bindParam(':stock', $stock);
@@ -98,11 +121,13 @@ class ProductoModel{
                     }
                 }
                 if ($idUserKardex > 0) {
+                    // RONDA 81: el stock inicial ya lleva su costo real (antes 0).
                     $stmtKdx = $this->conn->prepare("INSERT INTO kardex (id_producto, id_usuario, tipo_movimiento, motivo, cantidad, costo_unitario, precio_unitario, stock_anterior, stock_actual, referencia_id, referencia_tipo, fecha)
-                                                     VALUES (:id_producto, :id_usuario, 'ENTRADA', 'Stock inicial - Registro de producto', :cantidad, 0, :precio, 0, :stock_actual, NULL, 'registro_producto', NOW())");
+                                                     VALUES (:id_producto, :id_usuario, 'ENTRADA', 'Stock inicial - Registro de producto', :cantidad, :costo, :precio, 0, :stock_actual, NULL, 'registro_producto', NOW())");
                     $stmtKdx->bindParam(':id_producto', $id_producto, PDO::PARAM_INT);
                     $stmtKdx->bindParam(':id_usuario', $idUserKardex, PDO::PARAM_INT);
                     $stmtKdx->bindParam(':cantidad', $stockInicial, PDO::PARAM_INT);
+                    $stmtKdx->bindValue(':costo', ($precio_costo === null || $precio_costo === false || $precio_costo < 0) ? 0 : $precio_costo);
                     $stmtKdx->bindValue(':precio', $precio);
                     $stmtKdx->bindParam(':stock_actual', $stockInicial, PDO::PARAM_INT);
                     $stmtKdx->execute();
@@ -110,6 +135,8 @@ class ProductoModel{
             }
 
             $this->conn->commit();
+            // RONDA 46 (QA-202): el producto nuevo cambia el catalogo.
+            Cache::invalidarProducto();
             return true;
 
         } catch (Exception $e) {
@@ -119,13 +146,19 @@ class ProductoModel{
     }
 
     public function getProductofull(){
-        $query = "SELECT p.*, c.nombre AS categoria_nombre, gm.nombre AS grupo_nombre, gm.color AS grupo_color, gm.imagen AS grupo_imagen,
+        $firmaDb = $this->obtenerFirmaCatalogoDb();
+        $cached = Cache::get('cat:productos_full');
+        if (is_array($cached) && isset($cached['firma'], $cached['rows']) && $firmaDb !== '' && $cached['firma'] === $firmaDb) {
+            return $cached['rows'];
+        }
+        $query = "SELECT p.*, c.id_grupo AS id_grupo, c.nombre AS categoria_nombre, gm.nombre AS grupo_nombre, gm.color AS grupo_color, gm.imagen AS grupo_imagen,
                 mc.nombre AS momento_nombre, mc.id_momento,
                 COALESCE(inv.stock_minimo, 5) AS stock_minimo,
-                COALESCE(inv.stock_actual, p.stock) AS stock_actual
+                COALESCE(inv.stock_actual, p.stock, 0) AS stock,
+                COALESCE(inv.stock_actual, p.stock, 0) AS stock_actual
                 FROM producto p
                 LEFT JOIN categoria c ON p.id_categoria = c.id_categoria
-                LEFT JOIN grupo_momento gm ON p.id_grupo = gm.id_grupo
+                LEFT JOIN grupo_momento gm ON gm.id_grupo = c.id_grupo
                 LEFT JOIN momento_consumo mc ON gm.id_momento = mc.id_momento
                 LEFT JOIN inventario inv ON p.id_producto = inv.id_producto
                 WHERE p.activo = 1
@@ -133,7 +166,9 @@ class ProductoModel{
 
         $stmt = $this->conn->prepare($query);
         $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $resultado = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        Cache::set('cat:productos_full', ['firma' => $firmaDb, 'rows' => $resultado]);
+        return $resultado;
     }
 
     public function deleteProduct($id_producto) {
@@ -180,6 +215,8 @@ class ProductoModel{
             $stmtEliminar->bindValue(':id_producto', $id_producto, PDO::PARAM_INT);
             $stmtEliminar->execute();
             $this->conn->commit();
+            // RONDA 46 (QA-202): el producto borrado cambia el catalogo.
+            Cache::invalidarProducto();
 
             $rutaImagen = $producto['imagen'] ?? '';
             if ($rutaImagen !== '' && strpos($rutaImagen, 'http') !== 0 && is_file($rutaImagen)) {
@@ -210,52 +247,28 @@ class ProductoModel{
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function getProductosComplementarios($id_producto, $id_grupo) {
-        $query = "SELECT * FROM producto WHERE activo = 1
-                AND id_producto != :id_producto
-                AND id_grupo = :id_grupo
-                LIMIT 10";
 
-        $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(':id_producto', $id_producto, PDO::PARAM_INT);
-        $stmt->bindParam(':id_grupo', $id_grupo, PDO::PARAM_INT);
-        $stmt->execute();
-
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    public function getProductosStockBajo(){
-        $query = "SELECT p.id_producto, COALESCE(NULLIF(p.nombre, ''), p.titulo) AS titulo, p.imagen, p.unidad_medida,
-                         COALESCE(i.stock_actual, p.stock, 0) AS stock_actual,
-                         COALESCE(i.stock_minimo, 5) AS stock_minimo,
-                         COALESCE(i.ubicacion, 'Almacén principal') AS ubicacion
-                FROM producto p
-                LEFT JOIN inventario i ON i.id_producto = p.id_producto
-                WHERE p.activo = 1
-                AND COALESCE(i.stock_actual, p.stock, 0) <= COALESCE(i.stock_minimo, 5)
-                ORDER BY stock_actual ASC";
-
-        $stmt = $this->conn->prepare($query);
-        $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    public function updateProducto($id_producto, $id_categoria, $id_grupo, $titulo, $descripcion, $precio, $unidad_medida, $stock, $imagen, $es_sugerencia, $stock_minimo = null, $ubicacion = null, $codigo = null, $precio_anterior = null, $imagen_2 = null, $imagen_3 = null, $imagen_4 = null, $codigo_barras = null) {
+    // RONDA 82 (auditoria): getProductosStockBajo() eliminado: nadie lo
+    // llamaba (el aviso de stock bajo se calcula en el inventario).
+    public function updateProducto($id_producto, $id_categoria, $titulo, $descripcion, $precio, $unidad_medida, $stock, $imagen, $es_sugerencia, $stock_minimo = null, $ubicacion = null, $codigo = null, $precio_anterior = null, $imagen_2 = null, $imagen_3 = null, $imagen_4 = null, $codigo_barras = null, $precio_costo = null) {
         try {
             $this->conn->beginTransaction();
 
-            $query = "UPDATE producto SET id_categoria = :id_categoria, id_grupo = :id_grupo, nombre = :nombre, titulo = :titulo,
+            // RONDA 81: el costo se actualiza solo cuando el formulario lo trae
+            // (si es null, se deja el que ya tenia el producto).
+            $query = "UPDATE producto SET id_categoria = :id_categoria, titulo = :titulo,
                         descripcion = :descripcion, precio = :precio, precio_anterior = :precio_anterior, unidad_medida = :unidad_medida, stock = :stock,
-                        imagen = :imagen, imagen_2 = :imagen_2, imagen_3 = :imagen_3, imagen_4 = :imagen_4, es_sugerencia = :es_sugerencia, codigo = :codigo, codigo_barras = :codigo_barras WHERE id_producto = :id_producto";
+                        imagen = :imagen, imagen_2 = :imagen_2, imagen_3 = :imagen_3, imagen_4 = :imagen_4, es_sugerencia = :es_sugerencia, codigo = :codigo, codigo_barras = :codigo_barras" . ($precio_costo !== null ? ", precio_costo = :precio_costo" : "") . " WHERE id_producto = :id_producto";
 
             $stmt = $this->conn->prepare($query);
 
             $stmt->bindValue(':id_categoria', $id_categoria ?: null, PDO::PARAM_INT);
-            $stmt->bindValue(':id_grupo', $id_grupo ?: null, PDO::PARAM_INT);
-            $stmt->bindParam(':nombre', $titulo);
             $stmt->bindParam(':titulo', $titulo);
             $stmt->bindParam(':descripcion', $descripcion);
             $stmt->bindParam(':precio', $precio);
+            if ($precio_costo !== null) {
+                $stmt->bindValue(':precio_costo', ($precio_costo === false || $precio_costo < 0) ? 0 : $precio_costo);
+            }
             $stmt->bindValue(':precio_anterior', ($precio_anterior !== null && $precio_anterior !== '') ? $precio_anterior : null);
             $stmt->bindParam(':unidad_medida', $unidad_medida);
             $stmt->bindParam(':stock', $stock);
@@ -299,6 +312,8 @@ class ProductoModel{
             }
 
             $this->conn->commit();
+            // RONDA 46 (QA-202): el producto editado cambia el catalogo.
+            Cache::invalidarProducto();
             return true;
         } catch (Exception $e) {
             if ($this->conn->inTransaction()) {
@@ -309,13 +324,13 @@ class ProductoModel{
     }
 
     public function getProductoById($idProducto){
-        $query = "SELECT p.*, c.nombre AS categoria_nombre, c.nombre AS nombre_categoria, gm.nombre AS grupo_nombre,
+        $query = "SELECT p.*, c.id_grupo AS id_grupo, c.nombre AS categoria_nombre, c.nombre AS nombre_categoria, gm.nombre AS grupo_nombre,
                          gm.id_momento, mc.nombre AS momento_nombre,
                          COALESCE(inv.stock_minimo, 5) AS stock_minimo,
                          COALESCE(inv.stock_actual, p.stock) AS stock_actual
                   FROM producto p 
                   LEFT JOIN categoria c ON p.id_categoria = c.id_categoria 
-                  LEFT JOIN grupo_momento gm ON p.id_grupo = gm.id_grupo 
+                  LEFT JOIN grupo_momento gm ON gm.id_grupo = c.id_grupo 
                   LEFT JOIN momento_consumo mc ON gm.id_momento = mc.id_momento
                   LEFT JOIN inventario inv ON p.id_producto = inv.id_producto
                   WHERE p.id_producto = :id_producto LIMIT 1";
@@ -323,6 +338,42 @@ class ProductoModel{
         $stmt->bindValue(':id_producto', $idProducto, PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * QA-81: TOMA un array de ids de producto y DEVUELVE un mapa
+     * [id_producto => fila] con EXACTAMENTE las mismas columnas que
+     * getProductoById() (p.* + categoria/grupo/momento + stock de
+     * inventario). Sirve para resolver N+1: una sola consulta IN (...)
+     * en vez de una getProductoById() por item del carrito. Los ids
+     * inexistentes o inactivos simplemente no aparecen en el mapa; el
+     * llamador conserva su comportamiento (saltar el item). Con lista
+     * vacia no consulta la BD y devuelve [].
+     */
+    public function getProductosByIds(array $ids) {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        $ids = array_filter($ids, function($id) { return $id > 0; });
+        if (empty($ids)) {
+            return [];
+        }
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $query = "SELECT p.*, c.id_grupo AS id_grupo, c.nombre AS categoria_nombre, c.nombre AS nombre_categoria, gm.nombre AS grupo_nombre,
+                         gm.id_momento, mc.nombre AS momento_nombre,
+                         COALESCE(inv.stock_minimo, 5) AS stock_minimo,
+                         COALESCE(inv.stock_actual, p.stock) AS stock_actual
+                  FROM producto p
+                  LEFT JOIN categoria c ON p.id_categoria = c.id_categoria
+                  LEFT JOIN grupo_momento gm ON gm.id_grupo = c.id_grupo
+                  LEFT JOIN momento_consumo mc ON gm.id_momento = mc.id_momento
+                  LEFT JOIN inventario inv ON p.id_producto = inv.id_producto
+                  WHERE p.id_producto IN ($placeholders)";
+        $stmt = $this->conn->prepare($query);
+        $stmt->execute($ids);
+        $mapa = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $fila) {
+            $mapa[(int)$fila['id_producto']] = $fila;
+        }
+        return $mapa;
     }
 
     public function getVentasCount($id_producto) {
@@ -338,13 +389,23 @@ class ProductoModel{
             $query = "UPDATE producto SET activo = IF(activo = 1, 0, 1) WHERE id_producto = :id";
             $stmt = $this->conn->prepare($query);
             $stmt->bindValue(':id', $id_producto, PDO::PARAM_INT);
-            return $stmt->execute();
+            $ok = $stmt->execute();
+            if ($ok) {
+                // RONDA 46 (QA-202): activar/desactivar cambia el catalogo.
+                Cache::invalidarProducto();
+            }
+            return $ok;
         } else {
             $query = "UPDATE producto SET activo = :est WHERE id_producto = :id";
             $stmt = $this->conn->prepare($query);
             $stmt->bindValue(':est', (int)$estado, PDO::PARAM_INT);
             $stmt->bindValue(':id', $id_producto, PDO::PARAM_INT);
-            return $stmt->execute();
+            $ok = $stmt->execute();
+            if ($ok) {
+                // RONDA 46 (QA-202): activar/desactivar cambia el catalogo.
+                Cache::invalidarProducto();
+            }
+            return $ok;
         }
     }
 }

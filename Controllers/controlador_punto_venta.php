@@ -1,6 +1,7 @@
 <?php
 include_once 'Models/modelo_punto_venta.php';
 require_once 'Models/cajaModel.php';
+require_once 'Core/productoHelper.php';
 
 class ControladorPuntoVenta {
     private $model;
@@ -66,11 +67,14 @@ class ControladorPuntoVenta {
 
         $idUsuario = (int)$_SESSION['usuario_id'];
         $sesionActiva = $this->cajaModel->obtenerSesionActiva($idUsuario);
-        if (!$sesionActiva) {
-            $_SESSION['flash_error'] = 'Para ingresar a Caja POS y realizar ventas, primero debes aperturar la caja indicando el fondo inicial.';
-            $destino = ($_SESSION['usuario_rol'] ?? '') === 'admin' ? 'caja_admin' : 'panel_cajero';
-            header('Location: index.php?action=' . $destino);
-            exit();
+        $requiereApertura = !$sesionActiva;
+        if ($requiereApertura) {
+            // Sin turno abierto: se muestra el POS con su modal de apertura
+            // en esa misma pestana (no se redirige al Dashboard).
+            $sesionCaja = ['token_emparejamiento' => '', 'caja_id' => 'CAJA-01', 'estado_conexion' => 'esperando'];
+            $csrfToken = $_SESSION['csrf_token'] ?? '';
+            include 'Views/Cajero/caja_punto_venta.php';
+            return;
         }
 
         $sesionCaja = $this->model->obtenerSesionPorToken($sesionActiva['token_emparejamiento']);
@@ -118,23 +122,21 @@ class ControladorPuntoVenta {
 
     public function productosCatalogo() {
         $this->verificarRolCajero();
-        $productos = $this->model->listarProductosCatalogo();
+        // Misma consulta que el admin: InventarioModel::getInventario(true)
+        // (solo activos; mismo stock COALESCE inventario/producto, mismo
+        // stock mínimo, mismo orden: stock bajo primero, nombre A-Z).
+        // Antes usaba ModeloPuntoVenta::listarProductosCatalogo (otra consulta
+        // con su propio ORDER BY y LIMIT 200) y ya no se usa aquí.
+        require_once 'Models/inventoryModel.php';
+        $inventarioModel = new InventarioModel();
+        $productos = $inventarioModel->getInventario(true);
 
-        require_once 'Models/productModel.php';
-        $productoModel = new ProductoModel();
-        $productosStockBajo = $productoModel->getProductosStockBajo();
-
-        $idsStockBajo = array_flip(array_map('intval', array_column($productosStockBajo, 'id_producto')));
-        $productosPrioritarios = [];
-        $productosRestantes = [];
-        foreach ($productos as $producto) {
-            if (isset($idsStockBajo[(int)($producto['id_producto'] ?? 0)])) {
-                $productosPrioritarios[] = $producto;
-            } else {
-                $productosRestantes[] = $producto;
-            }
-        }
-        $productos = array_merge($productosPrioritarios, $productosRestantes);
+        // Stock bajo derivado de LA MISMA lista (antes: segunda consulta
+        // ProductoModel::getProductosStockBajo, con otro conteo y otro filtro).
+        // La vista solo usa count($productosStockBajo) para la tarjeta.
+        $productosStockBajo = array_values(array_filter($productos, function ($pr) {
+            return ProductoHelper::stockActual($pr) <= ProductoHelper::stockMinimo($pr);
+        }));
 
         include 'Views/Cajero/productos.php';
     }
@@ -142,10 +144,13 @@ class ControladorPuntoVenta {
     public function logisticaCajero() {
         $this->verificarRolCajero();
         require_once 'Models/pedidoModel.php';
+        require_once 'Models/deliveryModel.php';
         $pedidoModel = new PedidoModel();
 
         // Bandeja unificada de despacho y entregas, incluidos los finalizados.
         $bandejaPedidos = $pedidoModel->getPedidosBandeja(true);
+        // RONDA 63: repartidores para el modal "Asignar repartidor" del cajero.
+        $repartidores = (new DeliveryModel())->listarRepartidores();
 
         $nombre = htmlspecialchars($_SESSION['usuario_nombre'] ?? 'Cajero');
         $csrfToken = $_SESSION['csrf_token'] ?? '';
@@ -176,11 +181,14 @@ class ControladorPuntoVenta {
             exit();
         }
 
+        // RONDA 86: el historial de estados (seguimiento). El cajero ve
+        // TODO el historial (todas las horas de cambio de estado).
         echo json_encode([
             'success' => true,
             'data' => [
                 'pedido' => $pedido,
-                'detalle' => $pedidoModel->getDetallePedidoAdmin($idPedido)
+                'detalle' => $pedidoModel->getDetallePedidoAdmin($idPedido),
+                'historial' => $pedidoModel->getHistorialEstados($idPedido, 'cajero')
             ]
         ]);
         exit();
@@ -206,7 +214,16 @@ class ControladorPuntoVenta {
 
         $idPedido = filter_input(INPUT_POST, 'id_pedido', FILTER_VALIDATE_INT);
         $estado = trim((string)($_POST['estado'] ?? ''));
-        $permitidos = ['Pendiente', 'En Preparacion', 'En Camino', 'Listo para Recojo', 'Entregado', 'Cancelado'];
+        // RONDA 64: motivo de cancelacion (lo escribe el cajero en el modal).
+        $notas = trim((string)($_POST['notas'] ?? ''));
+        if ($estado === 'Cancelado' && $notas === '') {
+            http_response_code(422);
+            echo json_encode(['success' => false, 'message' => 'Describe el motivo de la cancelación.']);
+            exit();
+        }
+        $notasCorreo = $estado === 'Cancelado' ? '[Cancelación: ' . $notas . ']' : '';
+        // QA-205: 'Listo para Envio' (delivery) — antes no estaba y el cajero no lo veia en el modal.
+        $permitidos = ['Pendiente', 'En Preparacion', 'Listo para Envio', 'En Camino', 'Listo para Recojo', 'Entregado', 'Cancelado'];
         if (!$idPedido || !in_array($estado, $permitidos, true)) {
             http_response_code(422);
             echo json_encode(['success' => false, 'message' => 'Estado o pedido inválido.']);
@@ -238,24 +255,93 @@ class ControladorPuntoVenta {
 
         $estadoAnterior = (string)($pedido['estado'] ?? '');
 
-        if (!$pedidoModel->updateEstadoPedido($idPedido, $estado)) {
-            http_response_code(500);
-            echo json_encode(['success' => false, 'message' => 'No se pudo actualizar el estado.']);
+        // RONDA 22 (QA-131): updateEstadoPedido devuelve ['ok', 'mensaje'].
+        $resEstado = $pedidoModel->updateEstadoPedido($idPedido, $estado);
+        if (empty($resEstado['ok'])) {
+            http_response_code(422);
+            echo json_encode(['success' => false, 'message' => $resEstado['mensaje'] ?? 'No se pudo actualizar el estado.']);
             exit();
         }
 
-        if ($esDelivery) {
-            $deliveryModel->sincronizarEstadoPorPedido($idPedido, $estado);
-        }
+        // RONDA 82 (auditoria): la sincronizacion pedido<->envio ya la hace
+        // updateEstadoPedido dentro de su transaccion; llamar aqui era
+        // redundante.
 
         try {
             require_once __DIR__ . '/../Models/notificacionEmailModel.php';
-            (new NotificacionEmailModel())->enviarActualizacionEstado($idPedido, $estado, '', $estadoAnterior);
+            (new NotificacionEmailModel())->enviarActualizacionEstado($idPedido, $estado, $notasCorreo, $estadoAnterior);
         } catch (Throwable $e) {
             error_log('No se pudo enviar el aviso de estado del pedido ' . $idPedido . ': ' . $e->getMessage());
         }
 
         echo json_encode(['success' => true, 'message' => 'Estado actualizado correctamente.']);
+        exit();
+    }
+
+    public function asignarRepartidorLogisticaCajero() {
+        // RONDA 63: el cajero asigna repartidor desde su bandeja de Logistica.
+        // Toma (POST): id_pedido, id_repartidor, csrf_token. Devuelve: JSON
+        // {success, message}. Solo delivery en 'Listo para Envio' (QA-186);
+        // el modelo valida que el destino tenga rol 'repartidor' (QA-43).
+        $this->verificarRolCajero();
+        header('Content-Type: application/json; charset=utf-8');
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            echo json_encode(['success' => false, 'message' => 'Método no permitido.']);
+            exit();
+        }
+
+        $csrfSesion = $_SESSION['csrf_token'] ?? '';
+        $csrfRecibido = (string)($_POST['csrf_token'] ?? '');
+        if ($csrfSesion === '' || !hash_equals($csrfSesion, $csrfRecibido)) {
+            http_response_code(419);
+            echo json_encode(['success' => false, 'message' => 'La sesión expiró. Recarga la página.']);
+            exit();
+        }
+
+        $idPedido = filter_input(INPUT_POST, 'id_pedido', FILTER_VALIDATE_INT);
+        $idRepartidor = filter_input(INPUT_POST, 'id_repartidor', FILTER_VALIDATE_INT);
+        if (!$idPedido || !$idRepartidor) {
+            http_response_code(422);
+            echo json_encode(['success' => false, 'message' => 'Pedido o repartidor inválido.']);
+            exit();
+        }
+
+        require_once 'Models/pedidoModel.php';
+        require_once 'Models/deliveryModel.php';
+        $pedidoModel = new PedidoModel();
+        $deliveryModel = new DeliveryModel();
+        $pedido = $pedidoModel->getPedidoByIdAdmin($idPedido);
+        if (!$pedido) {
+            http_response_code(404);
+            echo json_encode(['success' => false, 'message' => 'Pedido no encontrado.']);
+            exit();
+        }
+
+        $esDelivery = strtolower((string)($pedido['tipo_entrega'] ?? '')) === 'delivery';
+        $estado = (string)($pedido['estado'] ?? '');
+        if (!$esDelivery || $estado !== 'Listo para Envio') {
+            http_response_code(422);
+            echo json_encode(['success' => false, 'message' => 'Solo se puede asignar repartidor cuando el pedido está listo para envío.']);
+            exit();
+        }
+
+        $envio = $deliveryModel->obtenerEnvioPorPedido($idPedido);
+        if (!$envio || empty($envio['id_envio'])) {
+            http_response_code(422);
+            echo json_encode(['success' => false, 'message' => 'El pedido no tiene un envío registrado.']);
+            exit();
+        }
+
+        $asignado = $deliveryModel->asignarRepartidor((int)$envio['id_envio'], $idRepartidor);
+        if (!$asignado) {
+            http_response_code(422);
+            echo json_encode(['success' => false, 'message' => 'El repartidor seleccionado no existe o no tiene el rol de repartidor.']);
+            exit();
+        }
+
+        echo json_encode(['success' => true, 'message' => 'Repartidor asignado correctamente.']);
         exit();
     }
 
@@ -283,10 +369,11 @@ class ControladorPuntoVenta {
             $_SESSION['flash_error'] = 'Ingresa un fondo inicial válido.';
         } else {
             $idUsuario = (int)$_SESSION['usuario_id'];
-            $resultado = $this->cajaModel->abrirCaja($idUsuario, (float)$monto, 'CAJA-CJ-' . $idUsuario);
+            $resultado = $this->cajaModel->abrirCaja($idUsuario, (float)$monto, 'CAJA-01');
             $_SESSION[$resultado['ok'] ? 'flash_success' : 'flash_error'] = $resultado['mensaje'];
         }
-        header('Location: index.php?action=arqueo_caja');
+        $destinoApertura = (isset($_POST['origen']) && $_POST['origen'] === 'pos') ? 'pos' : 'arqueo_caja';
+        header('Location: index.php?action=' . $destinoApertura);
         exit();
     }
 
@@ -315,10 +402,10 @@ class ControladorPuntoVenta {
         $sesion = $this->cajaModel->obtenerSesionActiva((int)$_SESSION['usuario_id']);
         $montoReal = filter_input(INPUT_POST, 'monto_cierre_real', FILTER_VALIDATE_FLOAT);
         $observacion = trim($_POST['observacion_cierre'] ?? '');
-        if (!$sesion || $montoReal === false || $montoReal === null || $montoReal < 0 || $observacion === '') {
-            $_SESSION['flash_error'] = 'Ingresa el efectivo contado y una observación para cerrar tu caja.';
+        if (!$sesion || $montoReal === false || $montoReal === null || $montoReal < 0) {
+            $_SESSION['flash_error'] = 'Ingresa el efectivo contado para cerrar tu caja.';
         } else {
-            $resultado = $this->cajaModel->cerrarCaja((int)$sesion['id_sesion'], (float)$montoReal, mb_substr($observacion, 0, 500));
+            $resultado = $this->cajaModel->cerrarCaja((int)$sesion['id_sesion'], (float)$montoReal, mb_substr($observacion, 0, 500), (int)$_SESSION['usuario_id']);
             $_SESSION[$resultado['ok'] ? 'flash_success' : 'flash_error'] = $resultado['mensaje'];
         }
         header('Location: index.php?action=arqueo_caja');
@@ -418,10 +505,21 @@ class ControladorPuntoVenta {
         }
 
         $exito = $this->model->validarEmparejamiento($token, $dispositivo);
+        if (!$exito) {
+            // Si el celular quedó con un token rotado previo en memoria, resincronizar con la sesión abierta de caja
+            $sesionAbierta = $this->cajaModel->obtenerSesionActivaEmpleado();
+            if ($sesionAbierta && !empty($sesionAbierta['token_emparejamiento'])) {
+                $token = (string)$sesionAbierta['token_emparejamiento'];
+                $exito = $this->model->validarEmparejamiento($token, $dispositivo);
+            }
+        }
         if ($exito) {
-            $this->guardarEscanerActivo($token);
+            // El token debe mantenerse estable durante la sesión de caja abierta para que la PC
+            // (TOKEN_SESION) y la cola de archivos temporales (.queue/.state/.destination) coincidan.
+            $tokenActivo = $token;
+            $this->guardarEscanerActivo($tokenActivo);
             try {
-                $scannerActivo = $scannerModel->isScannerEnabled($token);
+                $scannerActivo = $scannerModel->isScannerEnabled($tokenActivo);
             } catch (RuntimeException $e) {
                 error_log('Error consultando el estado temporal del escáner: ' . $e->getMessage());
                 http_response_code(500);
@@ -429,11 +527,11 @@ class ControladorPuntoVenta {
                 exit();
             }
             if (!$scannerActivo || !$camaraActiva) {
-                $this->model->desconectarEmparejamiento($token);
+                $this->model->desconectarEmparejamiento($tokenActivo);
             }
             echo json_encode([
                 'status' => 'success',
-                'token' => $token,
+                'token' => $tokenActivo,
                 'dispositivo_info' => $dispositivo,
                 'scanner_activo' => $scannerActivo,
                 'camara_activa' => $camaraActiva,
@@ -569,9 +667,10 @@ class ControladorPuntoVenta {
             }
             $stampFile = $this->rutaPingEscaner($token);
             $lastMobilePing = is_file($stampFile) ? (int)@file_get_contents($stampFile) : 0;
+            // QA-04: respuesta de solo lectura: no se devuelve el token
+            // (quien llamo ya lo conoce; lo envio el mismo).
             echo json_encode([
                 'status' => 'success',
-                'token' => $token,
                 'estado_conexion' => time() - $lastMobilePing <= 12 ? 'conectado' : 'esperando',
                 'dispositivo_info' => 'Escáner administrativo',
                 'scanner_activo' => $scannerActivo,
@@ -594,16 +693,10 @@ class ControladorPuntoVenta {
             }
         }
 
-        if (empty($token)) {
-            require_once 'Core/dataBase.php';
-            $db = (new DataBase())->getConnection();
-            $stmt = $db->query("SELECT token_emparejamiento FROM sesion_caja WHERE estado = 'abierta' ORDER BY id_sesion DESC LIMIT 1");
-            $r = $stmt->fetch(PDO::FETCH_ASSOC);
-            if ($r && !empty($r['token_emparejamiento'])) {
-                $token = $r['token_emparejamiento'];
-            }
-        }
-
+        // QA-04: sin token no hay sesion. El fallback anterior tomaba el
+        // token de la ULTIMA caja abierta y lo devolvia a cualquiera que
+        // llamara sin token (cualquier solicitud sin token obtenia y usaba
+        // el token de la ultima caja). Sin sesion web propia ni token, error.
         if (empty($token)) {
             echo json_encode(['status' => 'error', 'message' => 'Sin token de sesión']);
             exit();
@@ -624,62 +717,6 @@ class ControladorPuntoVenta {
             echo json_encode(['status' => 'error', 'message' => 'No se pudo consultar el estado del escáner.']);
             exit();
         }
-        $items = json_decode($sesionData['items_json'] ?? '[]', true);
-        if (is_array($items) && !empty($items)) {
-            $idsToFix = [];
-            foreach ($items as $it) {
-                $idItem = (int)($it['id_producto'] ?? 0);
-                if ($idItem <= 0) continue;
-                $needsImg = empty($it['imagen']) && empty($it['imagen_url']);
-                $needsName = trim((string)($it['nombre'] ?? '')) === '';
-                $needsPrevPrice = !array_key_exists('precio_anterior', $it);
-                if ($needsImg || $needsName || $needsPrevPrice) {
-                    $idsToFix[] = $idItem;
-                }
-            }
-            $idsToFix = array_values(array_unique($idsToFix));
-            if (!empty($idsToFix)) {
-                require_once 'Core/dataBase.php';
-                $dbTmp = (new DataBase())->getConnection();
-                $placeholders = implode(',', array_fill(0, count($idsToFix), '?'));
-                $stFix = $dbTmp->prepare("SELECT id_producto,
-                        COALESCE(NULLIF(imagen, ''), NULLIF(imagen_url, '')) AS img,
-                        COALESCE(NULLIF(nombre, ''), titulo) AS nombre,
-                        precio_anterior
-                    FROM producto WHERE id_producto IN ($placeholders)");
-                $stFix->execute($idsToFix);
-                $mapFix = [];
-                foreach ($stFix->fetchAll(PDO::FETCH_ASSOC) as $row) {
-                    $mapFix[(int)$row['id_producto']] = $row;
-                }
-                $updatedAny = false;
-                foreach ($items as &$it) {
-                    $idItem = (int)($it['id_producto'] ?? 0);
-                    if (!isset($mapFix[$idItem])) continue;
-                    if ((empty($it['imagen']) && empty($it['imagen_url'])) && !empty($mapFix[$idItem]['img'])) {
-                        $it['imagen'] = $mapFix[$idItem]['img'];
-                        $it['imagen_url'] = $mapFix[$idItem]['img'];
-                        $updatedAny = true;
-                    }
-                    if (trim((string)($it['nombre'] ?? '')) === '' && trim((string)($mapFix[$idItem]['nombre'] ?? '')) !== '') {
-                        $it['nombre'] = $mapFix[$idItem]['nombre'];
-                        $updatedAny = true;
-                    }
-                    if (!array_key_exists('precio_anterior', $it)) {
-                        $it['precio_anterior'] = $mapFix[$idItem]['precio_anterior'] !== null
-                            ? (float)$mapFix[$idItem]['precio_anterior']
-                            : null;
-                        $updatedAny = true;
-                    }
-                }
-                unset($it);
-                if ($updatedAny) {
-                    $stmtSave = $dbTmp->prepare("UPDATE sesion_caja SET items_json = :items WHERE token_emparejamiento = :token");
-                    $stmtSave->execute([':items' => json_encode($items), ':token' => $token]);
-                }
-            }
-        }
-
         $stampFile = $this->rutaPingEscaner($token);
         $sharedStampFile = $this->rutaPingEscanerCompartido();
         $lastMobilePing = is_file($stampFile) ? (int)@file_get_contents($stampFile) : 0;
@@ -689,15 +726,13 @@ class ControladorPuntoVenta {
         $lastMobilePing = max($lastMobilePing, $sharedMobilePing);
         $connectionState = time() - $lastMobilePing <= 12 ? $sesionData['estado_conexion'] : 'esperando';
 
+        // Los ítems del carrito POS se gestionan en JavaScript/localStorage en el cliente, no en sesion_caja.
         echo json_encode([
             'status' => 'success',
-            'token' => $sesionData['token_emparejamiento'],
             'estado_conexion' => $connectionState,
             'dispositivo_info' => $sesionData['dispositivo_info'],
             'scanner_activo' => $scannerActivo,
-            'scanner_destino' => $scannerDestino,
-            'total_venta' => (float)$sesionData['total_venta'],
-            'items' => $items
+            'scanner_destino' => $scannerDestino
         ]);
         exit();
     }
@@ -718,9 +753,10 @@ class ControladorPuntoVenta {
                 'data' => $productos ?: []
             ]);
         } catch (\Throwable $e) {
+            error_log('apiBuscarProductos fallo: ' . $e->getMessage());
             echo json_encode([
                 'status' => 'error',
-                'message' => 'Error al buscar productos: ' . $e->getMessage()
+                'message' => 'No se pudieron buscar los productos. Inténtalo de nuevo.'
             ]);
         }
         exit();
@@ -732,6 +768,7 @@ class ControladorPuntoVenta {
         $token = filter_input(INPUT_POST, 'token', FILTER_SANITIZE_SPECIAL_CHARS);
         $idProducto = filter_input(INPUT_POST, 'id_producto', FILTER_VALIDATE_INT);
         $codigoBarras = filter_input(INPUT_POST, 'codigo_barras', FILTER_SANITIZE_SPECIAL_CHARS);
+        $cantidadActual = (int)(filter_input(INPUT_POST, 'cantidad_actual', FILTER_VALIDATE_INT) ?: 0);
 
         if (!$token || (!$codigoBarras && !$idProducto)) {
             echo json_encode(['status' => 'error', 'message' => 'Parámetros incompletos (token y código son requeridos)']);
@@ -744,7 +781,7 @@ class ControladorPuntoVenta {
             exit();
         }
 
-        $resultado = $this->model->agregarProductoPorCodigo($token, $idProducto ?: $codigoBarras, (bool)$idProducto);
+        $resultado = $this->model->agregarProductoPorCodigo($token, $idProducto ?: $codigoBarras, (bool)$idProducto, max(0, $cantidadActual));
         echo json_encode($resultado);
         exit();
     }
@@ -812,7 +849,38 @@ class ControladorPuntoVenta {
             exit();
         }
 
-        $resultado = $this->model->finalizarVenta($token, $metodoPago, $montoRecibido, $clienteDni, $clienteNombre, $pagos);
+        // QA-08: CSRF en esta mutacion (la pagina POS envia csrf_token en
+        // el FormData; ver Scripts/Vistas/Cajero/caja_punto_venta.js).
+        $csrfSesion = $_SESSION['csrf_token'] ?? '';
+        $csrfRecibido = (string)($_POST['csrf_token'] ?? '');
+        if ($csrfSesion === '' || $csrfRecibido === '' || !hash_equals($csrfSesion, $csrfRecibido)) {
+            http_response_code(419);
+            echo json_encode(['status' => 'error', 'message' => 'La sesión de seguridad expiró. Recarga la página.']);
+            exit();
+        }
+
+        // QA-03 (POS): verificacion explicita del cajero (Yape con codigo,
+        // tarjeta en terminal). La valida finalizarVenta().
+        $verificacion = [
+            'yape_verificado' => filter_var($_POST['yape_verificado'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            'yape_codigo' => trim((string)($_POST['yape_codigo'] ?? '')),
+            'tarjeta_verificado' => filter_var($_POST['tarjeta_verificado'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            'tarjeta_comprobante' => trim((string)($_POST['tarjeta_comprobante'] ?? '')),
+        ];
+
+        // Los ítems de la orden llegan desde el estado local (JavaScript) del POS
+        $itemsRaw = $_POST['items'] ?? '';
+        $items = [];
+        if (is_string($itemsRaw) && $itemsRaw !== '') {
+            $decodedItems = json_decode($itemsRaw, true);
+            if (is_array($decodedItems)) {
+                $items = $decodedItems;
+            }
+        } elseif (is_array($itemsRaw)) {
+            $items = $itemsRaw;
+        }
+
+        $resultado = $this->model->finalizarVenta($token, $metodoPago, $montoRecibido, $clienteDni, $clienteNombre, $pagos, $verificacion, $items);
         echo json_encode($resultado);
         exit();
     }
@@ -857,6 +925,13 @@ class ControladorPuntoVenta {
         }
         $sesionToken = $token !== '' ? $this->model->obtenerSesionPorToken($token) : null;
         if (!$esSesionAdministrativa && (!$sesionToken || ($sesionToken['estado'] ?? '') !== 'abierta')) {
+            $sesionAbierta = $this->cajaModel->obtenerSesionActivaEmpleado();
+            if ($sesionAbierta && !empty($sesionAbierta['token_emparejamiento'])) {
+                $token = (string)$sesionAbierta['token_emparejamiento'];
+                $sesionToken = $this->model->obtenerSesionPorToken($token);
+            }
+        }
+        if (!$esSesionAdministrativa && (!$sesionToken || ($sesionToken['estado'] ?? '') !== 'abierta')) {
             http_response_code(409);
             echo json_encode(['ok' => false, 'mensaje' => 'La sesión del escáner no es válida o expiró.']);
             exit();
@@ -883,7 +958,10 @@ class ControladorPuntoVenta {
     public function apiObtenerEscaneosPendientes() {
         header('Content-Type: application/json');
 
-        $token = trim($_GET['token'] ?? ($_GET['amp;token'] ?? ''));
+        // QA-42: el token llega por cuerpo POST o cabecera X-Scanner-Token
+        // (el frontend ya no lo pone en la URL); se mantiene $_GET como
+        // respaldo para no romper otros llamadores.
+        $token = trim($_POST['token'] ?? ($_SERVER['HTTP_X_SCANNER_TOKEN'] ?? ($_GET['token'] ?? ($_GET['amp;token'] ?? ''))));
         if ($token === '') {
             echo json_encode(['status' => 'success', 'data' => []]);
             exit();
@@ -904,7 +982,7 @@ class ControladorPuntoVenta {
             exit();
         }
 
-        $destinoSolicitado = trim((string)($_GET['scanner_destino'] ?? 'pos'));
+        $destinoSolicitado = trim((string)($_POST['scanner_destino'] ?? ($_GET['scanner_destino'] ?? 'pos')));
         if (!in_array($destinoSolicitado, ['pos', 'campo'], true)) {
             http_response_code(400);
             echo json_encode(['status' => 'error', 'data' => [], 'message' => 'El destino del escáner no es válido.']);
@@ -943,6 +1021,14 @@ class ControladorPuntoVenta {
         }
 
         $tokenEnviado = trim($_POST['token'] ?? '');
+        // QA-44: el token solo puede ser el de caja (32 hex) o el temporal
+        // administrativo (64 hex). Cualquier otra cosa se rechaza antes de
+        // usarlo en rutas o comandos.
+        if ($tokenEnviado !== '' && !preg_match('/^(?:[a-f0-9]{32}|[a-f0-9]{64})$/', $tokenEnviado)) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'mensaje' => 'Token de emparejamiento no válido.']);
+            exit();
+        }
         $sesionAdministrativa = false;
         if ($rol === 'admin') {
             require_once 'Models/posScannerModel.php';
@@ -977,11 +1063,16 @@ class ControladorPuntoVenta {
             exit();
         }
 
-        $adbCandidates = [
+        // QA-44: la ruta de ADB se lee de ADB_PATH (.env) primero; los
+        // candidatos actuales quedan solo como fallback. No ejecutar ADB
+        // desde el proceso web en produccion (ver docs): esto existe porque
+        // el usuario lo usa para el escaner USB en su PC local.
+        $adbCandidates = array_values(array_filter([
+            trim((string)(getenv('ADB_PATH') ?: '')),
             'C:\\Users\\smt2d\\AppData\\Local\\Android\\Sdk\\platform-tools\\adb.exe',
             (getenv('LOCALAPPDATA') ? getenv('LOCALAPPDATA') . '\\Android\\Sdk\\platform-tools\\adb.exe' : ''),
             'C:\\platform-tools\\adb.exe'
-        ];
+        ]));
         $adb = '';
         foreach ($adbCandidates as $cand) {
             if (!empty($cand) && file_exists($cand)) {
@@ -1007,7 +1098,9 @@ class ControladorPuntoVenta {
         // Apache puede ejecutarse como LocalSystem; entrega a ADB la clave del usuario que instaló Platform Tools.
         putenv('ADB_VENDOR_KEYS=' . $adbKey);
         putenv('ANDROID_USER_HOME=' . $adbProfile . DIRECTORY_SEPARATOR . '.android');
-        $adbCommand = '"' . $adb . '"';
+        // QA-44: el binario pasa por escapeshellarg() (antes se
+        // concatenaba entre comillas sin escapar).
+        $adbCommand = escapeshellarg($adb);
         exec($adbCommand . ' devices 2>&1', $devicesOutput, $devicesExitCode);
         $devicesResult = implode("\n", $devicesOutput);
         if ($devicesExitCode !== 0) {
@@ -1044,9 +1137,27 @@ class ControladorPuntoVenta {
         if (!is_string($appPath) || $appPath === '') $appPath = '/index.php';
         $appPath = str_replace(' ', '%20', $appPath);
         $url = 'http://localhost:8080' . $appPath . '?action=pos_escaner_movil&token=' . rawurlencode($token) . '&transporte=usb&scanner_destino=campo';
-        $cmd = $adbCommand . ' shell "am start -a android.intent.action.VIEW -d \'' . $url . '\' "';
-        exec($cmd . ' 2>&1', $openOutput, $openExitCode);
-        $openResult = implode("\n", $openOutput);
+        // QA-44: en Windows, escapeshellarg() reemplaza '%' por espacio (rompiendo '%20' en rutas
+        // con espacios como 'clonacion%20harol') y el shell de Android corta la URL en '&' si no va
+        // entre comillas simples. Se usa proc_open con arreglo de argumentos (sin pasar por cmd.exe)
+        // y la URL entre comillas simples para el /system/bin/sh de Android.
+        $remoteUrlArg = "'" . str_replace("'", "'\\''", $url) . "'";
+        $proc = @proc_open(
+            [$adb, 'shell', 'am start -a android.intent.action.VIEW -d ' . $remoteUrlArg],
+            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            $pipes
+        );
+        if (is_resource($proc)) {
+            $stdout = (string)stream_get_contents($pipes[1]);
+            $stderr = (string)stream_get_contents($pipes[2]);
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+            $openExitCode = proc_close($proc);
+            $openResult = trim($stdout . "\n" . $stderr);
+        } else {
+            $openExitCode = 1;
+            $openResult = 'No se pudo iniciar el proceso ADB.';
+        }
         if ($openExitCode !== 0 || stripos($openResult, 'Error:') !== false || stripos($openResult, 'Exception') !== false) {
             error_log('ADB no pudo abrir el lector móvil: ' . $openResult);
             http_response_code(409);

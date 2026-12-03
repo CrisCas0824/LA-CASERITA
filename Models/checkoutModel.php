@@ -1,6 +1,7 @@
 <?php
 
 require_once 'Core/dataBase.php';
+require_once __DIR__ . '/../Core/Cache.php';
 
 class CheckoutModel
 {
@@ -16,9 +17,7 @@ class CheckoutModel
         $sql = "SELECT
                     d.id_direccion,
                     d.id_usuario,
-                    d.departamento,
-                    d.provincia,
-                    d.distrito,
+                    COALESCE(dd.nombre, '') AS distrito,
                     d.calle,
                     COALESCE(d.numero, '') AS numero,
                     COALESCE(d.lote_manzana, '') AS lote_manzana,
@@ -51,9 +50,7 @@ class CheckoutModel
         $sql = "SELECT
                     d.id_direccion,
                     d.id_usuario,
-                    d.departamento,
-                    d.provincia,
-                    d.distrito,
+                    COALESCE(dd.nombre, '') AS distrito,
                     d.calle,
                     COALESCE(d.numero, '') AS numero,
                     COALESCE(d.lote_manzana, '') AS lote_manzana,
@@ -82,34 +79,6 @@ class CheckoutModel
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    public function direccionPerteneceUsuario(
-        int $idDireccion,
-        int $idUsuario
-    ): bool {
-        $sql = "SELECT COUNT(*)
-                FROM direccion
-                WHERE id_direccion = :id_direccion
-                  AND id_usuario = :id_usuario
-                  AND activo = 1";
-
-        $stmt = $this->conn->prepare($sql);
-
-        $stmt->bindValue(
-            ':id_direccion',
-            $idDireccion,
-            PDO::PARAM_INT
-        );
-
-        $stmt->bindValue(
-            ':id_usuario',
-            $idUsuario,
-            PDO::PARAM_INT
-        );
-
-        $stmt->execute();
-
-        return (int)$stmt->fetchColumn() > 0;
-    }
 
     public function getMetodosPagoActivos(): array
     {
@@ -118,12 +87,26 @@ class CheckoutModel
                     nombre,
                     descripcion,
                     activo,
-                    COALESCE(codigo_qr, '') AS codigo_qr,
+                    -- RONDA 25 (QA-136): la columna codigo_qr se elimino
+                    -- (nunca se mostraba; ningun JS leia data-qr).
                     COALESCE(numero_cuenta, '') AS numero_cuenta,
                     COALESCE(titular, '') AS titular,
                     COALESCE(requiere_comprobante, 0) AS requiere_comprobante
                 FROM metodo_pago
                 WHERE activo = 1
+                  -- QA-03 (Ronda 14, QA-102): en el checkout online van Yape, tarjeta
+                  -- y Pago en efectivo al recibir (contra entrega). Plin y
+                  -- Transferencia siguen fuera (la vista renderiza los metodos
+                  -- desde esta lista). Toma: nada. Devuelve: los metodos activos
+                  -- permitidos, ordenados por id_metodo.
+                  AND (LOWER(nombre) LIKE '%yape%'
+                       OR LOWER(nombre) LIKE '%tarjeta%'
+                       OR LOWER(nombre) LIKE '%credito%'
+                       OR LOWER(nombre) LIKE '%crédito%'
+                       OR LOWER(nombre) LIKE '%debito%'
+                       OR LOWER(nombre) LIKE '%débito%'
+                       OR LOWER(nombre) LIKE '%efectivo%'
+                       OR LOWER(nombre) LIKE '%recibir%')
                 ORDER BY id_metodo ASC";
 
         $stmt = $this->conn->prepare($sql);
@@ -134,6 +117,11 @@ class CheckoutModel
 
     public function getDistritosDelivery(): array
     {
+        // RONDA 46 (QA-202): cache del servidor (5 distritos, casi no cambian).
+        $cached = Cache::get('cfg:distritos');
+        if ($cached !== null) {
+            return $cached;
+        }
         $sql = "SELECT
                     id_distrito,
                     nombre,
@@ -145,7 +133,9 @@ class CheckoutModel
         $stmt = $this->conn->prepare($sql);
         $stmt->execute();
 
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $resultado = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        Cache::set('cfg:distritos', $resultado, Cache::TTL_CONFIG);
+        return $resultado;
     }
 
     public function getProductoCheckout(int $idProducto)
@@ -188,8 +178,74 @@ class CheckoutModel
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * QA-81: TOMA un array de ids de producto y DEVUELVE un mapa
+     * [id_producto => fila] con EXACTAMENTE las mismas columnas y el
+     * mismo filtro (p.activo = 1) que getProductoCheckout(). Sirve
+     * para resolver N+1: una sola consulta IN (...) en vez de una
+     * getProductoCheckout() por item del carrito en
+     * construirResumenCarrito(). Con lista vacia no consulta la BD.
+     */
+    public function getProductosCheckoutPorIds(array $ids): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        $ids = array_filter($ids, function($id) { return $id > 0; });
+        if (empty($ids)) {
+            return [];
+        }
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $sql = "SELECT
+                    p.id_producto,
+                    p.titulo,
+                    p.descripcion,
+                    p.precio,
+                    p.imagen,
+                    p.unidad_medida,
+                    p.activo,
+                    p.stock AS stock_producto,
+
+                    i.stock_actual,
+                    i.stock_minimo,
+                    i.ubicacion,
+                    COALESCE(i.stock_actual, p.stock) AS stock_disponible
+
+                FROM producto p
+
+                LEFT JOIN inventario i
+                    ON i.id_producto = p.id_producto
+
+                WHERE p.id_producto IN ($placeholders)
+                  AND p.activo = 1";
+
+        $stmt = $this->conn->prepare($sql);
+        $stmt->execute($ids);
+
+        $mapa = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $fila) {
+            $mapa[(int)$fila['id_producto']] = $fila;
+        }
+        return $mapa;
+    }
+
     public function construirResumenCarrito(array $carrito): array
     {
+        // QA-81: N+1 eliminado: antes se hacia 1 getProductoCheckout()
+        // por item del carrito (N consultas). Ahora se precargan todos
+        // los productos validos en UNA sola consulta IN (...) y el
+        // bucle solo busca en el mapa en memoria. El orden de salida,
+        // los subtotales y el tratamiento de no-disponibles son
+        // identicos: un id ausente del mapa equivale al fetch() vacio
+        // de antes (producto inactivo o inexistente).
+        $idsValidos = [];
+        foreach ($carrito as $item) {
+            $idProducto = isset($item['id_producto']) ? (int)$item['id_producto'] : 0;
+            $cantidad = isset($item['cantidad']) ? (float)$item['cantidad'] : 0;
+            if ($idProducto > 0 && $cantidad > 0) {
+                $idsValidos[] = $idProducto;
+            }
+        }
+        $productosPorId = $this->getProductosCheckoutPorIds($idsValidos);
+
         $productos = [];
         $subtotal = 0.00;
         $cantidadTotal = 0.00;
@@ -208,7 +264,7 @@ class CheckoutModel
                 continue;
             }
 
-            $producto = $this->getProductoCheckout($idProducto);
+            $producto = $productosPorId[$idProducto] ?? false;
 
             if (!$producto) {
                 $productosNoDisponibles[] = [

@@ -7,7 +7,9 @@ if (!function_exists('clNormalizarEstado')) {
         if (strpos($valor, 'cancel') !== false) return 'cancelado';
         if (strpos($valor, 'entreg') !== false) return 'entregado';
         if (strpos($valor, 'camin') !== false) return 'en_camino';
-        if (strpos($valor, 'recoj') !== false || strpos($valor, 'listo') !== false) return 'listo_recojo';
+        if (strpos($valor, 'recoj') !== false) return 'listo_recojo';
+        // QA-205: 'Listo para Envio' es otro estado (delivery), no recojo.
+        if (strpos($valor, 'listo') !== false) return 'listo_envio';
         if (strpos($valor, 'prep') !== false) return 'en_preparacion';
         return 'pendiente';
     }
@@ -21,6 +23,8 @@ if (!function_exists('clEstadoDatos')) {
             'en_preparacion' => 'En Preparación',
             'en_camino' => 'En Ruta',
             'listo_recojo' => 'Listo para Recojo',
+            // QA-205: 'Listo para Envio' (delivery).
+            'listo_envio' => 'Listo para Envío',
             'entregado' => 'Entregado',
             'cancelado' => 'Cancelado',
         ];
@@ -44,6 +48,7 @@ $clConteos = [
     'sin_repartidor' => 0,
     'pendiente' => 0,
     'en_preparacion' => 0,
+    'listo_envio' => 0,
     'en_ruta' => 0,
     'recojo' => 0,
     'entregado' => 0,
@@ -62,6 +67,7 @@ foreach ($clPedidos as $clPedidoConteo) {
     if ($clEsDelivery && !$clTieneRepartidor && !$clFinalConteo) $clConteos['sin_repartidor']++;
     if ($clCodigoConteo === 'pendiente') $clConteos['pendiente']++;
     if ($clCodigoConteo === 'en_preparacion') $clConteos['en_preparacion']++;
+    if ($clCodigoConteo === 'listo_envio') $clConteos['listo_envio']++;
     if ($clCodigoConteo === 'en_camino' || ($clTieneRepartidor && !$clFinalConteo)) $clConteos['en_ruta']++;
     if ($clCodigoConteo === 'entregado') $clConteos['entregado']++;
     if ($clEsDelivery && $clContraEntregaConteo && empty($clPedidoConteo['cobrado_por_repartidor']) && $clCodigoConteo !== 'cancelado') {
@@ -72,20 +78,29 @@ foreach ($clPedidos as $clPedidoConteo) {
 
 <section class="cl-board" aria-label="Bandeja unificada de pedidos">
     <div class="cl-summary" id="clSummary">
+        <!-- RONDA 78: solo quedan 3 tarjetas. Las 7 de estado y tipo se
+             quitaron porque ahora hay un desplegable "Todos los estados"
+             que filtra por eso, igual que en admin. Quedan Total pedidos,
+             Sin repartidor (no esta en ningun desplegable) y Total por cobrar. -->
         <button type="button" class="cl-stat is-active" data-quick-filter="total"><span>Total pedidos</span><strong data-cl-count="total"><?= $clConteos['total']; ?></strong></button>
-        <button type="button" class="cl-stat" data-quick-filter="delivery"><span>Delivery</span><strong data-cl-count="delivery"><?= $clConteos['delivery']; ?></strong></button>
         <button type="button" class="cl-stat" data-quick-filter="sin_repartidor"><span>Sin repartidor</span><strong data-cl-count="sin_repartidor"><?= $clConteos['sin_repartidor']; ?></strong></button>
-        <button type="button" class="cl-stat" data-quick-filter="pendiente"><span>Pendientes</span><strong data-cl-count="pendiente"><?= $clConteos['pendiente']; ?></strong></button>
-        <button type="button" class="cl-stat" data-quick-filter="en_preparacion"><span>En preparación</span><strong data-cl-count="en_preparacion"><?= $clConteos['en_preparacion']; ?></strong></button>
-        <button type="button" class="cl-stat" data-quick-filter="en_ruta"><span>En ruta / asignados</span><strong data-cl-count="en_ruta"><?= $clConteos['en_ruta']; ?></strong></button>
-        <button type="button" class="cl-stat" data-quick-filter="recojo"><span>Recojo en tienda</span><strong data-cl-count="recojo"><?= $clConteos['recojo']; ?></strong></button>
-        <button type="button" class="cl-stat" data-quick-filter="entregado"><span>Entregados</span><strong data-cl-count="entregado"><?= $clConteos['entregado']; ?></strong></button>
         <button type="button" class="cl-stat" data-quick-filter="por_cobrar"><span>Total por cobrar</span><strong data-cl-count="por_cobrar">S/ <?= number_format($clConteos['por_cobrar'], 2); ?></strong></button>
     </div>
 
     <div class="cl-toolbar">
         <h2>Despachos y Entregas</h2>
         <div class="cl-toolbar-filters">
+        <!-- RONDA 78: desplegable de estado, igual que el "Todos los
+             Estados" de admin. Antes solo las tarjetas filtraban por
+             estado; ahora el filtro lo hace y las tarjetas sobran. -->
+        <select id="clStateFilter" class="cl-filter" aria-label="Filtrar por estado">
+            <option value="total">Todos los estados</option>
+            <option value="pendiente">Pendiente</option>
+            <option value="en_preparacion">En Preparación</option>
+            <option value="listo_envio">Listo para envío</option>
+            <option value="en_ruta">En Ruta</option>
+            <option value="entregado">Entregado</option>
+        </select>
         <select id="clTypeFilter" class="cl-filter" aria-label="Filtrar por tipo de entrega">
             <option value="">Todos los tipos</option>
             <option value="delivery">Solo Delivery</option>
@@ -122,7 +137,14 @@ foreach ($clPedidos as $clPedidoConteo) {
                     $clFinalizado = in_array($clEstado['codigo'], ['entregado', 'cancelado'], true);
                     $clMinutos = (int)($clPedido['minutos_espera'] ?? 0);
                     $clAlerta = !$clFinalizado && $clMinutos > 20;
-                    $clCliente = trim(($clPedido['cliente_nombre'] ?? '') . ' ' . ($clPedido['cliente_apellido'] ?? ''));
+                    // RONDA 88: el cliente es quien compra, no quien cobra. En las
+                    // ventas POS la cuenta es la del cajero ("Cajero 1") y salia como
+                    // cliente; el cliente real es el nombre del pedido (Público
+                    // General). En web el cliente es el titular de la cuenta.
+                    $clEsPos = strtolower((string)($clPedido['canal'] ?? '')) === 'pos';
+                    $clCliente = $clEsPos
+                        ? trim((string)($clPedido['pedido_cliente_nombre'] ?? ''))
+                        : trim(($clPedido['cliente_nombre'] ?? '') . ' ' . ($clPedido['cliente_apellido'] ?? ''));
                     if ($clCliente === '') $clCliente = trim((string)($clPedido['pedido_cliente_nombre'] ?? '')) ?: 'Público General';
                     $clEntrega = strtolower((string)($clPedido['tipo_entrega'] ?? '')) === 'delivery' ? 'Delivery' : 'Recojo';
                     $clMetodo = trim((string)($clPedido['metodo_pago'] ?? '—')) ?: '—';
@@ -144,7 +166,8 @@ foreach ($clPedidos as $clPedidoConteo) {
                         data-cobrado="<?= $clCobrado ? '1' : '0'; ?>"
                         data-efectivo="<?= $clContraEntrega ? '1' : '0'; ?>"
                         data-total="<?= number_format((float)($clPedido['total'] ?? 0), 2, '.', ''); ?>"
-                        data-search="<?= htmlspecialchars($clBuscar, ENT_QUOTES, 'UTF-8'); ?>">
+                        data-search="<?= htmlspecialchars($clBuscar, ENT_QUOTES, 'UTF-8'); ?>"
+                        data-nota="<?= htmlspecialchars(trim((string)($clPedido['observacion'] ?? '')), ENT_QUOTES, 'UTF-8'); ?>">
                         <td class="cl-order-id">#<?= str_pad((string)$clId, 5, '0', STR_PAD_LEFT); ?></td>
                         <td class="cl-nowrap"><?= htmlspecialchars($clFecha, ENT_QUOTES, 'UTF-8'); ?></td>
                         <td class="cl-client" title="<?= htmlspecialchars($clCliente, ENT_QUOTES, 'UTF-8'); ?>"><?= htmlspecialchars($clCliente, ENT_QUOTES, 'UTF-8'); ?></td>
@@ -163,9 +186,20 @@ foreach ($clPedidos as $clPedidoConteo) {
                                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
                                         <span>Cambiar estado</span>
                                     </button>
+                                    <?php if ($clEntrega === 'Delivery' && $clEstado['codigo'] === 'listo_envio'): ?>
+                                    <button type="button" class="cl-action cl-action-assign" data-id="<?= $clId; ?>">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></svg>
+                                        <span>Asignar repartidor</span>
+                                    </button>
+                                    <?php endif; ?>
                                     <button type="button" class="cl-action cl-action-detail" data-id="<?= $clId; ?>">
                                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                                         <span>Ver detalle</span>
+                                    </button>
+                                    <!-- RONDA 86: seguimiento del pedido (hora de cada cambio de estado). -->
+                                    <button type="button" class="cl-action cl-action-track" data-id="<?= $clId; ?>">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                        <span>Seguimiento</span>
                                     </button>
                                 </div>
                             </div>
@@ -180,15 +214,45 @@ foreach ($clPedidos as $clPedidoConteo) {
     <div class="pg-footer" id="clPagination"></div>
 </section>
 
+<div class="cl-modal" id="clAsignarModal" aria-hidden="true">
+    <section class="cl-modal-card cl-modal-small" role="dialog" aria-modal="true" aria-labelledby="clAsignarTitle">
+        <header class="cl-modal-header">
+            <div><span class="cl-modal-kicker">Pedido</span><h2 id="clAsignarTitle">Asignar repartidor</h2></div>
+            <button type="button" class="btn-close-universal cl-modal-close" data-close-modal aria-label="Cerrar modal"><span class="x-glyph" aria-hidden="true">&times;</span></button>
+        </header>
+        <div class="cl-modal-body">
+            <label for="clAsignarSelect">Repartidor</label>
+            <select id="clAsignarSelect" class="cl-state-select">
+                <option value="">-- Seleccionar repartidor --</option>
+                <?php foreach (($repartidores ?? []) as $rep): ?>
+                <option value="<?= (int)$rep['id_usuario']; ?>"><?= htmlspecialchars(trim(($rep['nombre'] ?? '') . ' ' . ($rep['apellido'] ?? ''))); ?> (<?= htmlspecialchars($rep['telefono'] ?? 'Sin tel.'); ?>)</option>
+                <?php endforeach; ?>
+            </select>
+            <p>Solo se puede asignar cuando el pedido está listo para envío.</p>
+        </div>
+        <footer class="cl-modal-footer">
+            <button type="button" class="cl-primary-button" id="clSaveAsignar">Guardar asignación</button>
+        </footer>
+    </section>
+</div>
+
 <div class="cl-modal" id="clStateModal" aria-hidden="true">
     <section class="cl-modal-card cl-modal-small" role="dialog" aria-modal="true" aria-labelledby="clStateTitle">
         <header class="cl-modal-header">
             <div><span class="cl-modal-kicker">Pedido</span><h2 id="clStateTitle">Cambiar estado</h2></div>
-            <button type="button" class="btn-close-universal cl-modal-close" data-close-modal aria-label="Cerrar modal">&times;</button>
+            <button type="button" class="btn-close-universal cl-modal-close" data-close-modal aria-label="Cerrar modal"><span class="x-glyph" aria-hidden="true">&times;</span></button>
         </header>
         <div class="cl-modal-body">
             <label for="clStateSelect">Nuevo estado</label>
             <select id="clStateSelect" class="cl-state-select"></select>
+            <div class="cl-note-block">
+                <label>Nota del cliente / sugerencias</label>
+                <div id="clNotaCliente" class="cl-customer-note">Sin nota del cliente.</div>
+            </div>
+            <div class="cl-cancel-block" id="clCancelWrap" hidden>
+                <label for="clNotasCancelacion">Detalle de cancelación</label>
+                <textarea id="clNotasCancelacion" rows="2" placeholder="Describe el motivo de la cancelación"></textarea>
+            </div>
             <p>El cliente recibirá la actualización en sus notificaciones.</p>
         </div>
         <footer class="cl-modal-footer">
@@ -205,7 +269,7 @@ foreach ($clPedidos as $clPedidoConteo) {
                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
                 Comprobante de Venta
             </h3>
-            <button type="button" class="btn-close-universal cl-modal-close" data-close-modal aria-label="Cerrar modal">&times;</button>
+            <button type="button" class="btn-close-universal cl-modal-close" data-close-modal aria-label="Cerrar modal"><span class="x-glyph" aria-hidden="true">&times;</span></button>
         </header>
 
         <div class="cl-modal-body cl-ticket-modal-body">
@@ -229,6 +293,8 @@ foreach ($clPedidos as $clPedidoConteo) {
                     <div id="rowClTicketDireccion" style="display:none; word-break:break-word;"><strong>Dirección:</strong> <span id="lblClTicketDireccion">--</span></div>
                     <div><strong>Forma Pago:</strong> <span id="lblClTicketMetodo">EFECTIVO</span></div>
                     <div><strong>Estado:</strong> <span id="lblClTicketEstado">PENDIENTE</span></div>
+                    <!-- RONDA 86: repartidor asignado (solo delivery). -->
+                    <div id="rowClTicketRepartidor" style="display:none;"><strong>Repartidor:</strong> <span id="lblClTicketRepartidor">--</span></div>
                 </div>
 
                 <div class="cl-ticket-dash"></div>
@@ -250,8 +316,10 @@ foreach ($clPedidos as $clPedidoConteo) {
                 <div class="cl-ticket-dash"></div>
 
                 <div class="cl-ticket-totals">
-                    <div>SUBTOTAL: <strong id="lblClTicketSubtotal">S/ 0.00</strong></div>
+                    <div>OP. GRAVADA: <strong id="lblClTicketOpGravada">S/ 0.00</strong></div>
+                    <div>OP. EXONERADA: <strong id="lblClTicketOpExonerada">S/ 0.00</strong></div>
                     <div>I.G.V. (18%): <strong id="lblClTicketIgv">S/ 0.00</strong></div>
+                    <div id="rowClTicketDelivery" style="display:none;">DELIVERY: <strong id="lblClTicketDelivery">S/ 0.00</strong></div>
                     <div class="cl-ticket-grand-total">TOTAL A PAGAR: <span id="lblClTicketTotal">S/ 0.00</span></div>
                 </div>
 
@@ -295,7 +363,8 @@ foreach ($clPedidos as $clPedidoConteo) {
 
 <script>
 window.CAJERO_LOGISTICA = {
-    csrf: <?= json_encode($csrfToken ?? '', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>
+    csrf: <?= json_encode($csrfToken ?? '', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE); ?>
 };
 </script>
-<script src="Scripts/logistica-cajero.js?v=<?= filemtime(__DIR__ . '/../../../Scripts/logistica-cajero.js'); ?>"></script>
+<script src="Scripts/logistica-cajero.js?v=91"></script>
+<script src="Scripts/seguimiento-pedido.js?v=90"></script>

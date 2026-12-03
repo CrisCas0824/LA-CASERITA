@@ -16,16 +16,35 @@ final class Security
         self::validateSameOrigin();
     }
 
+    /**
+     * QA-30: X-Forwarded-Proto / X-Forwarded-Ssl solo se confian cuando la
+     * peticion llega desde una IP de la lista TRUSTED_PROXIES (variable de
+     * entorno, coma-separada). Con la lista vacia no se confia en ningun
+     * proxy: un cliente directo ya no puede forjar "https". En produccion,
+     * ademas, fijar SESSION_COOKIE_SECURE=1 en el .env.
+     */
+    private static function esProxyConfiable(): bool
+    {
+        $lista = Env::get('TRUSTED_PROXIES', '') ?? '';
+        $confiables = array_filter(array_map('trim', explode(',', $lista)));
+        if ($confiables === []) {
+            return false;
+        }
+        return in_array((string)($_SERVER['REMOTE_ADDR'] ?? ''), $confiables, true);
+    }
+
     private static function isHttps(): bool
     {
         if (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off') {
             return true;
         }
-        if (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https') {
-            return true;
-        }
-        if (strtolower((string)($_SERVER['HTTP_X_FORWARDED_SSL'] ?? '')) === 'on') {
-            return true;
+        if (self::esProxyConfiable()) {
+            if (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https') {
+                return true;
+            }
+            if (strtolower((string)($_SERVER['HTTP_X_FORWARDED_SSL'] ?? '')) === 'on') {
+                return true;
+            }
         }
         return (string)($_SERVER['SERVER_PORT'] ?? '') === '443';
     }
@@ -42,6 +61,20 @@ final class Security
         header('X-Frame-Options: SAMEORIGIN');
         header('Referrer-Policy: strict-origin-when-cross-origin');
         header('Permissions-Policy: camera=(self), microphone=(), geolocation=(self)');
+        // QA-42: Content-Security-Policy. Transitoria: 'unsafe-inline' es
+        // imprescindible mientras las vistas lleven JS/CSS inline (QA-38) y
+        // 'unsafe-eval' se quito en QA-19: admin-spa.js ya no usa
+        // window.eval (carga scripts externos con elementos <script>).
+        // Origenes externos verificados en el codigo: jQuery (code.jquery.com),
+        // Font Awesome/html2pdf/qrcodejs (cdnjs/jsdelivr), Google Fonts y
+        // Google Sign-In, imagenes de muestra (images.unsplash.com),
+        // MercadoPago (sdk/api/www) y RENIEC (apiperu.dev/apis.net.pe).
+        // frame-src incluye https://www.google.com por el iframe de Google
+        // Maps de "Encuentranos" (Views/Home/home_usuario.php:742-745): sin
+        // el, la propia CSP bloqueaba el mapa y el recuadro quedaba gris.
+        // Endurecerla (quitar 'unsafe-inline') exige antes extraer el
+        // JS/CSS inline a archivos (QA-38).
+        header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://code.jquery.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://accounts.google.com https://www.google.com https://www.gstatic.com https://sdk.mercadopago.com https://www.mercadopago.com https://secure.mlstatic.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com data:; img-src 'self' data: https://images.unsplash.com https://www.google.com https://www.gstatic.com; connect-src 'self' https://accounts.google.com https://api.mercadopago.com https://apiperu.dev https://apis.net.pe https://www.mercadopago.com; frame-src https://accounts.google.com https://www.google.com https://www.mercadopago.com; object-src 'none'; base-uri 'self'; form-action 'self' https://www.mercadopago.com");
         header('Cross-Origin-Opener-Policy: same-origin-allow-popups');
         header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
         header('Pragma: no-cache');
@@ -136,11 +169,20 @@ final class Security
             return;
         }
 
+        // QA-02: el webhook de MercadoPago no lleva Origin/Referer y se
+        // autentica por firma HMAC; queda exento de esta comprobacion.
+        if (($_GET['action'] ?? '') === 'mercadopago_webhook') {
+            return;
+        }
+
         $source = (string)($_SERVER['HTTP_ORIGIN'] ?? '');
         if ($source === '') {
             $source = (string)($_SERVER['HTTP_REFERER'] ?? '');
         }
+        // QA-08: un POST sin Origin ni Referer no es un envio de formulario
+        // del propio sitio; se rechaza en lugar de permitirlo.
         if ($source === '') {
+            self::rejectOrigin();
             return;
         }
 

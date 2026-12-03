@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../Core/dataBase.php';
+require_once __DIR__ . '/../Core/Cache.php';
 
 /**
  * Servicio único de "Entrada de mercancía".
@@ -47,7 +48,7 @@ class EntradaMercanciaModel {
      * @param array $d  [
      *   id_producto, id_proveedor, id_usuario, cantidad, costo_unitario,
      *   precio_venta_sugerido, nro_comprobante, lote, fecha_vencimiento,
-     *   observacion, proveedor (texto libre), tipo ('reposicion'|'compra'|'stock_inicial'),
+     *   observacion, tipo ('reposicion'|'compra'|'stock_inicial'),
      *   descontar_caja (bool), id_sesion_caja, datos_nuevo_producto (array|null)
      * ]
      */
@@ -64,7 +65,6 @@ class EntradaMercanciaModel {
         $lote             = trim((string)($d['lote'] ?? ''));
         $vencimiento      = !empty($d['fecha_vencimiento']) ? trim((string)$d['fecha_vencimiento']) : null;
         $observacion      = trim((string)($d['observacion'] ?? ''));
-        $proveedorTexto   = trim((string)($d['proveedor'] ?? ''));
         $tipo             = strtolower(trim((string)($d['tipo'] ?? 'reposicion')));
         $descontarCaja    = !empty($d['descontar_caja']);
         $idSesionCaja     = !empty($d['id_sesion_caja']) ? (int)$d['id_sesion_caja'] : null;
@@ -87,29 +87,57 @@ class EntradaMercanciaModel {
             $this->conn->beginTransaction();
 
             // Producto nuevo al vuelo (solo flujo de compra)
+            // RONDA 74: stock minimo del producto nuevo (5 por defecto).
+            // Se define aqui (fuera del if) porque el INSERT de inventario
+            // de abajo tambien lo usa y corre para productos existentes.
+            $stockMinimoNuevo = isset($datosNuevoProd['stock_minimo']) ? (float)$datosNuevoProd['stock_minimo'] : 5;
             if ($idProducto <= 0 && !empty($datosNuevoProd['nombre'])) {
                 $nomProd   = trim($datosNuevoProd['nombre']);
                 $skuProd   = trim($datosNuevoProd['sku'] ?? '');
-                if ($skuProd === '') {
-                    $skuProd = 'PROD-' . rand(100000, 999999);
-                }
+                // Sin SKU escrito: se genera PROD-<id> tras el INSERT
+                // (mismo formato que ProductoModel::createProduct). Antes
+                // se inventaba PROD-<6 digitos aleatorios>, un tercer
+                // formato distinto y sin comprobar duplicados.
+                $skuAuto = ($skuProd === '');
                 $codBarras = !empty($datosNuevoProd['codigo_barras']) ? trim($datosNuevoProd['codigo_barras']) : null;
                 $precioVenta = $precioSugerido !== null ? $precioSugerido : round($costoUnit * 1.30, 2);
                 $idCat = !empty($datosNuevoProd['id_categoria']) ? (int)$datosNuevoProd['id_categoria'] : 1;
-
-                $sqlNewP = "INSERT INTO producto (nombre, titulo, codigo, codigo_barras, precio_costo, precio, precio_anterior, stock, id_categoria, activo, unidad_medida, imagen)
-                            VALUES (:nom, :tit, :cod, :barras, :costo, :precio, :precio_anterior, 0, :id_cat, 1, 'UND', 'Images/productos/default.png')";
+                // RONDA 25 (QA-145): el grupo ya no se guarda en producto
+                // (sale de categoria.id_grupo por el JOIN); antes el
+                // producto quedaba con id_grupo NULL e invisible en las
+                // pestanas de la tienda.
+                // RONDA 69: imagenes del producto nuevo. Si la compra trae
+                // imagenes subidas se guardan (principal + galeria); si no,
+                // queda la imagen por defecto como antes.
+                $imgProd = !empty($datosNuevoProd['imagen']) ? trim($datosNuevoProd['imagen']) : 'Images/productos/default.png';
+                $imgProd2 = !empty($datosNuevoProd['imagen_2']) ? trim($datosNuevoProd['imagen_2']) : null;
+                $imgProd3 = !empty($datosNuevoProd['imagen_3']) ? trim($datosNuevoProd['imagen_3']) : null;
+                $imgProd4 = !empty($datosNuevoProd['imagen_4']) ? trim($datosNuevoProd['imagen_4']) : null;
+                // RONDA 74: la unidad de medida y el stock minimo vienen
+                // del formulario (igual que en el modal Registrar Nuevo
+                // Producto). Antes quedaban fijos en UND y 5.
+                $unidadMedidaNuevo = !empty($datosNuevoProd['unidad_medida']) ? trim($datosNuevoProd['unidad_medida']) : 'UND';
+                $sqlNewP = "INSERT INTO producto (titulo, codigo, codigo_barras, precio_costo, precio, precio_anterior, stock, id_categoria, activo, unidad_medida, imagen, imagen_2, imagen_3, imagen_4)
+                            VALUES (:tit, :cod, :barras, :costo, :precio, :precio_anterior, 0, :id_cat, 1, :unidad, :img, :img2, :img3, :img4)";
                 $stmtNewP = $this->conn->prepare($sqlNewP);
-                $stmtNewP->bindValue(':nom', $nomProd);
                 $stmtNewP->bindValue(':tit', $nomProd);
-                $stmtNewP->bindValue(':cod', $skuProd);
+                $stmtNewP->bindValue(':cod', $skuAuto ? null : $skuProd, $skuAuto ? PDO::PARAM_NULL : PDO::PARAM_STR);
                 $stmtNewP->bindValue(':barras', $codBarras);
                 $stmtNewP->bindValue(':costo', $costoUnit);
                 $stmtNewP->bindValue(':precio', $precioVenta);
                 $stmtNewP->bindValue(':precio_anterior', $precioAnterior);
                 $stmtNewP->bindParam(':id_cat', $idCat, PDO::PARAM_INT);
+                $stmtNewP->bindValue(':unidad', $unidadMedidaNuevo);
+                $stmtNewP->bindValue(':img', $imgProd);
+                $stmtNewP->bindValue(':img2', $imgProd2);
+                $stmtNewP->bindValue(':img3', $imgProd3);
+                $stmtNewP->bindValue(':img4', $imgProd4);
                 $stmtNewP->execute();
                 $idProducto = (int)$this->conn->lastInsertId();
+                if ($skuAuto && $idProducto > 0) {
+                    $stSku = $this->conn->prepare("UPDATE producto SET codigo = :sku WHERE id_producto = :id");
+                    $stSku->execute([':sku' => 'PROD-' . str_pad($idProducto, 4, '0', STR_PAD_LEFT), ':id' => $idProducto]);
+                }
             }
 
             if ($idProducto <= 0) {
@@ -118,7 +146,7 @@ class EntradaMercanciaModel {
             }
 
             // Bloquea y lee el producto
-            $stmtP = $this->conn->prepare("SELECT id_producto, nombre, titulo, stock, precio_costo, precio FROM producto WHERE id_producto = :id FOR UPDATE");
+            $stmtP = $this->conn->prepare("SELECT id_producto, titulo, stock, precio_costo, precio FROM producto WHERE id_producto = :id FOR UPDATE");
             $stmtP->bindParam(':id', $idProducto, PDO::PARAM_INT);
             $stmtP->execute();
             $prod = $stmtP->fetch(PDO::FETCH_ASSOC);
@@ -128,10 +156,12 @@ class EntradaMercanciaModel {
                 return ['ok' => false, 'mensaje' => 'Producto no encontrado.'];
             }
 
-            $nombreProd = $prod['nombre'] !== '' ? $prod['nombre'] : $prod['titulo'];
+            $nombreProd = $prod['titulo'];
 
-            // Nombre del proveedor (tabla o texto libre)
-            $nombreProveedor = $proveedorTexto !== '' ? $proveedorTexto : 'Proveedor Ocasional';
+            // RONDA 25 (QA-147): el nombre del proveedor sale de la tabla
+            // proveedor por la FK; sin proveedor registrado es
+            // 'Proveedor Ocasional' (el texto libre ya no se guarda).
+            $nombreProveedor = 'Proveedor Ocasional';
             if ($idProveedor) {
                 try {
                     $stmtProv = $this->conn->prepare("SELECT razon_social FROM proveedor WHERE id_proveedor = :id");
@@ -140,7 +170,7 @@ class EntradaMercanciaModel {
                     $rz = $stmtProv->fetchColumn();
                     if ($rz) $nombreProveedor = $rz;
                 } catch (Exception $eProv) {
-                    // se conserva el texto libre
+                    // se conserva 'Proveedor Ocasional'
                 }
             }
 
@@ -148,8 +178,8 @@ class EntradaMercanciaModel {
             $nuevoStock = $stockAnterior + $cantidad;
 
             // 1. Documento de entrada
-            $sqlRepo = "INSERT INTO reposicion (id_producto, id_proveedor, id_usuario, cantidad, costo_unitario, precio_venta_sugerido, proveedor, nro_comprobante, lote, fecha_vencimiento, observacion, fecha)
-                        VALUES (:id_prod, :id_prov, :id_user, :cant, :costo, :sug, :prov_nom, :comp, :lote, :venc, :obs, NOW())";
+            $sqlRepo = "INSERT INTO reposicion (id_producto, id_proveedor, id_usuario, cantidad, costo_unitario, precio_venta_sugerido, nro_comprobante, lote, fecha_vencimiento, observacion, fecha)
+                        VALUES (:id_prod, :id_prov, :id_user, :cant, :costo, :sug, :comp, :lote, :venc, :obs, NOW())";
             $stmtRepo = $this->conn->prepare($sqlRepo);
             $stmtRepo->bindParam(':id_prod', $idProducto, PDO::PARAM_INT);
             $stmtRepo->bindValue(':id_prov', $idProveedor, $idProveedor ? PDO::PARAM_INT : PDO::PARAM_NULL);
@@ -157,7 +187,6 @@ class EntradaMercanciaModel {
             $stmtRepo->bindParam(':cant', $cantidad, PDO::PARAM_INT);
             $stmtRepo->bindValue(':costo', $costoUnit);
             $stmtRepo->bindValue(':sug', $precioSugerido, $precioSugerido !== null ? PDO::PARAM_STR : PDO::PARAM_NULL);
-            $stmtRepo->bindValue(':prov_nom', $nombreProveedor);
             $stmtRepo->bindValue(':comp', $comprobante);
             $stmtRepo->bindValue(':lote', $lote);
             $stmtRepo->bindValue(':venc', $vencimiento, $vencimiento ? PDO::PARAM_STR : PDO::PARAM_NULL);
@@ -198,9 +227,10 @@ class EntradaMercanciaModel {
                 $stmtUpdInv->execute();
             } else {
                 $stmtInsInv = $this->conn->prepare("INSERT INTO inventario (id_producto, stock_actual, stock_minimo, ubicacion, ultima_act)
-                                                    VALUES (:id, :stk, 5, 'Almacén principal', NOW())");
+                                                    VALUES (:id, :stk, :stkmin, 'Almacén principal', NOW())");
                 $stmtInsInv->bindParam(':id', $idProducto, PDO::PARAM_INT);
                 $stmtInsInv->bindParam(':stk', $nuevoStock, PDO::PARAM_INT);
+                $stmtInsInv->bindValue(':stkmin', $stockMinimoNuevo);
                 $stmtInsInv->execute();
             }
 
@@ -246,6 +276,12 @@ class EntradaMercanciaModel {
             }
 
             $this->conn->commit();
+
+            // RONDA 82 (auditoria, QA-202): una compra/reposicion cambia el
+            // stock y a veces el precio del producto, asi que la cache del
+            // catalogo queda vieja. Antes no se invalidaba aqui y la tienda
+            // podia mostrar el stock anterior hasta que caducara la cache.
+            Cache::invalidarProducto();
 
             if ($tipo === 'compra') {
                 $mensaje = 'Compra registrada con éxito. Se agregaron +' . $cantidad . ' unidades a "' . $nombreProd . '" (Stock actual: ' . $nuevoStock . ')';

@@ -16,6 +16,15 @@ body.cart-open {
     overflow: hidden;
 }
 
+/* Ronda 11 (QA-84): Hace: bloquea el scroll de la página de fondo cuando el
+   carrito está abierto, también en el elemento <html> (no solo en <body>),
+   para que el fondo no se mueva al hacer scroll con el cajón abierto. El
+   cajón sigue desplazando su propia lista (.cart-items tiene overflow-y:auto). */
+html.cart-open,
+html.cart-open body {
+    overflow: hidden;
+}
+
 .cart-confirm-overlay {
     position: fixed;
     inset: 0;
@@ -33,6 +42,7 @@ body.cart-open {
 }
 
 .cart-confirm-dialog {
+    position: relative;
     width: min(420px, 100%);
     padding: 26px;
     border: 1px solid #e2e8f0;
@@ -97,8 +107,8 @@ body.cart-open {
 }
 
 html body .cart-confirm-accept {
-    border-color: #dc2626;
-    background: #dc2626;
+    border-color: #C62828;
+    background: #C62828;
     color: #ffffff;
 }
 
@@ -192,10 +202,10 @@ html body .cart-confirm-accept {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    border: 2px solid transparent;
+    border: 2px solid #15803d;
     border-radius: 50%;
-    background: #f1f5f9;
-    color: #64748b;
+    background: #f0fdf4;
+    color: #15803d;
     font-size: clamp(1.4rem, 4vw, 1.8rem);
     line-height: 1;
     cursor: pointer;

@@ -19,40 +19,13 @@ class MailHelper {
         $fromEmail = Env::get('SMTP_FROM_EMAIL', '');
         $fromName = Env::get('SMTP_FROM_NAME', 'Tienda La Caserita');
 
-        // 1. Verificar si existe archivo Config/mail.php
-        $configFile = __DIR__ . '/../Config/mail.php';
-        if (file_exists($configFile)) {
-            $cfg = include $configFile;
-            if (!empty($cfg['smtp_username']) && !empty($cfg['smtp_password'])) {
-                $smtpUsername = $cfg['smtp_username'];
-                $smtpPassword = $cfg['smtp_password'];
-                $host         = $cfg['smtp_host'] ?? $host;
-                $port         = (int)($cfg['smtp_port'] ?? $port);
-                $encryption   = $cfg['smtp_encryption'] ?? $encryption;
-                $fromEmail    = $cfg['from_email'] ?? $fromEmail;
-                $fromName     = $cfg['from_name'] ?? $fromName;
-            }
-        }
-
-        // 2. Si aún no hay credenciales, buscar en la tabla configuracion_correo
+        // QA-20: las credenciales SMTP viven SOLO en .env (SMTP_USERNAME /
+        // SMTP_PASSWORD). Se eliminaron los fallbacks a Config/mail.php y a
+        // la tabla configuracion_correo: la contrasena SMTP no debe guardarse
+        // en la BD ni en archivos del repo. Si no hay credenciales en .env,
+        // el envio por SMTP se omite y se usa el fallback mail() de PHP.
         if (empty($smtpUsername) || empty($smtpPassword)) {
-            try {
-                require_once __DIR__ . '/../Core/dataBase.php';
-                $db = (new DataBase())->getConnection();
-                $stmt = $db->query("SELECT * FROM configuracion_correo WHERE activo = 1 LIMIT 1");
-                $dbConfig = $stmt ? $stmt->fetch(PDO::FETCH_ASSOC) : null;
-                if ($dbConfig && !empty($dbConfig['smtp_user']) && !empty($dbConfig['smtp_pass'])) {
-                    $smtpUsername = $dbConfig['smtp_user'];
-                    $smtpPassword = $dbConfig['smtp_pass'];
-                    if (!empty($dbConfig['smtp_host'])) $host = $dbConfig['smtp_host'];
-                    if (!empty($dbConfig['smtp_port'])) $port = (int)$dbConfig['smtp_port'];
-                    if (!empty($dbConfig['smtp_seguridad'])) $encryption = $dbConfig['smtp_seguridad'];
-                    if (!empty($dbConfig['correo_soporte'])) $fromEmail = $dbConfig['correo_soporte'];
-                    if (!empty($dbConfig['nombre_empresa'])) $fromName = $dbConfig['nombre_empresa'];
-                }
-            } catch (Throwable $e) {
-                // Silencioso si falla la conexión a BD
-            }
+            error_log('MailHelper: sin credenciales SMTP en .env; se omite SMTP.');
         }
 
         // Copia local opcional para desarrollo, fuera del document root.

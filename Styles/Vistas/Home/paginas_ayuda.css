@@ -1,0 +1,277 @@
+/**
+ * La Caserita — Páginas de Ayuda (Ronda 27, QA-157)
+ * Hoja compartida por las vistas Views/Home/preguntas_frecuentes.php,
+ * Views/Home/zonas_delivery.php y Views/Home/preferencias_cookies.php.
+ * Reutiliza el layout del sitio (main.categoria-vista-main y
+ * .categoria-vista-container de Styles/styles-home.css) y el aspecto de la
+ * página de Términos (tarjeta blanca, verde #15803d, sin degradados).
+ */
+
+/* Hace: tarjeta blanca centrada que contiene la página de ayuda. */
+html body .ayuda-pagina {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 28px 32px 36px;
+}
+
+/* Hace: enlace "Volver a la tienda" en verde, arriba de la tarjeta. */
+html body .ayuda-volver {
+    display: inline-block;
+    margin-bottom: 18px;
+    color: #15803d;
+    font-weight: 600;
+    font-size: 0.95rem;
+    text-decoration: none;
+}
+
+/* Hace: subraya el "Volver" al pasar el mouse. */
+html body .ayuda-volver:hover {
+    text-decoration: underline;
+}
+
+/* Hace: título principal de la página. */
+html body .ayuda-pagina h1 {
+    margin: 0 0 6px;
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+/* Hace: fecha de actualización en gris, debajo del título. */
+html body .ayuda-fecha {
+    color: #64748b;
+    font-size: 0.88rem;
+    margin: 0 0 18px;
+}
+
+/* Hace: párrafo de introducción de la página. */
+html body .ayuda-intro {
+    color: #334155;
+    font-size: 0.98rem;
+    line-height: 1.65;
+    margin: 0 0 22px;
+}
+
+/* Hace: subtítulos de sección en verde. */
+html body .ayuda-pagina h2 {
+    color: #15803d;
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin: 26px 0 10px;
+}
+
+/* Hace: párrafos y listas del contenido. */
+html body .ayuda-pagina p,
+html body .ayuda-pagina li {
+    color: #334155;
+    font-size: 0.95rem;
+    line-height: 1.65;
+}
+
+html body .ayuda-pagina ul {
+    padding-left: 20px;
+    margin: 0 0 14px;
+}
+
+/* Hace: bloque de contacto al final de la página. */
+html body .ayuda-contacto {
+    border-top: 1px solid #f1f5f9;
+    margin-top: 28px;
+    padding-top: 18px;
+}
+
+html body .ayuda-contacto p {
+    margin: 4px 0;
+}
+
+/* --- Preguntas Frecuentes --- */
+/* Hace: cada pregunta con su respuesta, separadas por una línea. */
+html body .ayuda-faq-item {
+    border-bottom: 1px solid #f1f5f9;
+    padding: 14px 0;
+}
+
+html body .ayuda-faq-item:last-child {
+    border-bottom: none;
+}
+
+/* Hace: la pregunta en verde y negrita. */
+html body .ayuda-faq-item h3 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #15803d;
+}
+
+html body .ayuda-faq-item p {
+    margin: 0;
+}
+
+/* --- Zonas de Delivery --- */
+/* Hace: tabla de distritos y costos, con encabezado verde claro. */
+html body .ayuda-tabla-zonas {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 6px;
+    font-size: 0.95rem;
+}
+
+html body .ayuda-tabla-zonas th {
+    text-align: left;
+    background: #f0fdf4;
+    color: #15803d;
+    font-weight: 700;
+    padding: 10px 12px;
+    border-bottom: 2px solid #dcfce7;
+}
+
+html body .ayuda-tabla-zonas td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+}
+
+/* Hace: el costo en negrita y alineado a la derecha. */
+html body .ayuda-tabla-zonas td.ayuda-costo {
+    font-weight: 700;
+    color: #0f172a;
+    text-align: right;
+    white-space: nowrap;
+}
+
+html body .ayuda-tabla-zonas th.ayuda-costo {
+    text-align: right;
+}
+
+/* Hace: nota pequeña debajo de la tabla. */
+html body .ayuda-nota {
+    color: #64748b;
+    font-size: 0.88rem;
+    margin: 10px 0 0;
+}
+
+/* --- Preferencias de Cookies --- */
+/* Hace: tarjeta de cada tipo de cookie (técnicas, preferencias, analíticas). */
+html body .ayuda-cookie-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+}
+
+/* Hace: fila con el nombre del tipo y su interruptor. */
+html body .ayuda-cookie-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 6px;
+}
+
+html body .ayuda-cookie-header strong {
+    color: #0f172a;
+    font-size: 0.98rem;
+}
+
+html body .ayuda-cookie-card p {
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+/* Hace: interruptor (switch) redondo del tipo de cookie. */
+html body .ayuda-switch {
+    position: relative;
+    display: inline-block;
+    width: 46px;
+    height: 26px;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+/* Hace: oculta el checkbox real; el interruptor se dibuja con CSS. */
+html body .ayuda-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+/* Hace: pista gris del interruptor apagado. */
+html body .ayuda-switch .ayuda-slider {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: #cbd5e1;
+    border-radius: 26px;
+    transition: background 0.2s ease;
+}
+
+/* Hace: bolita blanca del interruptor. */
+html body .ayuda-switch .ayuda-slider::before {
+    content: "";
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    left: 3px;
+    top: 3px;
+    background: #ffffff;
+    border-radius: 50%;
+    transition: transform 0.2s ease;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+}
+
+/* Hace: pista verde y bolita a la derecha cuando está encendido. */
+html body .ayuda-switch input:checked + .ayuda-slider {
+    background: #15803d;
+}
+
+html body .ayuda-switch input:checked + .ayuda-slider::before {
+    transform: translateX(20px);
+}
+
+/* Hace: interruptor apagado y sin cursor cuando está deshabilitado. */
+html body .ayuda-switch input:disabled + .ayuda-slider {
+    background: #15803d;
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+/* Hace: botón verde para guardar las preferencias. */
+html body .ayuda-btn-guardar {
+    display: inline-block;
+    background: #15803d;
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 22px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 6px;
+}
+
+/* Hace: oscurece el botón al pasar el mouse. */
+html body .ayuda-btn-guardar:hover {
+    background: #166534;
+}
+
+/* Hace: mensaje de confirmación al guardar (oculto hasta guardar). */
+html body .ayuda-guardado {
+    display: none;
+    color: #15803d;
+    font-weight: 600;
+    font-size: 0.92rem;
+    margin: 12px 0 0;
+}
+
+/* Hace: en móvil la tarjeta ocupa todo el ancho con menos relleno. */
+@media (max-width: 768px) {
+    html body .ayuda-pagina {
+        padding: 20px 18px 26px;
+    }
+}
