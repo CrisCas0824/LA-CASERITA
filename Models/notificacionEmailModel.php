@@ -87,6 +87,23 @@ class NotificacionEmailModel {
         }
     }
 
+    private function construirUrlAbsoluta(string $ruta): string {
+        $ruta = trim($ruta);
+        if ($ruta === '') {
+            $ruta = 'index.php?action=mi_cuenta';
+        }
+        if (preg_match('#^https?://#i', $ruta)) {
+            return $ruta;
+        }
+        $esHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+        $scheme = $esHttps ? 'https' : 'http';
+        $host = $_SERVER['HTTP_HOST'] ?? 'la-caserita.wasmer.app';
+        $scriptDir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/index.php'));
+        $baseDir = ($scriptDir === '/' || $scriptDir === '.') ? '' : rtrim($scriptDir, '/');
+        return $scheme . '://' . $host . $baseDir . '/' . ltrim($ruta, '/');
+    }
+
     public function generarHtmlConfirmacionPedido($pedido, $detalles, $cliente) {
         require_once __DIR__ . '/../Core/IgvHelper.php';
         $cfg = $this->obtenerConfiguracion();
@@ -94,7 +111,7 @@ class NotificacionEmailModel {
         $empresaNombre    = htmlspecialchars($cfg['nombre_empresa'] ?? 'Tienda La Caserita');
         $whatsapp         = htmlspecialchars($cfg['telefono_whatsapp'] ?? '+51 987 654 321');
         $correoSoporte    = htmlspecialchars($cfg['correo_soporte'] ?? 'pedidos@lacaserita.com');
-        $enlaceRastreo    = htmlspecialchars($cfg['enlace_seguimiento'] ?? 'index.php?action=mi_cuenta');
+        $enlaceRastreo    = htmlspecialchars($this->construirUrlAbsoluta((string)($cfg['enlace_seguimiento'] ?? 'index.php?action=mi_cuenta')));
         $direccionFisica  = htmlspecialchars($cfg['direccion_fisica'] ?? 'Av. Grau #156, Chiclayo - Perú');
 
         $idPad            = str_pad((int)($pedido['id_pedido'] ?? 0), 5, '0', STR_PAD_LEFT);
@@ -471,7 +488,7 @@ class NotificacionEmailModel {
         $empresaNombre   = htmlspecialchars($cfg['nombre_empresa'] ?? 'Tienda La Caserita');
         $whatsapp        = htmlspecialchars($cfg['telefono_whatsapp'] ?? '+51 987 654 321');
         $correoSoporte   = htmlspecialchars($cfg['correo_soporte'] ?? 'pedidos@lacaserita.com');
-        $enlaceRastreo   = htmlspecialchars($cfg['enlace_seguimiento'] ?? 'index.php?action=mi_cuenta');
+        $enlaceRastreo   = htmlspecialchars($this->construirUrlAbsoluta((string)($cfg['enlace_seguimiento'] ?? 'index.php?action=mi_cuenta')));
         $direccionFisica = htmlspecialchars($cfg['direccion_fisica'] ?? 'Av. Grau #156, Chiclayo - Perú');
 
         $idPad        = str_pad((int)($pedido['id_pedido'] ?? 0), 5, '0', STR_PAD_LEFT);

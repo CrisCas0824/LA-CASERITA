@@ -63,10 +63,11 @@ class MailHelper {
 
                 $mail->isHTML($isHTML);
                 $mail->Subject = $subject;
-                $mail->Body    = $body;
                 if ($isHTML) {
+                    $body = self::incrustarImagenesLocales($mail, (string)$body);
                     $mail->AltBody = strip_tags($body);
                 }
+                $mail->Body    = $body;
                 $mail->CharSet = 'UTF-8';
 
                 return $mail->send();
@@ -90,5 +91,52 @@ class MailHelper {
         }
 
         return @mail($to, $subject, $body, implode("\r\n", $headers));
+    }
+
+    /**
+     * Incrusta imágenes locales (src relativo) como adjuntos inline CID
+     * para que se visualicen en Gmail, Outlook y otros clientes de correo.
+     */
+    private static function incrustarImagenesLocales(PHPMailer $mail, string $html): string {
+        $projectRoot = realpath(__DIR__ . '/..');
+        if ($projectRoot === false) {
+            return $html;
+        }
+
+        $fallbackLogo = realpath($projectRoot . DIRECTORY_SEPARATOR . 'Images' . DIRECTORY_SEPARATOR . 'logo.png');
+        $cidsPorRuta = [];
+        $contador = 0;
+
+        return (string)preg_replace_callback(
+            '/(<img\b[^>]*\bsrc=[\'"])([^\'"]+)([\'"])/i',
+            function (array $m) use ($mail, $projectRoot, $fallbackLogo, &$cidsPorRuta, &$contador) {
+                $src = trim($m[2]);
+                if ($src === '' || preg_match('#^(?:https?:|cid:|data:|//)#i', $src)) {
+                    return $m[0];
+                }
+
+                $sinQuery = preg_replace('/[?#].*$/', '', $src);
+                $relPath = ltrim(rawurldecode((string)$sinQuery), '/\\');
+                $absPath = realpath($projectRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relPath));
+
+                if ($absPath === false || !str_starts_with($absPath, $projectRoot . DIRECTORY_SEPARATOR) || !is_file($absPath)) {
+                    $absPath = ($fallbackLogo !== false && is_file($fallbackLogo)) ? $fallbackLogo : false;
+                }
+
+                if ($absPath === false) {
+                    return $m[0];
+                }
+
+                if (!isset($cidsPorRuta[$absPath])) {
+                    $contador++;
+                    $cid = 'lc_img_' . $contador;
+                    $mail->addEmbeddedImage($absPath, $cid, basename($absPath));
+                    $cidsPorRuta[$absPath] = $cid;
+                }
+
+                return $m[1] . 'cid:' . $cidsPorRuta[$absPath] . $m[3];
+            },
+            $html
+        );
     }
 }
