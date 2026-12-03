@@ -189,20 +189,4 @@ demas vistas, sin hamburguesa en escritorio). -->
 <script src="Scripts/Vistas/Staff/partials/staff_sidebar.js?v=90"></script>
 <script src="Scripts/sidebar-collapse.js?v=90"></script>
 <script src="Scripts/table-kebab-menu.js?v=90" defer></script>
-<script>
-// Cierre automático por inactividad para proteger las operaciones del personal.
-(function () {
-    const LIMITE_INACTIVIDAD = 30 * 60 * 1000;
-    let temporizador;
-    const reiniciar = function () {
-        clearTimeout(temporizador);
-        temporizador = setTimeout(function () {
-            window.location.href = 'index.php?action=logout&motivo=inactividad';
-        }, LIMITE_INACTIVIDAD);
-    };
-    ['pointerdown', 'keydown', 'touchstart'].forEach(function (evento) {
-        document.addEventListener(evento, reiniciar, { passive: true });
-    });
-    reiniciar();
-})();
-</script>
+<script src="Scripts/session-timeout.js?v=91" defer></script>

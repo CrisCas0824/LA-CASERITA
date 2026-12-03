@@ -170,20 +170,26 @@ const SPA = {
     // esta listo. Se crea una sola vez aunque lleguen varios 401 seguidos.
     // el boton decia "Iniciar sesion"; ahora dice "Confirmar".
     showSessionExpiredModal: function() {
+        if (typeof window.mostrarModalSesionExpirada === 'function') {
+            window.mostrarModalSesionExpirada();
+            return;
+        }
         if (document.getElementById('spa-session-modal')) return;
+        document.documentElement.style.overflow = 'hidden';
+        document.body.style.overflow = 'hidden';
         const overlay = document.createElement('div');
         overlay.id = 'spa-session-modal';
         overlay.setAttribute('role', 'dialog');
         overlay.setAttribute('aria-modal', 'true');
-        overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.60);z-index:100020;display:flex;align-items:center;justify-content:center;padding:16px;';
+        overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.68);backdrop-filter:blur(4px);z-index:100020;display:flex;align-items:center;justify-content:center;padding:16px;';
         overlay.innerHTML =
             '<div style="background:#ffffff;border-radius:18px;width:min(420px,94vw);padding:28px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.25);">' +
                 '<div style="width:56px;height:56px;border-radius:50%;background:#fef3c7;color:#b45309;display:inline-flex;align-items:center;justify-content:center;margin-bottom:16px;">' +
                     '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>' +
                 '</div>' +
                 '<h3 style="margin:0 0 8px;font-size:1.2rem;font-weight:800;color:#0f172a;">Tu sesión expiró</h3>' +
-                '<p style="margin:0 0 22px;font-size:.9rem;color:#64748b;line-height:1.5;">Por inactividad, tu sesión terminó. Vuelve a iniciar sesión para continuar.</p>' +
-                '<button type="button" id="spaSessionLoginBtn" style="padding:11px 24px;border-radius:8px;border:none;background:#15803d;color:#fff;font-weight:700;font-size:.9rem;cursor:pointer;">Confirmar</button>' +
+                '<p style="margin:0 0 22px;font-size:.9rem;color:#64748b;line-height:1.5;">Tu sesión expiró por inactividad. Haz clic en Continuar para volver a iniciar sesión.</p>' +
+                '<button type="button" id="spaSessionLoginBtn" style="width:100%;padding:12px 24px;border-radius:10px;border:none;background:#15803d;color:#fff;font-weight:700;font-size:.95rem;cursor:pointer;">Continuar</button>' +
             '</div>';
         document.body.appendChild(overlay);
         document.getElementById('spaSessionLoginBtn').addEventListener('click', function() {

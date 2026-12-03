@@ -216,4 +216,7 @@ guardas typeof y solo actúan al hacer clic, tras la carga. -->
         });
         window.toggleUserDropdownMenu = toggleUserDropdownMenu;
     </script>
+    <?php if ($estaAutenticado): ?>
+    <script src="Scripts/session-timeout.js?v=91" defer></script>
+    <?php endif; ?>
 

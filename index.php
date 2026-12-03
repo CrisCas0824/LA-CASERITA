@@ -30,9 +30,7 @@ if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-// inactividad de 30 minutos: destruir la sesion y pedir login de
-// nuevo. Solo aplica a sesiones con usuario (los endpoints del telefono del
-// POS no tienen sesion web y se autentican por token).
+// inactividad de 30 minutos: destruir la sesion y avisar antes de ir al login.
 if (isset($_SESSION['usuario_id'])) {
     $ultimaActividad = (int)($_SESSION['last_activity'] ?? 0);
     if ($ultimaActividad > 0 && (time() - $ultimaActividad) > 1800) {
@@ -43,8 +41,36 @@ if (isset($_SESSION['usuario_id'])) {
         }
         session_destroy();
         session_start();
-        $_SESSION['auth_error'] = 'Tu sesión expiró por inactividad. Vuelve a iniciar sesión.';
-        header('Location: index.php?action=login');
+        $mensajeExp = 'Tu sesión expiró por inactividad. Haz clic en Continuar para volver a iniciar sesión.';
+        $_SESSION['auth_error'] = $mensajeExp;
+
+        $esAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower((string)$_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
+            || (isset($_SERVER['HTTP_ACCEPT']) && strpos((string)$_SERVER['HTTP_ACCEPT'], 'application/json') !== false);
+
+        if ($esAjax) {
+            http_response_code(401);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode([
+                'status'          => 'error',
+                'session_expired' => true,
+                'message'         => $mensajeExp,
+            ]);
+            exit();
+        }
+
+        http_response_code(401);
+        header('Content-Type: text/html; charset=utf-8');
+        echo '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">'
+            . '<title>Sesión expirada - La Caserita</title></head>'
+            . '<body style="margin:0;min-height:100vh;background:rgba(15,23,42,0.72);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Inter,system-ui,-apple-system,sans-serif;">'
+            . '<div style="background:#fff;border-radius:18px;width:min(420px,94vw);padding:28px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.3);">'
+            . '<div style="width:58px;height:58px;border-radius:50%;background:#fef3c7;color:#b45309;display:inline-flex;align-items:center;justify-content:center;margin-bottom:16px;">'
+            . '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>'
+            . '</div>'
+            . '<h3 style="margin:0 0 8px;font-size:1.25rem;font-weight:800;color:#0f172a;">Tu sesión expiró</h3>'
+            . '<p style="margin:0 0 22px;font-size:0.92rem;color:#475569;line-height:1.5;">' . htmlspecialchars($mensajeExp, ENT_QUOTES, 'UTF-8') . '</p>'
+            . '<a href="index.php?action=login" style="display:block;width:100%;box-sizing:border-box;padding:12px 24px;border-radius:10px;background:#15803d;color:#fff;font-weight:700;font-size:0.95rem;text-decoration:none;">Continuar</a>'
+            . '</div></body></html>';
         exit();
     }
 }
