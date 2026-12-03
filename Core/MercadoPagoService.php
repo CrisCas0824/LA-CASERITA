@@ -264,8 +264,8 @@ class MercadoPagoService
         int $installments = 1
     ): array {
         $check = $this->validarConfiguracion();
-        if (!$check['ok']) {
-            throw new Exception($check['mensaje']);
+        if (empty($check['coincide'])) {
+            throw new Exception($check['mensaje'] ?: 'Faltan las claves de Mercado Pago.');
         }
 
         $marcaNorm = strtolower(trim($marcaTarjeta));
