@@ -1,11 +1,1 @@
-# La Caserita — uploads: bloquear ejecución y descarga de scripts
-# Compatible con Apache (XAMPP) y phpix (Wasmer)
-<IfModule mod_rewrite.c>
-    RewriteEngine On
-
-    # Bloquear acceso o ejecución de cualquier script o binario dentro de uploads/
-    RewriteRule \.(php[0-9]*|phtml|phar|cgi|pl|py|sh|exe|com|bat|ps1)$ - [R=404,L,NC]
-
-    # Bloquear acceso a archivos ocultos (.htaccess, .gitkeep, etc.)
-    RewriteRule (^|/)\. - [R=404,L]
-</IfModule>
+# La Caserita — protección de scripts ejecutables gestionada desde /.htaccess raíz

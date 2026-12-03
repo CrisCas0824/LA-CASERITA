@@ -12,7 +12,7 @@ DirectoryIndex index.php
 
     # Solo index.php puede ejecutarse directamente.
     RewriteCond %{REQUEST_URI} !/index\.php$
-    RewriteRule \.(php[0-9]*|phtml|phar)$ - [R=404,L,NC]
+    RewriteRule \.(php[0-9]*|phtml|phar|cgi|pl|py|sh|exe|com|bat|ps1)$ - [R=404,L,NC]
 </IfModule>
 
 <IfModule mod_headers.c>
