@@ -43,7 +43,10 @@ class AppLogger
 
     private static function sanitizeParams(array $data): array
     {
-        $redact = ['password', 'pass', 'clave', 'nueva_password', 'confirmar_password', 'csrf_token', 'token'];
+        $redact = [
+            'password', 'pass', 'clave', 'nueva_password', 'confirmar_password',
+            'csrf_token', 'token', 'mp_card_token', 'access_token', 'cvv', 'card_number'
+        ];
         $clean = [];
         foreach ($data as $k => $v) {
             if (in_array(strtolower((string)$k), $redact, true)) {
@@ -52,10 +55,28 @@ class AppLogger
                 $str = trim((string)$v);
                 $clean[$k] = mb_strlen($str) > 120 ? (mb_substr($str, 0, 120) . '...') : $str;
             } elseif (is_array($v)) {
-                $clean[$k] = '[array:' . count($v) . ']';
+                $clean[$k] = self::sanitizeParams($v);
             }
         }
         return $clean;
+    }
+
+    private static function summarizeResponse(?array $jsonResp): array
+    {
+        if ($jsonResp !== null) {
+            return self::sanitizeParams($jsonResp);
+        }
+        $trimmed = trim(self::$lastOutput);
+        if ($trimmed === '') {
+            return ['tipo' => 'vacio'];
+        }
+        if (stripos($trimmed, '<html') !== false || stripos($trimmed, '<!doctype') !== false) {
+            return ['tipo' => 'html', 'bytes' => strlen(self::$lastOutput)];
+        }
+        return [
+            'tipo' => 'texto',
+            'preview' => mb_strlen($trimmed) > 200 ? (mb_substr($trimmed, 0, 200) . '...') : $trimmed,
+        ];
     }
 
     public static function write(string $level, string $message, array $context = []): void
@@ -145,24 +166,6 @@ class AppLogger
         $status = (int)(http_response_code() ?: 200);
         $isNoisyPolling = in_array($action, self::$noisyPollingActions, true);
 
-        if (!empty($_SESSION['flash_success'])) {
-            self::write('ACTION_SUCCESS', (string)$_SESSION['flash_success'], [
-                'http_status' => $status,
-                'params' => self::sanitizeParams($_POST ?? []),
-            ]);
-        }
-        if (!empty($_SESSION['flash_error'])) {
-            self::write('FLASH_ERROR', (string)$_SESSION['flash_error'], [
-                'http_status' => $status,
-                'params' => self::sanitizeParams($_POST ?? []),
-            ]);
-        }
-        if (!empty($_SESSION['auth_error'])) {
-            self::write('AUTH_ERROR', (string)$_SESSION['auth_error'], [
-                'http_status' => $status,
-            ]);
-        }
-
         $trimmedOut = ltrim(self::$lastOutput);
         $jsonResp = null;
         if ($trimmedOut !== '' && ($trimmedOut[0] === '{' || $trimmedOut[0] === '[')) {
@@ -170,6 +173,33 @@ class AppLogger
             if (is_array($decoded)) {
                 $jsonResp = $decoded;
             }
+        }
+
+        $reqData = [
+            'get'  => self::sanitizeParams($_GET ?? []),
+            'post' => self::sanitizeParams($_POST ?? []),
+        ];
+
+        if (!empty($_SESSION['flash_success'])) {
+            self::write('ACTION_SUCCESS', (string)$_SESSION['flash_success'], [
+                'http_status' => $status,
+                'request'     => $reqData,
+                'response'    => self::summarizeResponse($jsonResp),
+            ]);
+        }
+        if (!empty($_SESSION['flash_error'])) {
+            self::write('FLASH_ERROR', (string)$_SESSION['flash_error'], [
+                'http_status' => $status,
+                'request'     => $reqData,
+                'response'    => self::summarizeResponse($jsonResp),
+            ]);
+        }
+        if (!empty($_SESSION['auth_error'])) {
+            self::write('AUTH_ERROR', (string)$_SESSION['auth_error'], [
+                'http_status' => $status,
+                'request'     => $reqData,
+                'response'    => self::summarizeResponse($jsonResp),
+            ]);
         }
 
         if ($jsonResp !== null && !$isNoisyPolling) {
@@ -185,29 +215,25 @@ class AppLogger
             if ($isJsonErr) {
                 self::write('ACTION_ERROR', $msg, [
                     'http_status' => $status,
-                    'params' => self::sanitizeParams($_POST ?: $_GET),
+                    'request'     => $reqData,
+                    'response'    => self::summarizeResponse($jsonResp),
                 ]);
                 return;
             }
             if ($isJsonOk) {
-                $extra = ['http_status' => $status];
-                if (isset($jsonResp['codigo_pedido'])) {
-                    $extra['codigo_pedido'] = $jsonResp['codigo_pedido'];
-                }
-                if (isset($jsonResp['total'])) {
-                    $extra['total'] = $jsonResp['total'];
-                }
-                if (!empty($_POST)) {
-                    $extra['params'] = self::sanitizeParams($_POST);
-                }
-                self::write('ACTION_OK', $msg, $extra);
+                self::write('ACTION_OK', $msg, [
+                    'http_status' => $status,
+                    'request'     => $reqData,
+                    'response'    => self::summarizeResponse($jsonResp),
+                ]);
                 return;
             }
         }
 
         if ($status >= 400) {
             self::write('HTTP_' . $status, 'Respuesta HTTP de error', [
-                'params' => self::sanitizeParams($_POST ?: $_GET),
+                'request'  => $reqData,
+                'response' => self::summarizeResponse($jsonResp),
             ]);
             return;
         }
@@ -215,7 +241,8 @@ class AppLogger
         if ($method === 'POST' && !$isNoisyPolling && empty($_SESSION['flash_success']) && empty($_SESSION['flash_error'])) {
             self::write('ACTION_OK', 'Acción POST procesada correctamente', [
                 'http_status' => $status,
-                'params' => self::sanitizeParams($_POST),
+                'request'     => $reqData,
+                'response'    => self::summarizeResponse($jsonResp),
             ]);
         }
     }
