@@ -166,6 +166,13 @@ class AppLogger
         $status = (int)(http_response_code() ?: 200);
         $isNoisyPolling = in_array($action, self::$noisyPollingActions, true);
 
+        if (self::$lastOutput === '' && ob_get_level() > 0) {
+            $buffered = ob_get_contents();
+            if (is_string($buffered) && $buffered !== '') {
+                self::$lastOutput = substr($buffered, 0, 2048);
+            }
+        }
+
         $trimmedOut = ltrim(self::$lastOutput);
         $jsonResp = null;
         if ($trimmedOut !== '' && ($trimmedOut[0] === '{' || $trimmedOut[0] === '[')) {
