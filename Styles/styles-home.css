@@ -3332,9 +3332,9 @@ html body .notif-item-row:hover {
 }
 
 /* ==============================================================================
-   COOKIES BANNER Y MODAL
+   AVISO DE PREFERENCIAS Y MODAL
 ============================================================================== */
-.cookie-consent-banner {
+.lc-aviso-privacidad {
   position: fixed;
   bottom: 20px;
   left: 50%;
@@ -3353,29 +3353,29 @@ html body .notif-item-row:hover {
   gap: 20px;
 }
 
-.cookie-banner-text {
+.lc-aviso-texto {
   flex: 1;
 }
 
-.cookie-banner-text h4 {
+.lc-aviso-texto h4 {
   font-size: 1rem;
   font-weight: 800;
   color: #0f172a;
   margin-bottom: 4px;
 }
 
-.cookie-banner-text p {
+.lc-aviso-texto p {
   font-size: 0.85rem;
   color: #475569;
 }
 
-.cookie-banner-actions {
+.lc-aviso-acciones {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.btn-cookie-accept {
+.btn-lc-aceptar {
   background: #15803d;
   color: #ffffff;
   border: none;
@@ -3386,7 +3386,7 @@ html body .notif-item-row:hover {
   cursor: pointer;
 }
 
-.btn-cookie-reject {
+.btn-lc-rechazar {
   background: #f1f5f9;
   color: #334155;
   border: 1px solid #cbd5e1;
@@ -3397,7 +3397,7 @@ html body .notif-item-row:hover {
   cursor: pointer;
 }
 
-.btn-cookie-config {
+.btn-lc-config {
   background: transparent;
   color: #15803d;
   border: none;
@@ -3725,7 +3725,7 @@ html body .notif-item-row:hover {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .cookie-consent-banner {
+  .lc-aviso-privacidad {
     flex-direction: column;
     align-items: flex-start;
     bottom: 10px;

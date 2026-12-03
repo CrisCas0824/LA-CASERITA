@@ -127,7 +127,7 @@ global.css anterior a la y la X del login salía distinta. -->
     <link rel="shortcut icon" href="Images/logo_backup.png?v=90">
     <link rel="apple-touch-icon" href="Images/logo_backup.png?v=90">
     <link rel="stylesheet" href="Styles/global.css?v=90">
-    <link rel="stylesheet" href="Styles/styles-home.css?v=90">
+    <link rel="stylesheet" href="Styles/styles-home.css?v=91">
     <link rel="stylesheet" href="Styles/styles-carrito.css?v=90">
     <script>
         window.usuarioAutenticado = <?= $estaAutenticado ? 'true' : 'false'; ?>;
@@ -806,9 +806,9 @@ no de texto fijo. -->
     <!-- FOOTER OSCURO CANÓNICO (IMAGEN 2) -->
     <?php include __DIR__ . '/partials/footer.php'; ?>
 
-    <!-- BANNER DE GESTIÓN DE COOKIES -->
-    <div class="cookie-consent-banner" id="cookieConsentBanner" style="display: none;">
-        <div class="cookie-banner-text">
+    <!-- AVISO DE PREFERENCIAS Y PRIVACIDAD -->
+    <div class="lc-aviso-privacidad" id="lcAvisoPrivacidad" style="display: none;">
+        <div class="lc-aviso-texto">
             <h4>
                 <span>🍪</span> Gestión de Cookies y Privacidad
             </h4>
@@ -816,16 +816,16 @@ no de texto fijo. -->
                 Utilizamos <strong>cookies técnicas esenciales</strong> para garantizar la persistencia de tu sesión, la integridad del carrito de compras y la seguridad de tus transacciones. También empleamos cookies opcionales para recordar tus preferencias. Puedes aceptar todas, rechazarlas o configurar tus opciones.
             </p>
         </div>
-        <div class="cookie-banner-actions">
-            <button type="button" class="btn-cookie-accept" onclick="aceptarTodasCookies()">Aceptar todas</button>
-            <button type="button" class="btn-cookie-reject" onclick="rechazarCookiesNoEsenciales()">Rechazar no esenciales</button>
-            <button type="button" class="btn-cookie-config" onclick="abrirModalConfigCookies()">Configurar</button>
+        <div class="lc-aviso-acciones">
+            <button type="button" class="btn-lc-aceptar" onclick="aceptarTodasCookies()">Aceptar todas</button>
+            <button type="button" class="btn-lc-rechazar" onclick="rechazarCookiesNoEsenciales()">Rechazar no esenciales</button>
+            <button type="button" class="btn-lc-config" onclick="abrirModalConfigCookies()">Configurar</button>
         </div>
     </div>
 
-    <!-- MODAL DE CONFIGURACIÓN DE COOKIES -->
-    <div class="modal-overlay" id="modalConfigCookies">
-        <div class="modal-content modal-cookies-dialog">
+    <!-- MODAL DE CONFIGURACIÓN DE PREFERENCIAS -->
+    <div class="modal-overlay" id="lcModalPrivacidad">
+        <div class="modal-content lc-modal-privacidad-dialog">
             <div class="modal-header" style="border-bottom: 1px solid #f1f5f9; padding-bottom: 12px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between;">
                 <h3 style="margin: 0; color: #0f172a; font-size: 1.2rem; display: flex; align-items: center; gap: 8px;">
                     <span>🍪</span> Configuración de Cookies
@@ -838,12 +838,12 @@ no de texto fijo. -->
                 </p>
 
                 <!-- Opción 1: Técnicas -->
-                <div class="cookie-opt-card">
-                    <div class="cookie-opt-header">
+                <div class="lc-pref-card">
+                    <div class="lc-pref-header">
                         <strong>Cookies Técnicas (Esenciales)</strong>
-                        <label class="cookie-switch">
+                        <label class="lc-pref-switch">
                             <input type="checkbox" checked disabled>
-                            <span class="cookie-slider"></span>
+                            <span class="lc-pref-slider"></span>
                         </label>
                     </div>
                     <p>
@@ -852,12 +852,12 @@ no de texto fijo. -->
                 </div>
 
                 <!-- Opción 2: Preferencias -->
-                <div class="cookie-opt-card">
-                    <div class="cookie-opt-header">
+                <div class="lc-pref-card">
+                    <div class="lc-pref-header">
                         <strong>Cookies de Personalización y Preferencias</strong>
-                        <label class="cookie-switch">
+                        <label class="lc-pref-switch">
                             <input type="checkbox" id="chkCookiePreferencias" checked>
-                            <span class="cookie-slider"></span>
+                            <span class="lc-pref-slider"></span>
                         </label>
                     </div>
                     <p>
@@ -866,12 +866,12 @@ no de texto fijo. -->
                 </div>
 
                 <!-- Opción 3: Analíticas -->
-                <div class="cookie-opt-card">
-                    <div class="cookie-opt-header">
+                <div class="lc-pref-card">
+                    <div class="lc-pref-header">
                         <strong>Cookies de Métricas y Rendimiento</strong>
-                        <label class="cookie-switch">
+                        <label class="lc-pref-switch">
                             <input type="checkbox" id="chkCookieAnaliticas" checked>
-                            <span class="cookie-slider"></span>
+                            <span class="lc-pref-slider"></span>
                         </label>
                     </div>
                     <p>
@@ -1424,8 +1424,11 @@ abrir/cerrar/cambiar de modo del modal de acceso vive
             setCookie('cookie_tecnicas_activas', 'true', 365);
             setCookie('lacaserita_session_integrity', '1', 365);
 
-            const consentimiento = localStorage.getItem(COOKIE_STORAGE_KEY);
-            const banner = document.getElementById('cookieConsentBanner');
+            let consentimiento = null;
+            try {
+                consentimiento = localStorage.getItem(COOKIE_STORAGE_KEY);
+            } catch (e) {}
+            const banner = document.getElementById('lcAvisoPrivacidad');
             if (!consentimiento && banner) {
                 banner.style.display = 'flex';
             }
@@ -1438,7 +1441,8 @@ abrir/cerrar/cambiar de modo del modal de acceso vive
                 date.setTime(date.getTime() + (dias * 24 * 60 * 60 * 1000));
                 expires = '; expires=' + date.toUTCString();
             }
-            document.cookie = nombre + '=' + encodeURIComponent(valor) + expires + '; path=/; SameSite=Lax';
+            const secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
+            document.cookie = nombre + '=' + encodeURIComponent(valor) + expires + '; path=/; SameSite=Lax' + secureFlag;
         }
 
         function aceptarTodasCookies() {
@@ -1448,11 +1452,11 @@ abrir/cerrar/cambiar de modo del modal de acceso vive
                 analiticas: true,
                 fecha: new Date().toISOString()
             };
-            localStorage.setItem(COOKIE_STORAGE_KEY, JSON.stringify(config));
+            try { localStorage.setItem(COOKIE_STORAGE_KEY, JSON.stringify(config)); } catch (e) {}
             setCookie('cookie_consent_preferencias', '1', 365);
             setCookie('cookie_consent_analiticas', '1', 365);
             
-            const banner = document.getElementById('cookieConsentBanner');
+            const banner = document.getElementById('lcAvisoPrivacidad');
             if (banner) banner.style.display = 'none';
 
             if (typeof window.mostrarToast === 'function') {
@@ -1467,11 +1471,11 @@ abrir/cerrar/cambiar de modo del modal de acceso vive
                 analiticas: false,
                 fecha: new Date().toISOString()
             };
-            localStorage.setItem(COOKIE_STORAGE_KEY, JSON.stringify(config));
+            try { localStorage.setItem(COOKIE_STORAGE_KEY, JSON.stringify(config)); } catch (e) {}
             setCookie('cookie_consent_preferencias', '0', 365);
             setCookie('cookie_consent_analiticas', '0', 365);
 
-            const banner = document.getElementById('cookieConsentBanner');
+            const banner = document.getElementById('lcAvisoPrivacidad');
             if (banner) banner.style.display = 'none';
 
             if (typeof window.mostrarToast === 'function') {
@@ -1480,10 +1484,11 @@ abrir/cerrar/cambiar de modo del modal de acceso vive
         }
 
         function abrirModalConfigCookies() {
-            const modal = document.getElementById('modalConfigCookies');
+            const modal = document.getElementById('lcModalPrivacidad');
             if (!modal) return;
             
-            const consentGuardado = localStorage.getItem(COOKIE_STORAGE_KEY);
+            let consentGuardado = null;
+            try { consentGuardado = localStorage.getItem(COOKIE_STORAGE_KEY); } catch (e) {}
             if (consentGuardado) {
                 try {
                     const c = JSON.parse(consentGuardado);
@@ -1497,7 +1502,7 @@ abrir/cerrar/cambiar de modo del modal de acceso vive
         }
 
         function cerrarModalConfigCookies() {
-            const modal = document.getElementById('modalConfigCookies');
+            const modal = document.getElementById('lcModalPrivacidad');
             if (modal) modal.style.display = 'none';
         }
 
@@ -1515,12 +1520,12 @@ abrir/cerrar/cambiar de modo del modal de acceso vive
                 fecha: new Date().toISOString()
             };
 
-            localStorage.setItem(COOKIE_STORAGE_KEY, JSON.stringify(config));
+            try { localStorage.setItem(COOKIE_STORAGE_KEY, JSON.stringify(config)); } catch (e) {}
             setCookie('cookie_consent_preferencias', prefActivo ? '1' : '0', 365);
             setCookie('cookie_consent_analiticas', anaActivo ? '1' : '0', 365);
 
             cerrarModalConfigCookies();
-            const banner = document.getElementById('cookieConsentBanner');
+            const banner = document.getElementById('lcAvisoPrivacidad');
             if (banner) banner.style.display = 'none';
 
             if (typeof window.mostrarToast === 'function') {
