@@ -1340,12 +1340,6 @@
                 panel.style.position = 'relative';
                 panel.tabIndex = 0;
 
-                const closeBtn = document.createElement('button');
-                closeBtn.type = 'button';
-                closeBtn.setAttribute('aria-label', 'Cerrar aviso');
-                closeBtn.innerHTML = '&times;';
-                closeBtn.style.cssText = 'position:absolute;top:8px;right:10px;background:transparent;border:none;font-size:1.35rem;line-height:1;color:#64748b;cursor:pointer;padding:4px 8px;border-radius:6px;';
-
                 const iconAndTitle = document.createElement('div');
                 iconAndTitle.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:6px;';
                 iconAndTitle.innerHTML = '<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><strong>Producto no encontrado</strong>';
@@ -1358,7 +1352,6 @@
                 cerrarBtn.textContent = 'Cerrar';
                 cerrarBtn.style.cssText = 'margin-top:12px;padding:6px 18px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-size:0.85rem;font-weight:700;cursor:pointer;';
 
-                panel.appendChild(closeBtn);
                 panel.appendChild(iconAndTitle);
                 panel.appendChild(detail);
                 panel.appendChild(cerrarBtn);
@@ -1379,7 +1372,6 @@
                     if (ev.key === 'Escape') cerrarAviso();
                 };
 
-                closeBtn.addEventListener('click', cerrarAviso);
                 cerrarBtn.addEventListener('click', cerrarAviso);
                 overlay.addEventListener('click', (ev) => {
                     if (ev.target === overlay) cerrarAviso();
