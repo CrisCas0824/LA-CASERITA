@@ -384,35 +384,37 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    fetch('index.php?action=listar_pedidos_usuario', {
-        headers: { 'X-Requested-With': 'XMLHttpRequest' }
-    })
-    .then(res => {
-        if (!res.ok) throw new Error('No autenticado');
-        const ct = res.headers.get('content-type') || '';
-        if (!ct.includes('application/json')) throw new Error('Respuesta no es JSON');
-        return res.json();
-    })
-    .then(response => {
-        if (response.success && response.data && response.data.pedidos) {
-            const pedidos = response.data.pedidos;
-            let unreadCount = 0;
-            pedidos.forEach(p => {
-                const est = p.estado ? p.estado.toLowerCase() : '';
-                const leido = parseInt(p.leido_cliente !== undefined ? p.leido_cliente : 0, 10);
-                if (leido === 0) {
-                    unreadCount++;
-                }
-            });
-            // el contador se actualiza tambien en el
-            // submenu (el codigo del drawer ya lo descontaba por clase, pero
-            // este conteo solo tocaba el boton "cliente").
-            document.querySelectorAll('#notifBadge, .user-dropdown-badge').forEach(function (badge) {
-                badge.textContent = unreadCount > 0 ? unreadCount : '0';
-                badge.style.display = unreadCount > 0 ? 'flex' : 'none';
-            });
-        }
-    }).catch(() => { /* Sin sesión activa, no mostrar badge */ });
+    if (document.querySelector('#notifBadge, .user-dropdown-badge')) {
+        fetch('index.php?action=listar_pedidos_usuario', {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(res => {
+            if (!res.ok) throw new Error('No autenticado');
+            const ct = res.headers.get('content-type') || '';
+            if (!ct.includes('application/json')) throw new Error('Respuesta no es JSON');
+            return res.json();
+        })
+        .then(response => {
+            if (response.success && response.data && response.data.pedidos) {
+                const pedidos = response.data.pedidos;
+                let unreadCount = 0;
+                pedidos.forEach(p => {
+                    const est = p.estado ? p.estado.toLowerCase() : '';
+                    const leido = parseInt(p.leido_cliente !== undefined ? p.leido_cliente : 0, 10);
+                    if (leido === 0) {
+                        unreadCount++;
+                    }
+                });
+                // el contador se actualiza tambien en el
+                // submenu (el codigo del drawer ya lo descontaba por clase, pero
+                // este conteo solo tocaba el boton "cliente").
+                document.querySelectorAll('#notifBadge, .user-dropdown-badge').forEach(function (badge) {
+                    badge.textContent = unreadCount > 0 ? unreadCount : '0';
+                    badge.style.display = unreadCount > 0 ? 'flex' : 'none';
+                });
+            }
+        }).catch(() => { /* Sin sesión activa, no mostrar badge */ });
+    }
 });
 
 // ==========================================
