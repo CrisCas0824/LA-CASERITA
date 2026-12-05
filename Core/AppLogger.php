@@ -374,6 +374,11 @@ class AppLogger
         $status = (int)(http_response_code() ?: 200);
         $isNoisyPolling = in_array($action, self::$noisyPollingActions, true);
 
+        // Nunca auditar peticiones de polling automatico salvo error 5xx del servidor
+        if ($isNoisyPolling && $status < 500) {
+            return;
+        }
+
         if (self::$lastOutput === '' && ob_get_level() > 0) {
             $buffered = ob_get_contents();
             if (is_string($buffered) && $buffered !== '') {
@@ -396,7 +401,7 @@ class AppLogger
         ];
 
         $loggedSessionEvent = false;
-        if (!empty($_SESSION['flash_success'])) {
+        if ($method !== 'GET' && !empty($_SESSION['flash_success'])) {
             self::write('ACTION_SUCCESS', (string)$_SESSION['flash_success'], [
                 'http_status' => $status,
                 'request'     => $reqData,
@@ -404,7 +409,7 @@ class AppLogger
             ]);
             $loggedSessionEvent = true;
         }
-        if (!empty($_SESSION['flash_error'])) {
+        if ($method !== 'GET' && !empty($_SESSION['flash_error'])) {
             self::write('FLASH_ERROR', (string)$_SESSION['flash_error'], [
                 'http_status' => $status,
                 'request'     => $reqData,
@@ -412,7 +417,7 @@ class AppLogger
             ]);
             $loggedSessionEvent = true;
         }
-        if (!empty($_SESSION['auth_error'])) {
+        if (!empty($_SESSION['auth_error']) && ($method !== 'GET' || $status >= 400)) {
             self::write('AUTH_ERROR', (string)$_SESSION['auth_error'], [
                 'http_status' => $status,
                 'request'     => $reqData,
