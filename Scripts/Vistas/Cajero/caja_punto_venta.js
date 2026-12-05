@@ -1166,7 +1166,25 @@
                 }, 180);
             });
 
+            let ultimoKeyTs = 0;
+            let intervalosTeclas = [];
+            let fuePegado = false;
+
+            input.addEventListener('paste', () => {
+                fuePegado = true;
+                intervalosTeclas = [];
+            });
+
             input.addEventListener('keydown', (e) => {
+                if (e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+                    const ahora = Date.now();
+                    if (ultimoKeyTs > 0 && (ahora - ultimoKeyTs) < 500) {
+                        intervalosTeclas.push(ahora - ultimoKeyTs);
+                    } else {
+                        intervalosTeclas = [];
+                    }
+                    ultimoKeyTs = ahora;
+                }
                 if (dropdown.classList.contains('active') && productosEnDropdown.length > 0) {
                     if (e.key === 'ArrowDown') {
                         e.preventDefault();
@@ -1190,13 +1208,23 @@
                     e.preventDefault();
                     if (dropdown.classList.contains('active') && productosEnDropdown.length > 0) {
                         const targetIdx = dropdownSelectedIndex >= 0 ? dropdownSelectedIndex : 0;
+                        intervalosTeclas = [];
+                        ultimoKeyTs = 0;
+                        fuePegado = false;
                         seleccionarProductoPorIndice(targetIdx);
                         return;
                     }
 
                     const val = input.value.trim();
                     if (val !== '') {
-                        escanearCodigo(val);
+                        const promedioMs = intervalosTeclas.length >= 5
+                            ? (intervalosTeclas.reduce((a, b) => a + b, 0) / intervalosTeclas.length)
+                            : 999;
+                        const pareceLectorOptico = !fuePegado && promedioMs < 60;
+                        intervalosTeclas = [];
+                        ultimoKeyTs = 0;
+                        fuePegado = false;
+                        escanearCodigo(val, false, false, pareceLectorOptico ? 'lector_optico' : 'manual');
                         input.value = '';
                         dropdown.classList.remove('active');
                     }
@@ -1309,36 +1337,59 @@
                 overlay.setAttribute('aria-live', 'assertive');
                 const panel = document.createElement('div');
                 panel.className = 'pos-product-notice-panel';
+                panel.style.position = 'relative';
                 panel.tabIndex = 0;
-                panel.innerHTML = '<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><strong>Producto no encontrado</strong>';
+
+                const closeBtn = document.createElement('button');
+                closeBtn.type = 'button';
+                closeBtn.setAttribute('aria-label', 'Cerrar aviso');
+                closeBtn.innerHTML = '&times;';
+                closeBtn.style.cssText = 'position:absolute;top:8px;right:10px;background:transparent;border:none;font-size:1.35rem;line-height:1;color:#64748b;cursor:pointer;padding:4px 8px;border-radius:6px;';
+
+                const iconAndTitle = document.createElement('div');
+                iconAndTitle.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:6px;';
+                iconAndTitle.innerHTML = '<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><strong>Producto no encontrado</strong>';
+
                 const detail = document.createElement('span');
                 detail.textContent = mensaje || 'Revisa el código o el nombre e inténtalo de nuevo.';
+
+                const cerrarBtn = document.createElement('button');
+                cerrarBtn.type = 'button';
+                cerrarBtn.textContent = 'Cerrar';
+                cerrarBtn.style.cssText = 'margin-top:12px;padding:6px 18px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-size:0.85rem;font-weight:700;cursor:pointer;';
+
+                panel.appendChild(closeBtn);
+                panel.appendChild(iconAndTitle);
                 panel.appendChild(detail);
+                panel.appendChild(cerrarBtn);
                 overlay.appendChild(panel);
                 document.body.appendChild(overlay);
-                let remaining = 1800;
-                let startedAt = Date.now();
-                let removalTimer = window.setTimeout(() => overlay.remove(), remaining);
-                const pauseNotice = () => {
-                    if (!removalTimer) return;
-                    window.clearTimeout(removalTimer);
-                    removalTimer = null;
-                    remaining = Math.max(0, remaining - (Date.now() - startedAt));
+
+                let removalTimer = null;
+                const cerrarAviso = () => {
+                    if (removalTimer) {
+                        window.clearTimeout(removalTimer);
+                        removalTimer = null;
+                    }
+                    document.removeEventListener('keydown', onEsc);
+                    overlay.remove();
+                    document.getElementById('inputCodigoBarras')?.focus();
                 };
-                const resumeNotice = () => {
-                    if (removalTimer || remaining <= 0) return;
-                    startedAt = Date.now();
-                    removalTimer = window.setTimeout(() => overlay.remove(), remaining);
+                const onEsc = (ev) => {
+                    if (ev.key === 'Escape') cerrarAviso();
                 };
-                panel.addEventListener('pointerenter', pauseNotice);
-                panel.addEventListener('pointerleave', resumeNotice);
-                panel.addEventListener('focusin', pauseNotice);
-                panel.addEventListener('focusout', event => {
-                    if (!panel.contains(event.relatedTarget)) resumeNotice();
+
+                closeBtn.addEventListener('click', cerrarAviso);
+                cerrarBtn.addEventListener('click', cerrarAviso);
+                overlay.addEventListener('click', (ev) => {
+                    if (ev.target === overlay) cerrarAviso();
                 });
+                document.addEventListener('keydown', onEsc);
+
+                removalTimer = window.setTimeout(cerrarAviso, 1800);
             }
 
-        function escanearCodigo(codigo, esIdProducto = false, desdeCelular = false) {
+        function escanearCodigo(codigo, esIdProducto = false, desdeCelular = false, origenIngreso = null) {
             const crit = String(codigo || '').trim();
             const existente = itemsVentaActual.find(it =>
                 esIdProducto
@@ -1347,10 +1398,13 @@
             );
             const cantActual = existente ? (parseInt(existente.cantidad, 10) || 0) : 0;
 
+            const origenFinal = origenIngreso || (desdeCelular ? 'lector_optico' : (esIdProducto ? 'manual' : (/^\d{8,14}$/.test(crit) ? 'lector_optico' : 'manual')));
+
             const formData = new FormData();
             formData.append('token', TOKEN_SESION);
             formData.append(esIdProducto ? 'id_producto' : 'codigo_barras', codigo);
             formData.append('cantidad_actual', String(cantActual));
+            formData.append('origen_ingreso', origenFinal);
 
             return fetch('index.php?action=pos_escanear_producto', {
                 method: 'POST',

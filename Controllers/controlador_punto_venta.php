@@ -815,9 +815,17 @@ class ControladorPuntoVenta {
         $codigoBarras = filter_input(INPUT_POST, 'codigo_barras', FILTER_SANITIZE_SPECIAL_CHARS);
         $cantidadActual = (int)(filter_input(INPUT_POST, 'cantidad_actual', FILTER_VALIDATE_INT) ?: 0);
 
-        $esManual = (bool)$idProducto;
+        $esIdProducto = (bool)$idProducto;
+        $origenPost = strtolower(trim((string)($_POST['origen_ingreso'] ?? '')));
+        if ($origenPost === 'manual') {
+            $esManual = true;
+        } elseif ($origenPost === 'lector_optico') {
+            $esManual = false;
+        } else {
+            $esManual = $esIdProducto || !preg_match('/^\d{8,14}$/', (string)$codigoBarras);
+        }
         $medioIngreso = $esManual ? 'Búsqueda manual' : 'Lector óptico (Código de barras)';
-        $nombreOp = $esManual ? 'AGREGAR PRODUCTO MANUAL' : 'ESCANEO OPTICO PRODUCTO';
+        $nombreOp = $esManual ? 'BUSQUEDA MANUAL PRODUCTO' : 'ESCANEO OPTICO PRODUCTO';
 
         if (!$token || (!$codigoBarras && !$idProducto)) {
             $msg = 'Parámetros incompletos (token y código son requeridos)';
@@ -840,7 +848,7 @@ class ControladorPuntoVenta {
             exit();
         }
 
-        $resultado = $this->model->agregarProductoPorCodigo($token, $idProducto ?: $codigoBarras, $esManual, max(0, $cantidadActual));
+        $resultado = $this->model->agregarProductoPorCodigo($token, $idProducto ?: $codigoBarras, $esIdProducto, max(0, $cantidadActual));
         $esOk = ($resultado['status'] ?? '') === 'success';
         $prod = $resultado['producto'] ?? null;
         $campos = [
