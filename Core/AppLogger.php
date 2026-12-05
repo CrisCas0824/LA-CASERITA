@@ -310,6 +310,11 @@ class AppLogger
 
     public static function handleError(int $errno, string $errstr, string $errfile, int $errline): bool
     {
+        // Respetar el operador @ (warnings suprimidos) y evitar auto-loguear warnings internos del logger
+        if (!(error_reporting() & $errno) || $errfile === __FILE__) {
+            return false;
+        }
+
         $levels = [
             E_ERROR             => 'E_ERROR',
             E_WARNING           => 'E_WARNING',
