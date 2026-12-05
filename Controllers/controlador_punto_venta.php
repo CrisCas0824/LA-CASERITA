@@ -364,13 +364,24 @@ class ControladorPuntoVenta {
     public function abrirCajaCajero() {
         $this->verificarRolCajero();
         $this->validarCsrfCaja();
+        $montoRaw = $_POST['monto_apertura'] ?? '';
         $monto = filter_input(INPUT_POST, 'monto_apertura', FILTER_VALIDATE_FLOAT);
         if ($monto === false || $monto === null || $monto < 0) {
-            $_SESSION['flash_error'] = 'Ingresa un fondo inicial válido.';
+            $msg = 'Ingresa un fondo inicial válido.';
+            $_SESSION['flash_error'] = $msg;
+            AppLogger::auditBusiness('APERTURA DE CAJA', false, $msg, [
+                'CAJA' => 'CAJA-01',
+                'MONTO INGRESADO' => $montoRaw === '' ? 'Vacio' : (string)$montoRaw,
+            ]);
         } else {
             $idUsuario = (int)$_SESSION['usuario_id'];
             $resultado = $this->cajaModel->abrirCaja($idUsuario, (float)$monto, 'CAJA-01');
             $_SESSION[$resultado['ok'] ? 'flash_success' : 'flash_error'] = $resultado['mensaje'];
+            AppLogger::auditBusiness('APERTURA DE CAJA', (bool)$resultado['ok'], (string)$resultado['mensaje'], [
+                'CAJA' => 'CAJA-01',
+                'ID SESION' => $resultado['id_sesion'] ?? 'No creada',
+                'MONTO APERTURA' => 'S/ ' . number_format((float)$monto, 2),
+            ]);
         }
         $destinoApertura = (isset($_POST['origen']) && $_POST['origen'] === 'pos') ? 'pos' : 'arqueo_caja';
         header('Location: index.php?action=' . $destinoApertura);
@@ -382,15 +393,31 @@ class ControladorPuntoVenta {
         $this->validarCsrfCaja();
         $sesion = $this->cajaModel->obtenerSesionActiva((int)$_SESSION['usuario_id']);
         $tipo = strtoupper(trim($_POST['tipo'] ?? ''));
+        $montoRaw = $_POST['monto'] ?? '';
         $monto = filter_input(INPUT_POST, 'monto', FILTER_VALIDATE_FLOAT);
         $motivo = trim($_POST['motivo'] ?? '');
         if (!$sesion || !in_array($tipo, ['INGRESO', 'EGRESO'], true) || $monto === false || $monto <= 0 || $motivo === '') {
-            $_SESSION['flash_error'] = 'Completa el tipo, monto y motivo del movimiento.';
+            $msg = 'Completa el tipo, monto y motivo del movimiento.';
+            $_SESSION['flash_error'] = $msg;
+            AppLogger::auditBusiness('MOVIMIENTO DE CAJA', false, $msg, [
+                'CAJA' => $sesion['caja_id'] ?? 'Sin sesion abierta',
+                'TIPO' => $tipo ?: 'Invalido',
+                'MONTO INGRESADO' => $montoRaw === '' ? 'Vacio' : (string)$montoRaw,
+                'MOTIVO' => $motivo ?: 'Vacio',
+            ]);
         } else {
             $categoria = trim($_POST['categoria'] ?? 'otro');
             $comprobante = trim($_POST['comprobante'] ?? '');
             $resultado = $this->cajaModel->registrarMovimiento((int)$sesion['id_sesion'], (int)$_SESSION['usuario_id'], $tipo, $categoria, (float)$monto, $motivo, $comprobante);
             $_SESSION[$resultado['ok'] ? 'flash_success' : 'flash_error'] = $resultado['mensaje'];
+            AppLogger::auditBusiness('MOVIMIENTO DE CAJA', (bool)$resultado['ok'], (string)$resultado['mensaje'], [
+                'CAJA' => $sesion['caja_id'] ?? 'CAJA-01',
+                'ID SESION' => (string)$sesion['id_sesion'],
+                'TIPO' => $tipo,
+                'CATEGORIA' => $categoria,
+                'MONTO' => 'S/ ' . number_format((float)$monto, 2),
+                'MOTIVO' => $motivo,
+            ]);
         }
         header('Location: index.php?action=arqueo_caja');
         exit();
@@ -400,13 +427,31 @@ class ControladorPuntoVenta {
         $this->verificarRolCajero();
         $this->validarCsrfCaja();
         $sesion = $this->cajaModel->obtenerSesionActiva((int)$_SESSION['usuario_id']);
+        $montoRealRaw = $_POST['monto_cierre_real'] ?? '';
         $montoReal = filter_input(INPUT_POST, 'monto_cierre_real', FILTER_VALIDATE_FLOAT);
         $observacion = trim($_POST['observacion_cierre'] ?? '');
         if (!$sesion || $montoReal === false || $montoReal === null || $montoReal < 0) {
-            $_SESSION['flash_error'] = 'Ingresa el efectivo contado para cerrar tu caja.';
+            $msg = 'Ingresa el efectivo contado para cerrar tu caja.';
+            $_SESSION['flash_error'] = $msg;
+            AppLogger::auditBusiness('CIERRE DE CAJA', false, $msg, [
+                'CAJA' => $sesion['caja_id'] ?? 'Sin sesion abierta',
+                'MONTO CONTADO INGRESADO' => $montoRealRaw === '' ? 'Vacio' : (string)$montoRealRaw,
+                'OBSERVACION' => $observacion === '' ? null : $observacion,
+            ]);
         } else {
             $resultado = $this->cajaModel->cerrarCaja((int)$sesion['id_sesion'], (float)$montoReal, mb_substr($observacion, 0, 500), (int)$_SESSION['usuario_id']);
             $_SESSION[$resultado['ok'] ? 'flash_success' : 'flash_error'] = $resultado['mensaje'];
+            $campos = [
+                'CAJA' => $sesion['caja_id'] ?? 'CAJA-01',
+                'ID SESION' => (string)$sesion['id_sesion'],
+                'MONTO CONTADO' => 'S/ ' . number_format((float)$montoReal, 2),
+                'OBSERVACION' => $observacion === '' ? null : $observacion,
+            ];
+            if (isset($resultado['esperado'])) {
+                $campos['MONTO ESPERADO'] = 'S/ ' . number_format((float)$resultado['esperado'], 2);
+                $campos['DIFERENCIA'] = 'S/ ' . number_format((float)$resultado['diferencia'], 2);
+            }
+            AppLogger::auditBusiness('CIERRE DE CAJA', (bool)$resultado['ok'], (string)$resultado['mensaje'], $campos);
         }
         header('Location: index.php?action=arqueo_caja');
         exit();
@@ -839,13 +884,20 @@ class ControladorPuntoVenta {
         }
 
         if (!$token) {
-            echo json_encode(['status' => 'error', 'message' => 'Token de sesión requerido']);
+            $msg = 'Token de sesión requerido';
+            AppLogger::auditBusiness('VENTA POS', false, $msg, ['MOTIVO' => 'Intento de venta sin token de sesion de caja']);
+            echo json_encode(['status' => 'error', 'message' => $msg]);
             exit();
         }
 
         if (!$this->tokenPerteneceCajaActivaDelUsuario($token)) {
+            $msg = 'Debes abrir tu caja desde Arqueo de caja antes de procesar una venta.';
+            AppLogger::auditBusiness('VENTA POS', false, $msg, [
+                'CLIENTE' => (string)$clienteNombre,
+                'METODO DE PAGO' => strtoupper((string)$metodoPago),
+            ]);
             http_response_code(409);
-            echo json_encode(['status' => 'error', 'message' => 'Debes abrir tu caja desde Arqueo de caja antes de procesar una venta.']);
+            echo json_encode(['status' => 'error', 'message' => $msg]);
             exit();
         }
 
@@ -854,6 +906,11 @@ class ControladorPuntoVenta {
         $csrfSesion = $_SESSION['csrf_token'] ?? '';
         $csrfRecibido = (string)($_POST['csrf_token'] ?? '');
         if ($csrfSesion === '' || $csrfRecibido === '' || !hash_equals($csrfSesion, $csrfRecibido)) {
+            $msg = 'La sesión de seguridad expiró o el token CSRF fue manipulado. Recarga la página.';
+            AppLogger::auditBusiness('VENTA POS', false, $msg, [
+                'SEGURIDAD' => 'Token CSRF invalido o ausente',
+                'CLIENTE' => (string)$clienteNombre,
+            ]);
             http_response_code(419);
             echo json_encode(['status' => 'error', 'message' => 'La sesión de seguridad expiró. Recarga la página.']);
             exit();
@@ -881,6 +938,26 @@ class ControladorPuntoVenta {
         }
 
         $resultado = $this->model->finalizarVenta($token, $metodoPago, $montoRecibido, $clienteDni, $clienteNombre, $pagos, $verificacion, $items);
+        $esVentaOk = ($resultado['status'] ?? '') === 'success' || !empty($resultado['ok']);
+        $ventaCampos = [
+            'CLIENTE' => (string)$clienteNombre . ' (DNI: ' . (string)$clienteDni . ')',
+            'METODO DE PAGO' => strtoupper((string)$metodoPago),
+            'CANTIDAD ITEMS' => (string)count($items),
+        ];
+        if (isset($resultado['id_venta'])) {
+            $ventaCampos['ID VENTA'] = (string)$resultado['id_venta'];
+        }
+        if (isset($resultado['total'])) {
+            $ventaCampos['TOTAL VENTA'] = 'S/ ' . number_format((float)$resultado['total'], 2);
+        } elseif ($montoRecibido > 0) {
+            $ventaCampos['MONTO RECIBIDO'] = 'S/ ' . number_format((float)$montoRecibido, 2);
+        }
+        AppLogger::auditBusiness(
+            'VENTA POS',
+            $esVentaOk,
+            (string)($resultado['message'] ?? ($resultado['mensaje'] ?? ($esVentaOk ? 'Venta registrada exitosamente' : 'Venta bloqueada por regla de negocio'))),
+            $ventaCampos
+        );
         echo json_encode($resultado);
         exit();
     }

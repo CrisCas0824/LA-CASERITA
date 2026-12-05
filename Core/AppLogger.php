@@ -9,6 +9,22 @@ class AppLogger
     private static $initialized = false;
     private static $lastOutput = '';
     private static $capturedUser = null;
+    private static $businessLogged = false;
+
+    /**
+     * Registra una operacion de negocio (exito o bloqueo por regla de negocio)
+     * con campos legibles estilo auditoria, evitando duplicados en shutdown.
+     */
+    public static function auditBusiness(string $operacion, bool $exitoso, string $detalle, array $campos = []): void
+    {
+        self::$businessLogged = true;
+        $level = $exitoso ? 'ACTION_OK' : 'ACTION_ERROR';
+        $context = [
+            'business_op'     => $operacion,
+            'business_fields' => $campos,
+        ];
+        self::write($level, $detalle, $context);
+    }
 
     public static function captureSessionUser(): void
     {
@@ -180,8 +196,9 @@ class AppLogger
             $logPrefix = $isOk ? 'LOG-EXITO-' : 'LOG-ERROR-';
             $logId = $logPrefix . date('Ymd') . '-' . $shortRand;
 
-            $safeAction = preg_replace('/[^A-Za-z0-9_-]+/', '_', $action);
-            $safeAction = strtoupper(trim((string)$safeAction, '_')) ?: 'HOME';
+            $safeActionSource = !empty($context['business_op']) ? (string)$context['business_op'] : $action;
+            $safeAction = preg_replace('/[^A-Za-z0-9_-]+/', '_', $safeActionSource);
+            $safeAction = strtoupper(trim((string)$safeAction, '_')) ?: 'OPERACION';
             $operacion = str_replace(['_', '-'], ' ', $safeAction);
 
             if ($userName !== null && $userId !== null) {
@@ -193,56 +210,63 @@ class AppLogger
             }
 
             $titulo = $isOk
-                ? 'REGISTRO DE OPERACION EXITOSA - LA CASERITA'
-                : 'REGISTRO DE ERROR DE OPERACION - LA CASERITA';
-            $estado = $isOk ? "EXITOSO ({$levelUpper})" : "ERROR ({$levelUpper})";
+                ? 'REGISTRO DE OPERACION EXITOSA - ' . $operacion
+                : 'REGISTRO DE ERROR - ' . $operacion . ' BLOQUEADA';
+            $estado = $isOk
+                ? 'COMPLETADO'
+                : 'FALLIDO (BLOQUEADO POR REGLA DE NEGOCIO)';
 
             $lines = [
                 $titulo,
-                '----------------------------------------',
+                '----------------------------------------------------',
                 'ID REGISTRO: ' . $logId,
                 'FECHA: ' . $nowDateOnly,
                 'HORA: ' . $nowTimeOnly,
                 'USUARIO: ' . $usuarioStr,
                 '',
                 'DATOS DE LA OPERACION',
-                '----------------------------------------',
+                '----------------------------------------------------',
                 'OPERACION: ' . $operacion,
-                'ESTADO: ' . $estado,
-                'RUTA: ' . trim($method . ' ' . $uri),
-                'DETALLE: ' . $message,
             ];
 
-            if (isset($context['http_status'])) {
-                $lines[] = 'CODIGO HTTP: ' . (string)$context['http_status'];
-            }
-            if (isset($context['class'])) {
-                $lines[] = 'EXCEPCION: ' . (string)$context['class'];
-            }
-            if (isset($context['file'])) {
-                $loc = (string)$context['file'] . (isset($context['line']) ? ':' . (string)$context['line'] : '');
-                $lines[] = 'ARCHIVO: ' . $loc;
-            }
-            if (!empty($context['request']['get']) && is_array($context['request']['get'])) {
-                $lines[] = 'PARAMETROS GET: ' . self::formatKeyValueSummary($context['request']['get']);
-            }
-            if (!empty($context['request']['post']) && is_array($context['request']['post'])) {
-                $lines[] = 'PARAMETROS POST: ' . self::formatKeyValueSummary($context['request']['post']);
-            }
-            if (!empty($context['response']) && is_array($context['response'])) {
-                $lines[] = 'RESPUESTA: ' . self::formatKeyValueSummary($context['response']);
-            }
-            if (!empty($context['trace'])) {
-                $lines[] = 'TRAZA: ' . (string)$context['trace'];
+            // Campos estructurados de negocio (enviados por auditBusiness)
+            $resumenDatos = [];
+            if (!empty($context['business_fields']) && is_array($context['business_fields'])) {
+                foreach ($context['business_fields'] as $etiqueta => $valor) {
+                    if ($valor === null || $valor === '') {
+                        $valor = 'Ninguna (NULL)';
+                    } elseif (is_bool($valor)) {
+                        $valor = $valor ? 'Si' : 'No';
+                    } elseif (is_array($valor)) {
+                        $valor = json_encode($valor, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                    }
+                    $labelUpper = strtoupper((string)$etiqueta);
+                    $lines[] = $labelUpper . ': ' . (string)$valor;
+                    $resumenDatos[] = $labelUpper . '=' . (string)$valor;
+                }
+            } else {
+                // Fallback limpio para acciones POST / errores sin campos personalizados
+                if (!empty($context['request']['post']) && is_array($context['request']['post'])) {
+                    $postLimpio = $context['request']['post'];
+                    unset($postLimpio['csrf_token'], $postLimpio['action']);
+                    if (!empty($postLimpio)) {
+                        $postSummary = self::formatKeyValueSummary($postLimpio);
+                        $lines[] = 'DATOS ENVIADOS: ' . $postSummary;
+                        $resumenDatos[] = $postSummary;
+                    }
+                }
+                if (isset($context['class'])) {
+                    $lines[] = 'EXCEPCION: ' . (string)$context['class'];
+                }
+                if (isset($context['file'])) {
+                    $loc = (string)$context['file'] . (isset($context['line']) ? ':' . (string)$context['line'] : '');
+                    $lines[] = 'ARCHIVO: ' . $loc;
+                }
             }
 
-            $handled = ['http_status', 'class', 'file', 'line', 'request', 'response', 'trace'];
-            $extras = array_diff_key($context, array_flip($handled));
-            if (!empty($extras)) {
-                $lines[] = 'EXTRA: ' . self::formatKeyValueSummary($extras);
-            }
-
-            $lines[] = '----------------------------------------';
+            $lines[] = 'ESTADO: ' . $estado;
+            $lines[] = 'DETALLE: ' . $message;
+            $lines[] = '----------------------------------------------------';
             $lines[] = 'Fin del Registro';
 
             $filePrefix = $isOk ? 'LOG_EXITO_' : 'LOG_ERROR_';
@@ -250,7 +274,7 @@ class AppLogger
             $fileName = sprintf('%s_%s%s_%s.log', date('Ymd_His'), $filePrefix, $safeAction, $shortRand);
             @file_put_contents($dir . DIRECTORY_SEPARATOR . $fileName, implode(PHP_EOL, $lines) . PHP_EOL);
 
-            // Resumen mensual CSV por carpeta (ej. RESUMEN_MENSUAL_EXITOSOS_DIC2026.csv / RESUMEN_MENSUAL_ERRORES_DIC2026.csv)
+            // Resumen mensual CSV por carpeta (separador ; para Excel en español)
             $meses = [
                 '01' => 'ENE', '02' => 'FEB', '03' => 'MAR', '04' => 'ABR',
                 '05' => 'MAY', '06' => 'JUN', '07' => 'JUL', '08' => 'AGO',
@@ -264,17 +288,17 @@ class AppLogger
             if ($fp !== false) {
                 if ($isNewCsv) {
                     fwrite($fp, "\xEF\xBB\xBF");
-                    fputcsv($fp, ['ID_REGISTRO', 'FECHA_HORA', 'USUARIO', 'OPERACION', 'ESTADO', 'CODIGO_HTTP', 'RUTA', 'DETALLE', 'ARCHIVO_LOG'], ';');
+                    fputcsv($fp, ['ID_REGISTRO', 'FECHA', 'HORA', 'USUARIO', 'OPERACION', 'ESTADO', 'DETALLE', 'DATOS_NEGOCIO', 'ARCHIVO_LOG'], ';');
                 }
                 fputcsv($fp, [
                     $logId,
-                    $nowDate,
+                    $nowDateOnly,
+                    $nowTimeOnly,
                     $usuarioStr,
                     $operacion,
                     $estado,
-                    (string)($context['http_status'] ?? ''),
-                    trim($method . ' ' . $uri),
                     $message,
+                    implode(' | ', $resumenDatos),
                     $fileName,
                 ], ';');
                 fclose($fp);
@@ -334,6 +358,10 @@ class AppLogger
                     'line' => $lastError['line'],
                 ]);
             }
+        }
+
+        if (self::$businessLogged) {
+            return;
         }
 
         $action = (string)($_GET['action'] ?? ($_POST['action'] ?? 'home'));
@@ -399,7 +427,7 @@ class AppLogger
                 || ($jsonResp['success'] ?? null) === false
                 || ($jsonResp['ok'] ?? null) === false
                 || $status >= 400;
-            $msg = (string)($jsonResp['message'] ?? ($jsonResp['mensaje'] ?? ($isJsonOk ? 'Operación JSON exitosa' : 'Respuesta JSON')));
+            $msg = (string)($jsonResp['message'] ?? ($jsonResp['mensaje'] ?? ($isJsonOk ? 'Operación procesada correctamente' : 'Operación rechazada')));
 
             if ($isJsonErr) {
                 self::write('ACTION_ERROR', $msg, [
@@ -409,7 +437,8 @@ class AppLogger
                 ]);
                 return;
             }
-            if ($isJsonOk) {
+            // Solo registrar JSON exitosos de operaciones reales (POST/PUT/DELETE), no lecturas GET como listar_carrito
+            if ($isJsonOk && $method !== 'GET') {
                 self::write('ACTION_OK', $msg, [
                     'http_status' => $status,
                     'request'     => $reqData,
@@ -436,25 +465,21 @@ class AppLogger
             return;
         }
 
+        // Solo registrar operaciones reales (POST/PUT/DELETE) o cierre de sesion (logout),
+        // nunca la simple apertura de una vista GET (HOME, POS, PANEL_CAJERO, etc.)
         if (!$isNoisyPolling && empty($_SESSION['flash_success']) && empty($_SESSION['flash_error']) && empty($_SESSION['auth_error'])) {
-            // Omitir redirecciones GET 3xx (excepto logout) para no duplicar con la pagina destino
-            if ($method === 'GET' && $status >= 300 && $status < 400 && $action !== 'logout') {
-                return;
-            }
             if ($action === 'logout') {
-                $defaultMsg = 'Cierre de sesión realizado correctamente';
-            } elseif ($method === 'POST') {
-                $defaultMsg = 'Acción POST procesada correctamente';
-            } elseif ($action === 'home') {
-                $defaultMsg = 'Acceso a página de inicio';
-            } else {
-                $defaultMsg = 'Acceso/operación ' . $method . ' procesada correctamente';
+                self::write('ACTION_OK', 'Cierre de sesión realizado correctamente', [
+                    'business_op' => 'CIERRE DE SESION',
+                    'http_status' => $status,
+                ]);
+            } elseif (in_array($method, ['POST', 'PUT', 'DELETE'], true)) {
+                self::write('ACTION_OK', 'Operación procesada correctamente', [
+                    'http_status' => $status,
+                    'request'     => $reqData,
+                    'response'    => self::summarizeResponse($jsonResp),
+                ]);
             }
-            self::write('ACTION_OK', $defaultMsg, [
-                'http_status' => $status,
-                'request'     => $reqData,
-                'response'    => self::summarizeResponse($jsonResp),
-            ]);
         }
     }
 }

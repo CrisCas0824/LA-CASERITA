@@ -685,7 +685,13 @@ class ControllerAdminERP {
             $observacion = trim($_POST['observacion_cierre'] ?? '');
 
             if ($idSesion <= 0 || $observacion === '') {
-                $_SESSION['flash_error'] = 'Indica la sesión y una observación para cerrar la caja';
+                $msg = 'Indica la sesión y una observación para cerrar la caja';
+                $_SESSION['flash_error'] = $msg;
+                AppLogger::auditBusiness('CIERRE DE CAJA ADMIN', false, $msg, [
+                    'ID SESION' => (string)$idSesion,
+                    'MONTO CONTADO' => 'S/ ' . number_format($montoReal, 2),
+                    'OBSERVACION' => $observacion === '' ? null : $observacion,
+                ]);
             } else {
                 $res = $this->cajaModel->cerrarCaja($idSesion, $montoReal, mb_substr($observacion, 0, 500), null, true);
                 if ($res['ok']) {
@@ -693,6 +699,16 @@ class ControllerAdminERP {
                 } else {
                     $_SESSION['flash_error'] = $res['mensaje'];
                 }
+                $campos = [
+                    'ID SESION' => (string)$idSesion,
+                    'MONTO CONTADO' => 'S/ ' . number_format($montoReal, 2),
+                    'OBSERVACION' => $observacion,
+                ];
+                if (isset($res['esperado'])) {
+                    $campos['MONTO ESPERADO'] = 'S/ ' . number_format((float)$res['esperado'], 2);
+                    $campos['DIFERENCIA'] = 'S/ ' . number_format((float)$res['diferencia'], 2);
+                }
+                AppLogger::auditBusiness('CIERRE DE CAJA ADMIN', (bool)$res['ok'], (string)$res['mensaje'], $campos);
             }
         }
         header('Location: index.php?action=caja_admin');
