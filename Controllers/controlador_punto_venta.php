@@ -815,18 +815,52 @@ class ControladorPuntoVenta {
         $codigoBarras = filter_input(INPUT_POST, 'codigo_barras', FILTER_SANITIZE_SPECIAL_CHARS);
         $cantidadActual = (int)(filter_input(INPUT_POST, 'cantidad_actual', FILTER_VALIDATE_INT) ?: 0);
 
+        $esManual = (bool)$idProducto;
+        $medioIngreso = $esManual ? 'Búsqueda manual' : 'Lector óptico (Código de barras)';
+        $nombreOp = $esManual ? 'AGREGAR PRODUCTO MANUAL' : 'ESCANEO OPTICO PRODUCTO';
+
         if (!$token || (!$codigoBarras && !$idProducto)) {
-            echo json_encode(['status' => 'error', 'message' => 'Parámetros incompletos (token y código son requeridos)']);
+            $msg = 'Parámetros incompletos (token y código son requeridos)';
+            AppLogger::auditBusiness($nombreOp, false, $msg, [
+                'MEDIO DE INGRESO' => $medioIngreso,
+                'CODIGO INGRESADO' => $codigoBarras ?: ($idProducto ? 'ID #' . $idProducto : 'Vacio'),
+            ]);
+            echo json_encode(['status' => 'error', 'message' => $msg]);
             exit();
         }
 
         if (!$this->tokenPerteneceCajaActivaDelUsuario($token)) {
+            $msg = 'Abre tu caja desde Arqueo de caja antes de agregar productos.';
+            AppLogger::auditBusiness($nombreOp, false, $msg, [
+                'MEDIO DE INGRESO' => $medioIngreso,
+                'CODIGO INGRESADO' => $codigoBarras ?: ('ID #' . $idProducto),
+            ]);
             http_response_code(409);
-            echo json_encode(['status' => 'error', 'message' => 'Abre tu caja desde Arqueo de caja antes de agregar productos.']);
+            echo json_encode(['status' => 'error', 'message' => $msg]);
             exit();
         }
 
-        $resultado = $this->model->agregarProductoPorCodigo($token, $idProducto ?: $codigoBarras, (bool)$idProducto, max(0, $cantidadActual));
+        $resultado = $this->model->agregarProductoPorCodigo($token, $idProducto ?: $codigoBarras, $esManual, max(0, $cantidadActual));
+        $esOk = ($resultado['status'] ?? '') === 'success';
+        $prod = $resultado['producto'] ?? null;
+        $campos = [
+            'MEDIO DE INGRESO' => $medioIngreso,
+        ];
+        if (is_array($prod)) {
+            $campos['PRODUCTO'] = ($prod['codigo'] ? $prod['codigo'] . ' - ' : '') . ($prod['nombre'] ?? ('ID #' . ($prod['id_producto'] ?? '')));
+            $campos['PRECIO UNITARIO'] = 'S/ ' . number_format((float)($prod['precio'] ?? 0), 2);
+            $campos['STOCK DISPONIBLE'] = (string)($prod['stock_disponible'] ?? 0);
+            $campos['CANTIDAD EN GRILLA'] = (string)(max(0, $cantidadActual) + 1);
+        } else {
+            $campos['CODIGO / ID INGRESADO'] = $codigoBarras ?: ('ID #' . $idProducto);
+            $campos['CANTIDAD ACTUAL EN GRILLA'] = (string)max(0, $cantidadActual);
+        }
+        AppLogger::auditBusiness(
+            $nombreOp,
+            $esOk,
+            (string)($resultado['message'] ?? ($esOk ? 'Producto agregado a la venta' : 'No se pudo agregar el producto')),
+            $campos
+        );
         echo json_encode($resultado);
         exit();
     }
