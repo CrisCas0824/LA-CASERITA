@@ -3,9 +3,27 @@
     window.__lcSessionTimeoutInit = true;
 
     const LIMITE_INACTIVIDAD_MS = 30 * 60 * 1000;
+    const STORAGE_KEY = 'lc_last_activity_ts';
     let ultimaActividad = Date.now();
+    let ultimoThrottleMs = 0;
     let temporizador = null;
     let expirada = false;
+
+    function leerActividadCompartida() {
+        try {
+            const raw = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
+            if (!isNaN(raw) && raw > ultimaActividad) {
+                ultimaActividad = raw;
+            }
+        } catch (e) {}
+        return ultimaActividad;
+    }
+
+    function guardarActividadCompartida(ts) {
+        try {
+            localStorage.setItem(STORAGE_KEY, String(ts));
+        } catch (e) {}
+    }
 
     function mostrarModalSesionExpirada(mensajePersonalizado) {
         if (document.getElementById('lc-session-expired-overlay')) return;
@@ -66,20 +84,47 @@
 
     function verificarExpiracion() {
         if (expirada) return;
-        if (Date.now() - ultimaActividad >= LIMITE_INACTIVIDAD_MS) {
+        const ultima = leerActividadCompartida();
+        const transcurrido = Date.now() - ultima;
+        if (transcurrido >= LIMITE_INACTIVIDAD_MS) {
             mostrarModalSesionExpirada();
+        } else {
+            if (temporizador) clearTimeout(temporizador);
+            temporizador = setTimeout(verificarExpiracion, Math.max(1000, LIMITE_INACTIVIDAD_MS - transcurrido));
         }
     }
 
-    function reiniciarTemporizador() {
+    function reiniciarTemporizador(forzar) {
         if (expirada) return;
-        ultimaActividad = Date.now();
+        const ahora = Date.now();
+        if (!forzar && (ahora - ultimoThrottleMs) < 3000) {
+            return;
+        }
+        ultimoThrottleMs = ahora;
+        ultimaActividad = ahora;
+        guardarActividadCompartida(ahora);
         if (temporizador) clearTimeout(temporizador);
         temporizador = setTimeout(verificarExpiracion, LIMITE_INACTIVIDAD_MS);
     }
 
-    ['pointerdown', 'keydown', 'touchstart'].forEach(function (evento) {
-        document.addEventListener(evento, reiniciarTemporizador, { passive: true });
+    ['pointerdown', 'keydown', 'touchstart', 'click', 'input'].forEach(function (evento) {
+        document.addEventListener(evento, function () { reiniciarTemporizador(true); }, { passive: true });
+    });
+    ['mousemove', 'scroll'].forEach(function (evento) {
+        document.addEventListener(evento, function () { reiniciarTemporizador(false); }, { passive: true });
+    });
+
+    // Sincronizar actividad entre todas las pestañas abiertas de La Caserita
+    window.addEventListener('storage', function (e) {
+        if (e.key === STORAGE_KEY && e.newValue && !expirada) {
+            const ts = parseInt(e.newValue, 10);
+            if (!isNaN(ts) && ts > ultimaActividad) {
+                ultimaActividad = ts;
+                if (temporizador) clearTimeout(temporizador);
+                const restante = Math.max(1000, LIMITE_INACTIVIDAD_MS - (Date.now() - ultimaActividad));
+                temporizador = setTimeout(verificarExpiracion, restante);
+            }
+        }
     });
 
     document.addEventListener('visibilitychange', function () {
@@ -88,7 +133,7 @@
     window.addEventListener('focus', verificarExpiracion);
     setInterval(verificarExpiracion, 15000);
 
-    reiniciarTemporizador();
+    reiniciarTemporizador(true);
 
     // Interceptar fetch() para detectar 401 por sesion expirada sin redirigir de frente.
     if (typeof window.fetch === 'function') {
