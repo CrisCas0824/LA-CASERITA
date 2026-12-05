@@ -416,11 +416,14 @@ class CajaModel {
                     estado_conexion = 'cerrado',
                     fecha_cierre = NOW()
                 WHERE id_sesion = :id AND estado = 'abierta'";
+        $observacionLimpia = $observacion !== null ? trim((string)$observacion) : '';
+        $observacionVal = $observacionLimpia === '' ? null : $observacionLimpia;
+
         $stmt = $this->conn->prepare($sql);
         $stmt->bindParam(':esperado', $esperado);
         $stmt->bindParam(':real', $montoRealContado);
         $stmt->bindParam(':diferencia', $diferencia);
-        $stmt->bindParam(':observacion', $observacion);
+        $stmt->bindValue(':observacion', $observacionVal, $observacionVal === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $stmt->bindParam(':v_efectivo', $resumen['ventas_efectivo']);
         $stmt->bindParam(':v_yape', $resumen['ventas_yape']);
         $stmt->bindParam(':v_tarjeta', $resumen['ventas_tarjeta']);
