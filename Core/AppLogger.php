@@ -253,7 +253,7 @@ class AppLogger
             if ($fp !== false) {
                 if ($isNewCsv) {
                     fwrite($fp, "\xEF\xBB\xBF");
-                    fputcsv($fp, ['ID_REGISTRO', 'FECHA_HORA', 'USUARIO', 'OPERACION', 'ESTADO', 'CODIGO_HTTP', 'RUTA', 'DETALLE', 'ARCHIVO_LOG']);
+                    fputcsv($fp, ['ID_REGISTRO', 'FECHA_HORA', 'USUARIO', 'OPERACION', 'ESTADO', 'CODIGO_HTTP', 'RUTA', 'DETALLE', 'ARCHIVO_LOG'], ';');
                 }
                 fputcsv($fp, [
                     $logId,
@@ -265,7 +265,7 @@ class AppLogger
                     trim($method . ' ' . $uri),
                     $message,
                     $fileName,
-                ]);
+                ], ';');
                 fclose($fp);
             }
         } catch (Throwable $e) {
@@ -351,12 +351,14 @@ class AppLogger
             'post' => self::sanitizeParams($_POST ?? []),
         ];
 
+        $loggedSessionEvent = false;
         if (!empty($_SESSION['flash_success'])) {
             self::write('ACTION_SUCCESS', (string)$_SESSION['flash_success'], [
                 'http_status' => $status,
                 'request'     => $reqData,
                 'response'    => self::summarizeResponse($jsonResp),
             ]);
+            $loggedSessionEvent = true;
         }
         if (!empty($_SESSION['flash_error'])) {
             self::write('FLASH_ERROR', (string)$_SESSION['flash_error'], [
@@ -364,6 +366,7 @@ class AppLogger
                 'request'     => $reqData,
                 'response'    => self::summarizeResponse($jsonResp),
             ]);
+            $loggedSessionEvent = true;
         }
         if (!empty($_SESSION['auth_error'])) {
             self::write('AUTH_ERROR', (string)$_SESSION['auth_error'], [
@@ -371,6 +374,10 @@ class AppLogger
                 'request'     => $reqData,
                 'response'    => self::summarizeResponse($jsonResp),
             ]);
+            $loggedSessionEvent = true;
+        }
+        if ($loggedSessionEvent) {
+            return;
         }
 
         if ($jsonResp !== null && !$isNoisyPolling) {
