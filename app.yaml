@@ -4,4 +4,7 @@ name: php-harolflores
 package: .
 scaling:
   mode: single_concurrency
+volumes:
+  - name: auditoria
+    mount: /app/auditoria
 app_id: da_2yGI9trUYae4

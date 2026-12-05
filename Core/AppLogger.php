@@ -45,7 +45,7 @@ class AppLogger
     {
         $redact = [
             'password', 'pass', 'clave', 'nueva_password', 'confirmar_password',
-            'csrf_token', 'token', 'mp_card_token', 'access_token', 'cvv', 'card_number'
+            'csrf_token', 'nuevo_csrf_token', 'token', 'mp_card_token', 'access_token', 'cvv', 'card_number'
         ];
         $clean = [];
         foreach ($data as $k => $v) {
@@ -105,8 +105,160 @@ class AppLogger
             $ctxStr
         );
 
-        // Enviar directamente al log oficial del servidor (Apache error.log en XAMPP / consola del servidor en hosting)
+        // Enviar directamente al log oficial del servidor (formato lineal en Wasmer y Apache error.log)
         @error_log($line);
+
+        // Guardar archivo .log individual en /auditoria/operaciones/ (funciona en XAMPP local y en Wasmer con volumen Storage)
+        self::writeAuditLogFile($level, $message, $context, (string)$action, (string)$method, (string)$uri);
+    }
+
+    private static function formatKeyValueSummary(array $data): string
+    {
+        $parts = [];
+        foreach ($data as $k => $v) {
+            if (is_array($v)) {
+                $parts[] = $k . '=' . json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            } elseif (is_bool($v)) {
+                $parts[] = $k . '=' . ($v ? 'true' : 'false');
+            } elseif ($v === null) {
+                $parts[] = $k . '=null';
+            } else {
+                $parts[] = $k . '=' . (string)$v;
+            }
+        }
+        return implode(', ', $parts);
+    }
+
+    private static function writeAuditLogFile(
+        string $level,
+        string $message,
+        array $context,
+        string $action,
+        string $method,
+        string $uri
+    ): void {
+        try {
+            $levelUpper = strtoupper($level);
+            $isOk = in_array($levelUpper, ['ACTION_OK', 'ACTION_SUCCESS', 'INFO'], true);
+
+            $subFolder = $isOk ? 'exitosos' : 'errores';
+            $dir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'auditoria' . DIRECTORY_SEPARATOR . $subFolder;
+            if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
+                return;
+            }
+
+            $nowDateOnly = date('d/m/Y');
+            $nowTimeOnly = date('H:i:s');
+            $nowDate = $nowDateOnly . ' - ' . $nowTimeOnly;
+            $shortRand = strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
+            $logPrefix = $isOk ? 'LOG-EXITO-' : 'LOG-ERROR-';
+            $logId = $logPrefix . date('Ymd') . '-' . $shortRand;
+
+            $safeAction = preg_replace('/[^A-Za-z0-9_-]+/', '_', $action);
+            $safeAction = strtoupper(trim((string)$safeAction, '_')) ?: 'HOME';
+            $operacion = str_replace(['_', '-'], ' ', $safeAction);
+
+            $userId = $_SESSION['usuario_id'] ?? null;
+            $userName = $_SESSION['usuario_nombre'] ?? ($_SESSION['nombre'] ?? null);
+            $rol = $_SESSION['usuario_rol'] ?? '-';
+
+            if ($userName !== null && $userId !== null) {
+                $usuarioStr = sprintf('%s (ID: %s | %s)', (string)$userName, (string)$userId, (string)$rol);
+            } elseif ($userId !== null) {
+                $usuarioStr = sprintf('ID: %s (%s)', (string)$userId, (string)$rol);
+            } else {
+                $usuarioStr = 'anonimo (Sin sesion)';
+            }
+
+            $titulo = $isOk
+                ? 'REGISTRO DE OPERACION EXITOSA - LA CASERITA'
+                : 'REGISTRO DE ERROR DE OPERACION - LA CASERITA';
+            $estado = $isOk ? "EXITOSO ({$levelUpper})" : "ERROR ({$levelUpper})";
+
+            $lines = [
+                $titulo,
+                '----------------------------------------',
+                'ID REGISTRO: ' . $logId,
+                'FECHA: ' . $nowDateOnly,
+                'HORA: ' . $nowTimeOnly,
+                'USUARIO: ' . $usuarioStr,
+                '',
+                'DATOS DE LA OPERACION',
+                '----------------------------------------',
+                'OPERACION: ' . $operacion,
+                'ESTADO: ' . $estado,
+                'RUTA: ' . trim($method . ' ' . $uri),
+                'DETALLE: ' . $message,
+            ];
+
+            if (isset($context['http_status'])) {
+                $lines[] = 'CODIGO HTTP: ' . (string)$context['http_status'];
+            }
+            if (isset($context['class'])) {
+                $lines[] = 'EXCEPCION: ' . (string)$context['class'];
+            }
+            if (isset($context['file'])) {
+                $loc = (string)$context['file'] . (isset($context['line']) ? ':' . (string)$context['line'] : '');
+                $lines[] = 'ARCHIVO: ' . $loc;
+            }
+            if (!empty($context['request']['get']) && is_array($context['request']['get'])) {
+                $lines[] = 'PARAMETROS GET: ' . self::formatKeyValueSummary($context['request']['get']);
+            }
+            if (!empty($context['request']['post']) && is_array($context['request']['post'])) {
+                $lines[] = 'PARAMETROS POST: ' . self::formatKeyValueSummary($context['request']['post']);
+            }
+            if (!empty($context['response']) && is_array($context['response'])) {
+                $lines[] = 'RESPUESTA: ' . self::formatKeyValueSummary($context['response']);
+            }
+            if (!empty($context['trace'])) {
+                $lines[] = 'TRAZA: ' . (string)$context['trace'];
+            }
+
+            $handled = ['http_status', 'class', 'file', 'line', 'request', 'response', 'trace'];
+            $extras = array_diff_key($context, array_flip($handled));
+            if (!empty($extras)) {
+                $lines[] = 'EXTRA: ' . self::formatKeyValueSummary($extras);
+            }
+
+            $lines[] = '----------------------------------------';
+            $lines[] = 'Fin del Registro';
+
+            $filePrefix = $isOk ? 'LOG_EXITO_' : 'LOG_ERROR_';
+            $fileName = sprintf('%s%s_%s_%s.log', $filePrefix, $safeAction, date('Ymd_His'), $shortRand);
+            @file_put_contents($dir . DIRECTORY_SEPARATOR . $fileName, implode(PHP_EOL, $lines) . PHP_EOL);
+
+            // Resumen mensual CSV por carpeta (ej. RESUMEN_MENSUAL_EXITOSOS_DIC2026.csv / RESUMEN_MENSUAL_ERRORES_DIC2026.csv)
+            $meses = [
+                '01' => 'ENE', '02' => 'FEB', '03' => 'MAR', '04' => 'ABR',
+                '05' => 'MAY', '06' => 'JUN', '07' => 'JUL', '08' => 'AGO',
+                '09' => 'SEP', '10' => 'OCT', '11' => 'NOV', '12' => 'DIC',
+            ];
+            $mesAbrev = $meses[date('m')] ?? date('m');
+            $csvTag = $isOk ? 'EXITOSOS' : 'ERRORES';
+            $csvPath = $dir . DIRECTORY_SEPARATOR . 'RESUMEN_MENSUAL_' . $csvTag . '_' . $mesAbrev . date('Y') . '.csv';
+            $isNewCsv = !file_exists($csvPath);
+            $fp = @fopen($csvPath, 'ab');
+            if ($fp !== false) {
+                if ($isNewCsv) {
+                    fwrite($fp, "\xEF\xBB\xBF");
+                    fputcsv($fp, ['ID_REGISTRO', 'FECHA_HORA', 'USUARIO', 'OPERACION', 'ESTADO', 'CODIGO_HTTP', 'RUTA', 'DETALLE', 'ARCHIVO_LOG']);
+                }
+                fputcsv($fp, [
+                    $logId,
+                    $nowDate,
+                    $usuarioStr,
+                    $operacion,
+                    $estado,
+                    (string)($context['http_status'] ?? ''),
+                    trim($method . ' ' . $uri),
+                    $message,
+                    $fileName,
+                ]);
+                fclose($fp);
+            }
+        } catch (Throwable $e) {
+            // Nunca interrumpir la petición si falla la escritura del archivo
+        }
     }
 
     public static function handleError(int $errno, string $errstr, string $errfile, int $errline): bool
@@ -245,8 +397,11 @@ class AppLogger
             return;
         }
 
-        if ($method === 'POST' && !$isNoisyPolling && empty($_SESSION['flash_success']) && empty($_SESSION['flash_error'])) {
-            self::write('ACTION_OK', 'Acción POST procesada correctamente', [
+        if (!$isNoisyPolling && empty($_SESSION['flash_success']) && empty($_SESSION['flash_error']) && empty($_SESSION['auth_error'])) {
+            $defaultMsg = $method === 'POST'
+                ? 'Acción POST procesada correctamente'
+                : ($action === 'home' ? 'Acceso a página de inicio' : 'Acceso/operación ' . $method . ' procesada correctamente');
+            self::write('ACTION_OK', $defaultMsg, [
                 'http_status' => $status,
                 'request'     => $reqData,
                 'response'    => self::summarizeResponse($jsonResp),
