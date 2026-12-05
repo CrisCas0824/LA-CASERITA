@@ -26,6 +26,7 @@ session_set_save_handler(new DatabaseSessionHandler(), true);
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+AppLogger::captureSessionUser();
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }

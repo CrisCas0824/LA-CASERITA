@@ -8,6 +8,18 @@ class AppLogger
 {
     private static $initialized = false;
     private static $lastOutput = '';
+    private static $capturedUser = null;
+
+    public static function captureSessionUser(): void
+    {
+        if (isset($_SESSION['usuario_id'])) {
+            self::$capturedUser = [
+                'id'     => $_SESSION['usuario_id'],
+                'nombre' => $_SESSION['usuario_nombre'] ?? ($_SESSION['nombre'] ?? null),
+                'rol'    => $_SESSION['usuario_rol'] ?? '-',
+            ];
+        }
+    }
 
     // Acciones de polling frecuente (cada 400-500ms) que solo se registran si dan error
     // para no inundar el log del servidor en reposo.
@@ -85,8 +97,8 @@ class AppLogger
         $action = $_GET['action'] ?? ($_POST['action'] ?? 'home');
         $method = $_SERVER['REQUEST_METHOD'] ?? 'CLI';
         $uri = $_SERVER['REQUEST_URI'] ?? '';
-        $userId = $_SESSION['usuario_id'] ?? 'anon';
-        $rol = $_SESSION['usuario_rol'] ?? '-';
+        $userId = $_SESSION['usuario_id'] ?? (self::$capturedUser['id'] ?? 'anon');
+        $rol = $_SESSION['usuario_rol'] ?? (self::$capturedUser['rol'] ?? '-');
 
         $ctxStr = !empty($context)
             ? ' | ctx=' . json_encode($context, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
@@ -158,9 +170,9 @@ class AppLogger
             $safeAction = strtoupper(trim((string)$safeAction, '_')) ?: 'HOME';
             $operacion = str_replace(['_', '-'], ' ', $safeAction);
 
-            $userId = $_SESSION['usuario_id'] ?? null;
-            $userName = $_SESSION['usuario_nombre'] ?? ($_SESSION['nombre'] ?? null);
-            $rol = $_SESSION['usuario_rol'] ?? '-';
+            $userId = $_SESSION['usuario_id'] ?? (self::$capturedUser['id'] ?? null);
+            $userName = $_SESSION['usuario_nombre'] ?? ($_SESSION['nombre'] ?? (self::$capturedUser['nombre'] ?? null));
+            $rol = $_SESSION['usuario_rol'] ?? (self::$capturedUser['rol'] ?? '-');
 
             if ($userName !== null && $userId !== null) {
                 $usuarioStr = sprintf('%s (ID: %s | %s)', (string)$userName, (string)$userId, (string)$rol);
@@ -398,9 +410,15 @@ class AppLogger
         }
 
         if (!$isNoisyPolling && empty($_SESSION['flash_success']) && empty($_SESSION['flash_error']) && empty($_SESSION['auth_error'])) {
-            $defaultMsg = $method === 'POST'
-                ? 'Acción POST procesada correctamente'
-                : ($action === 'home' ? 'Acceso a página de inicio' : 'Acceso/operación ' . $method . ' procesada correctamente');
+            if ($action === 'logout') {
+                $defaultMsg = 'Cierre de sesión realizado correctamente';
+            } elseif ($method === 'POST') {
+                $defaultMsg = 'Acción POST procesada correctamente';
+            } elseif ($action === 'home') {
+                $defaultMsg = 'Acceso a página de inicio';
+            } else {
+                $defaultMsg = 'Acceso/operación ' . $method . ' procesada correctamente';
+            }
             self::write('ACTION_OK', $defaultMsg, [
                 'http_status' => $status,
                 'request'     => $reqData,
