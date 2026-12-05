@@ -153,6 +153,20 @@ class AppLogger
             $levelUpper = strtoupper($level);
             $isOk = in_array($levelUpper, ['ACTION_OK', 'ACTION_SUCCESS', 'INFO'], true);
 
+            $userId = $_SESSION['usuario_id'] ?? (self::$capturedUser['id'] ?? null);
+            $userName = $_SESSION['usuario_nombre'] ?? ($_SESSION['nombre'] ?? (self::$capturedUser['nombre'] ?? null));
+            $rol = $_SESSION['usuario_rol'] ?? (self::$capturedUser['rol'] ?? '-');
+
+            // En exitosos/ solo registrar usuarios autenticados o acciones POST de autenticacion/registro
+            // (en errores/ siempre se registra todo, incluidos anonimos)
+            if ($isOk && $userId === null) {
+                $publicAuthActions = ['login', 'logout', 'registro', 'registrar', 'registrar_usuario', 'recuperar_password', 'restablecer_password'];
+                $isPublicAuthPost = strtoupper($method) === 'POST' && in_array(strtolower($action), $publicAuthActions, true);
+                if (!$isPublicAuthPost) {
+                    return;
+                }
+            }
+
             $subFolder = $isOk ? 'exitosos' : 'errores';
             $dir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'auditoria' . DIRECTORY_SEPARATOR . $subFolder;
             if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
@@ -169,10 +183,6 @@ class AppLogger
             $safeAction = preg_replace('/[^A-Za-z0-9_-]+/', '_', $action);
             $safeAction = strtoupper(trim((string)$safeAction, '_')) ?: 'HOME';
             $operacion = str_replace(['_', '-'], ' ', $safeAction);
-
-            $userId = $_SESSION['usuario_id'] ?? (self::$capturedUser['id'] ?? null);
-            $userName = $_SESSION['usuario_nombre'] ?? ($_SESSION['nombre'] ?? (self::$capturedUser['nombre'] ?? null));
-            $rol = $_SESSION['usuario_rol'] ?? (self::$capturedUser['rol'] ?? '-');
 
             if ($userName !== null && $userId !== null) {
                 $usuarioStr = sprintf('%s (ID: %s | %s)', (string)$userName, (string)$userId, (string)$rol);
