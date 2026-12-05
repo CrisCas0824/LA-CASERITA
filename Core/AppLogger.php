@@ -246,7 +246,8 @@ class AppLogger
             $lines[] = 'Fin del Registro';
 
             $filePrefix = $isOk ? 'LOG_EXITO_' : 'LOG_ERROR_';
-            $fileName = sprintf('%s%s_%s_%s.log', $filePrefix, $safeAction, date('Ymd_His'), $shortRand);
+            // Fecha y hora primero para que el explorador siempre los ordene cronologicamente
+            $fileName = sprintf('%s_%s%s_%s.log', date('Ymd_His'), $filePrefix, $safeAction, $shortRand);
             @file_put_contents($dir . DIRECTORY_SEPARATOR . $fileName, implode(PHP_EOL, $lines) . PHP_EOL);
 
             // Resumen mensual CSV por carpeta (ej. RESUMEN_MENSUAL_EXITOSOS_DIC2026.csv / RESUMEN_MENSUAL_ERRORES_DIC2026.csv)
@@ -436,6 +437,10 @@ class AppLogger
         }
 
         if (!$isNoisyPolling && empty($_SESSION['flash_success']) && empty($_SESSION['flash_error']) && empty($_SESSION['auth_error'])) {
+            // Omitir redirecciones GET 3xx (excepto logout) para no duplicar con la pagina destino
+            if ($method === 'GET' && $status >= 300 && $status < 400 && $action !== 'logout') {
+                return;
+            }
             if ($action === 'logout') {
                 $defaultMsg = 'Cierre de sesión realizado correctamente';
             } elseif ($method === 'POST') {
