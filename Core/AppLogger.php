@@ -79,34 +79,100 @@ class AppLogger
         ];
     }
 
+    private static function formatKeyValueSummary(array $data): string
+    {
+        $parts = [];
+        foreach ($data as $k => $v) {
+            if (is_array($v)) {
+                $parts[] = $k . '=' . json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            } elseif (is_bool($v)) {
+                $parts[] = $k . '=' . ($v ? 'true' : 'false');
+            } elseif ($v === null) {
+                $parts[] = $k . '=null';
+            } else {
+                $parts[] = $k . '=' . (string)$v;
+            }
+        }
+        return implode(', ', $parts);
+    }
+
     public static function write(string $level, string $message, array $context = []): void
     {
-        $date = date('Y-m-d H:i:s');
-        $action = $_GET['action'] ?? ($_POST['action'] ?? 'home');
-        $method = $_SERVER['REQUEST_METHOD'] ?? 'CLI';
-        $uri = $_SERVER['REQUEST_URI'] ?? '';
-        $userId = $_SESSION['usuario_id'] ?? 'anon';
+        $levelUpper = strtoupper($level);
+        $dateTime = date('d/m/Y - H:i:s');
+        $logId = 'LOG-' . date('Ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
+
+        $action = (string)($_GET['action'] ?? ($_POST['action'] ?? 'home'));
+        $operacion = strtoupper(str_replace(['_', '-'], ' ', $action));
+        $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'CLI'));
+        $uri = (string)($_SERVER['REQUEST_URI'] ?? '');
+
+        $userId = $_SESSION['usuario_id'] ?? null;
+        $userName = $_SESSION['usuario_nombre'] ?? ($_SESSION['nombre'] ?? null);
         $rol = $_SESSION['usuario_rol'] ?? '-';
 
-        $ctxStr = !empty($context)
-            ? ' | ctx=' . json_encode($context, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
-            : '';
+        if ($userName !== null && $userId !== null) {
+            $usuarioStr = sprintf('%s (ID: %s | %s)', (string)$userName, (string)$userId, (string)$rol);
+        } elseif ($userId !== null) {
+            $usuarioStr = sprintf('ID: %s (%s)', (string)$userId, (string)$rol);
+        } else {
+            $usuarioStr = 'anonimo (Sin sesion)';
+        }
 
-        $line = sprintf(
-            "[LaCaserita] [%s] [%s] [%s %s] [action=%s] [user=%s rol=%s] %s%s",
-            $date,
-            strtoupper($level),
-            $method,
-            $uri,
-            (string)$action,
-            (string)$userId,
-            (string)$rol,
-            $message,
-            $ctxStr
-        );
+        $isOk = in_array($levelUpper, ['ACTION_OK', 'ACTION_SUCCESS', 'INFO'], true);
+        $estado = $isOk ? "EXITOSO ({$levelUpper})" : "ERROR ({$levelUpper})";
 
-        // Enviar directamente al log oficial del servidor (Apache error.log en XAMPP / consola del servidor en hosting)
-        @error_log($line);
+        $lines = [
+            '',
+            'DETALLE DE OPERACION - LA CASERITA',
+            '----------------------------------------',
+            'ID REGISTRO: ' . $logId,
+            'FECHA/HORA: ' . $dateTime,
+            'USUARIO: ' . $usuarioStr,
+            '',
+            'DATOS DE LA OPERACION',
+            '----------------------------------------',
+            'OPERACION: ' . $operacion,
+            'ESTADO: ' . $estado,
+            'RUTA: ' . trim($method . ' ' . $uri),
+            'DETALLE: ' . $message,
+        ];
+
+        if (isset($context['http_status'])) {
+            $lines[] = 'CODIGO HTTP: ' . (string)$context['http_status'];
+        }
+        if (isset($context['class'])) {
+            $lines[] = 'EXCEPCION: ' . (string)$context['class'];
+        }
+        if (isset($context['file'])) {
+            $loc = (string)$context['file'] . (isset($context['line']) ? ':' . (string)$context['line'] : '');
+            $lines[] = 'ARCHIVO: ' . $loc;
+        }
+        if (!empty($context['request']['get']) && is_array($context['request']['get'])) {
+            $lines[] = 'PARAMETROS GET: ' . self::formatKeyValueSummary($context['request']['get']);
+        }
+        if (!empty($context['request']['post']) && is_array($context['request']['post'])) {
+            $lines[] = 'PARAMETROS POST: ' . self::formatKeyValueSummary($context['request']['post']);
+        }
+        if (!empty($context['response']) && is_array($context['response'])) {
+            $lines[] = 'RESPUESTA: ' . self::formatKeyValueSummary($context['response']);
+        }
+        if (!empty($context['trace'])) {
+            $lines[] = 'TRAZA: ' . (string)$context['trace'];
+        }
+
+        // Incluir cualquier otro campo extra de contexto personalizado
+        $handled = ['http_status', 'class', 'file', 'line', 'request', 'response', 'trace'];
+        $extras = array_diff_key($context, array_flip($handled));
+        if (!empty($extras)) {
+            $lines[] = 'EXTRA: ' . self::formatKeyValueSummary($extras);
+        }
+
+        $lines[] = '----------------------------------------';
+        $lines[] = 'Fin del Registro';
+
+        // Enviar directamente al log oficial del servidor (Apache error.log en XAMPP / consola Logs en Wasmer)
+        @error_log(implode("\n", $lines));
     }
 
     public static function handleError(int $errno, string $errstr, string $errfile, int $errline): bool
