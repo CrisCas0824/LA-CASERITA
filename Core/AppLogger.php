@@ -419,9 +419,18 @@ class AppLogger
         }
 
         if ($status >= 400) {
-            self::write('HTTP_' . $status, 'Respuesta HTTP de error', [
-                'request'  => $reqData,
-                'response' => self::summarizeResponse($jsonResp),
+            // En polling de segundo plano (cada 400ms-1s) omitir 4xx repetitivos (ej. 409 caja aun no abierta);
+            // registrar siempre si es error de servidor (>= 500) o si no es polling.
+            if ($isNoisyPolling && $status < 500) {
+                return;
+            }
+            $httpMsg = is_array($jsonResp)
+                ? (string)($jsonResp['message'] ?? ($jsonResp['mensaje'] ?? 'Respuesta HTTP de error'))
+                : 'Respuesta HTTP de error';
+            self::write('HTTP_' . $status, $httpMsg, [
+                'http_status' => $status,
+                'request'     => $reqData,
+                'response'    => self::summarizeResponse($jsonResp),
             ]);
             return;
         }
