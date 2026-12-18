@@ -58,7 +58,7 @@ if (!isset($productosParaBuscadorGlobal)) {
 (buscador, drawer, delegación de clics); con defer ya no bloquea
 el parseo del encabezado. Los consumidores de carrito.js usan
 guardas typeof y solo actúan al hacer clic, tras la carga. -->
-    <script src="Scripts/app.js?v=91" defer></script>
+    <script src="Scripts/app.js?v=92" defer></script>
 
     <header class="main-header" id="mainHeader">
         <!-- Tier 1: Logo Caserita + Buscador + Cuenta + Carrito -->

@@ -87,27 +87,32 @@ document.addEventListener('DOMContentLoaded', () => {
                 searchDropdown.style.display = 'none';
             }
             if (searchInput) {
-                searchInput.setCustomValidity(msg);
-                searchInput.reportValidity();
+                searchInput.setCustomValidity('');
                 searchInput.focus();
             }
-            if (typeof window.mostrarAvisoToast === 'function') {
-                window.mostrarAvisoToast('error', 'Búsqueda', msg);
-            } else {
-                let aviso = document.getElementById('toastBusquedaVacia');
-                if (!aviso) {
-                    aviso = document.createElement('div');
-                    aviso.id = 'toastBusquedaVacia';
-                    aviso.setAttribute('role', 'alert');
-                    aviso.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:12001;padding:12px 18px;background:#fff;color:#991b1b;border:1px solid #fecaca;border-radius:10px;box-shadow:0 10px 25px rgba(15,23,42,.18);font-size:0.9rem;font-weight:600;';
-                    document.body.appendChild(aviso);
-                }
-                aviso.textContent = msg;
-                aviso.style.display = 'block';
-                clearTimeout(aviso._timer);
-                aviso._timer = setTimeout(() => { aviso.style.display = 'none'; }, 3000);
+            let aviso = document.getElementById('toastBusquedaVacia');
+            if (!aviso) {
+                aviso = document.createElement('div');
+                aviso.id = 'toastBusquedaVacia';
+                aviso.setAttribute('role', 'alert');
+                aviso.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:12001;width:min(340px,calc(100vw - 32px));padding:18px 20px;background:#fff;border:1px solid #fecaca;border-radius:14px;box-shadow:0 14px 34px rgba(15,23,42,.18);text-align:center;';
+                aviso.innerHTML =
+                    '<div style="width:36px;height:36px;margin:0 auto 10px;border-radius:50%;background:#dc2626;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.15rem;">!</div>' +
+                    '<div style="color:#991b1b;font-weight:800;font-size:0.95rem;margin-bottom:4px;">Búsqueda vacía</div>' +
+                    '<div id="toastBusquedaVaciaMsg" style="color:#475569;font-size:0.86rem;margin-bottom:12px;"></div>' +
+                    '<button type="button" id="btnCerrarAvisoBusqueda" style="padding:6px 18px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-weight:700;font-size:0.82rem;cursor:pointer;">Cerrar</button>';
+                document.body.appendChild(aviso);
+                aviso.querySelector('#btnCerrarAvisoBusqueda').addEventListener('click', () => {
+                    aviso.style.display = 'none';
+                });
             }
+            const msgEl = aviso.querySelector('#toastBusquedaVaciaMsg');
+            if (msgEl) msgEl.textContent = msg;
+            aviso.style.display = 'block';
+            clearTimeout(aviso._timer);
+            aviso._timer = setTimeout(() => { aviso.style.display = 'none'; }, 4000);
         };
+        window.mostrarAvisoBusquedaVacia = mostrarAvisoBusquedaVacia;
 
         searchInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
@@ -139,15 +144,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (term.length > 0) {
                 if (searchInput) searchInput.setCustomValidity('');
                 window.location.href = 'index.php?action=ver_categoria&buscar=' + encodeURIComponent(term);
-            } else if (searchInput) {
-                const msg = 'Debe ingresar un término de búsqueda';
-                if (searchDropdown) {
-                    searchDropdown.classList.remove('active');
-                    searchDropdown.style.display = 'none';
-                }
-                searchInput.setCustomValidity(msg);
-                searchInput.reportValidity();
-                searchInput.focus();
+            } else if (typeof window.mostrarAvisoBusquedaVacia === 'function') {
+                window.mostrarAvisoBusquedaVacia();
             }
         });
     }
