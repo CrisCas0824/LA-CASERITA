@@ -94,21 +94,27 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!aviso) {
                 aviso = document.createElement('div');
                 aviso.id = 'toastBusquedaVacia';
-                aviso.setAttribute('role', 'alert');
-                aviso.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:12001;width:min(340px,calc(100vw - 32px));padding:18px 20px;background:#fff;border:1px solid #fecaca;border-radius:14px;box-shadow:0 14px 34px rgba(15,23,42,.18);text-align:center;';
+                aviso.setAttribute('role', 'alertdialog');
+                aviso.setAttribute('aria-modal', 'true');
+                aviso.style.cssText = 'position:fixed;inset:0;z-index:12001;background:rgba(15,23,42,.35);display:none;align-items:center;justify-content:center;padding:16px;';
                 aviso.innerHTML =
-                    '<div style="width:36px;height:36px;margin:0 auto 10px;border-radius:50%;background:#dc2626;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.15rem;">!</div>' +
-                    '<div style="color:#991b1b;font-weight:800;font-size:0.95rem;margin-bottom:4px;">Búsqueda vacía</div>' +
-                    '<div id="toastBusquedaVaciaMsg" style="color:#475569;font-size:0.86rem;margin-bottom:12px;"></div>' +
-                    '<button type="button" id="btnCerrarAvisoBusqueda" style="padding:6px 18px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-weight:700;font-size:0.82rem;cursor:pointer;">Cerrar</button>';
+                    '<div style="width:min(360px,100%);padding:24px 22px;background:#fff;border:1px solid #fecaca;border-radius:14px;box-shadow:0 18px 42px rgba(15,23,42,.22);text-align:center;">' +
+                    '<div style="width:40px;height:40px;margin:0 auto 12px;border-radius:50%;background:#dc2626;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.25rem;">!</div>' +
+                    '<div style="color:#991b1b;font-weight:800;font-size:1rem;margin-bottom:6px;">Búsqueda vacía</div>' +
+                    '<div id="toastBusquedaVaciaMsg" style="color:#475569;font-size:0.9rem;margin-bottom:16px;"></div>' +
+                    '<button type="button" id="btnCerrarAvisoBusqueda" style="padding:8px 22px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-weight:700;font-size:0.86rem;cursor:pointer;">Cerrar</button>' +
+                    '</div>';
                 document.body.appendChild(aviso);
-                aviso.querySelector('#btnCerrarAvisoBusqueda').addEventListener('click', () => {
+                const cerrar = () => {
                     aviso.style.display = 'none';
-                });
+                    if (searchInput) searchInput.focus();
+                };
+                aviso.querySelector('#btnCerrarAvisoBusqueda').addEventListener('click', cerrar);
+                aviso.addEventListener('click', (ev) => { if (ev.target === aviso) cerrar(); });
             }
             const msgEl = aviso.querySelector('#toastBusquedaVaciaMsg');
             if (msgEl) msgEl.textContent = msg;
-            aviso.style.display = 'block';
+            aviso.style.display = 'flex';
             clearTimeout(aviso._timer);
             aviso._timer = setTimeout(() => { aviso.style.display = 'none'; }, 4000);
         };
