@@ -91,6 +91,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 searchInput.reportValidity();
                 searchInput.focus();
             }
+            if (typeof window.mostrarAvisoToast === 'function') {
+                window.mostrarAvisoToast('error', 'Búsqueda', msg);
+            } else {
+                let aviso = document.getElementById('toastBusquedaVacia');
+                if (!aviso) {
+                    aviso = document.createElement('div');
+                    aviso.id = 'toastBusquedaVacia';
+                    aviso.setAttribute('role', 'alert');
+                    aviso.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:12001;padding:12px 18px;background:#fff;color:#991b1b;border:1px solid #fecaca;border-radius:10px;box-shadow:0 10px 25px rgba(15,23,42,.18);font-size:0.9rem;font-weight:600;';
+                    document.body.appendChild(aviso);
+                }
+                aviso.textContent = msg;
+                aviso.style.display = 'block';
+                clearTimeout(aviso._timer);
+                aviso._timer = setTimeout(() => { aviso.style.display = 'none'; }, 3000);
+            }
         };
 
         searchInput.addEventListener('keydown', (e) => {

@@ -454,7 +454,7 @@ casi todo el ancho y Cerrar quedaba chico. -->
         </div>
     </div>
 
-    <script src="Scripts/users-admin.js?v=90"></script>
+    <script src="Scripts/users-admin.js?v=91"></script>
 
     <!-- datos del servidor para usuarios_admin.js (sin JS inline). -->
     <div id="usuariosConfigData" hidden data-csrf="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8'); ?>"></div>
