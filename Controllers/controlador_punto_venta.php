@@ -364,18 +364,19 @@ class ControladorPuntoVenta {
     public function abrirCajaCajero() {
         $this->verificarRolCajero();
         $this->validarCsrfCaja();
-        $montoRaw = $_POST['monto_apertura'] ?? '';
-        $monto = filter_input(INPUT_POST, 'monto_apertura', FILTER_VALIDATE_FLOAT);
-        if ($monto === false || $monto === null || $monto < 0) {
-            $msg = 'Ingresa un fondo inicial válido.';
+        $montoRaw = trim((string)($_POST['monto_apertura'] ?? ''));
+        $esMontoValido = ($montoRaw !== '' && preg_match('/^\d+(\.\d{1,2})?$/', $montoRaw) === 1);
+        $monto = $esMontoValido ? (float)$montoRaw : false;
+        if (!$esMontoValido || $monto === false || !is_finite($monto) || $monto < 0) {
+            $msg = 'Ingresa un fondo inicial válido (monto numérico mayor o igual a 0, máximo 2 decimales).';
             $_SESSION['flash_error'] = $msg;
             AppLogger::auditBusiness('APERTURA DE CAJA', false, $msg, [
                 'CAJA' => 'CAJA-01',
-                'MONTO INGRESADO' => $montoRaw === '' ? 'Vacio' : (string)$montoRaw,
+                'MONTO INGRESADO' => $montoRaw === '' ? 'Vacio' : $montoRaw,
             ]);
         } else {
             $idUsuario = (int)$_SESSION['usuario_id'];
-            $resultado = $this->cajaModel->abrirCaja($idUsuario, (float)$monto, 'CAJA-01');
+            $resultado = $this->cajaModel->abrirCaja($idUsuario, $montoRaw, 'CAJA-01');
             $_SESSION[$resultado['ok'] ? 'flash_success' : 'flash_error'] = $resultado['mensaje'];
             AppLogger::auditBusiness('APERTURA DE CAJA', (bool)$resultado['ok'], (string)$resultado['mensaje'], [
                 'CAJA' => 'CAJA-01',

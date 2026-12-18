@@ -48,6 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (searchInput) {
         searchInput.addEventListener('input', (e) => {
+            searchInput.setCustomValidity('');
             const term = e.target.value.trim().toLowerCase();
             currentTerm = term;
 
@@ -79,14 +80,28 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        searchInput.addEventListener('keypress', (e) => {
+        const mostrarAvisoBusquedaVacia = () => {
+            const msg = 'Debe ingresar un término de búsqueda';
+            if (searchDropdown) {
+                searchDropdown.classList.remove('active');
+                searchDropdown.style.display = 'none';
+            }
+            if (searchInput) {
+                searchInput.setCustomValidity(msg);
+                searchInput.reportValidity();
+                searchInput.focus();
+            }
+        };
+
+        searchInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault();
                 const term = searchInput.value.trim();
                 if (term.length > 0) {
+                    searchInput.setCustomValidity('');
                     window.location.href = 'index.php?action=ver_categoria&buscar=' + encodeURIComponent(term);
                 } else {
-                    window.location.href = 'index.php?action=ver_categoria&ofertas=1&nombre=Ofertas';
+                    mostrarAvisoBusquedaVacia();
                 }
             }
         });
@@ -106,9 +121,17 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             const term = (searchInput ? searchInput.value : currentTerm || '').trim();
             if (term.length > 0) {
+                if (searchInput) searchInput.setCustomValidity('');
                 window.location.href = 'index.php?action=ver_categoria&buscar=' + encodeURIComponent(term);
-            } else {
-                window.location.href = 'index.php?action=ver_categoria&ofertas=1&nombre=Ofertas';
+            } else if (searchInput) {
+                const msg = 'Debe ingresar un término de búsqueda';
+                if (searchDropdown) {
+                    searchDropdown.classList.remove('active');
+                    searchDropdown.style.display = 'none';
+                }
+                searchInput.setCustomValidity(msg);
+                searchInput.reportValidity();
+                searchInput.focus();
             }
         });
     }

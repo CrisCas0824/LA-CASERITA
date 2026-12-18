@@ -93,6 +93,9 @@ class ControllerUserAdmin {
             } elseif (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
                 if (AjaxHelper::isAjax()) AjaxHelper::jsonError("El correo electrónico no es válido.", 422);
                 $_SESSION['flash_error'] = "El correo electrónico no es válido.";
+            } elseif (trim($telefono) !== '' && !preg_match('/^9\d{8}$/', trim($telefono))) {
+                if (AjaxHelper::isAjax()) AjaxHelper::jsonError("El teléfono debe tener 9 dígitos y empezar con 9.", 422);
+                $_SESSION['flash_error'] = "El teléfono debe tener 9 dígitos y empezar con 9.";
             } elseif (strlen($password) < 8 || !preg_match('/[A-Z]/', $password) || !preg_match('/[0-9]/', $password) || !preg_match('/[^A-Za-z0-9]/', $password)) {
                 // la contraseña debe cumplir los 4 requisitos
                 // (igual que el registro desde el login): minimo 8
@@ -144,6 +147,9 @@ class ControllerUserAdmin {
             } elseif (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
                 if (AjaxHelper::isAjax()) AjaxHelper::jsonError("El correo electrónico no es válido.", 422);
                 $_SESSION['flash_error'] = "El correo electrónico no es válido.";
+            } elseif (trim($telefono) !== '' && !preg_match('/^9\d{8}$/', trim($telefono))) {
+                if (AjaxHelper::isAjax()) AjaxHelper::jsonError("El teléfono debe tener 9 dígitos y empezar con 9.", 422);
+                $_SESSION['flash_error'] = "El teléfono debe tener 9 dígitos y empezar con 9.";
             } elseif (strlen($password) < 8 || !preg_match('/[A-Z]/', $password) || !preg_match('/[0-9]/', $password) || !preg_match('/[^A-Za-z0-9]/', $password)) {
                 // la contraseña debe cumplir los 4 requisitos
                 // (igual que el registro desde el login): minimo 8
@@ -195,6 +201,9 @@ class ControllerUserAdmin {
             } elseif (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
                 if (AjaxHelper::isAjax()) AjaxHelper::jsonError("El correo electrónico no es válido.", 422);
                 $_SESSION['flash_error'] = "El correo electrónico no es válido.";
+            } elseif (trim($telefono) !== '' && !preg_match('/^9\d{8}$/', trim($telefono))) {
+                if (AjaxHelper::isAjax()) AjaxHelper::jsonError("El teléfono debe tener 9 dígitos y empezar con 9.", 422);
+                $_SESSION['flash_error'] = "El teléfono debe tener 9 dígitos y empezar con 9.";
             } elseif (strlen($password) < 8 || !preg_match('/[A-Z]/', $password) || !preg_match('/[0-9]/', $password) || !preg_match('/[^A-Za-z0-9]/', $password)) {
                 // la contraseña debe cumplir los 4 requisitos
                 // (igual que el registro desde el login): minimo 8
@@ -260,6 +269,13 @@ class ControllerUserAdmin {
             if (!$id_usuario || empty($nombre) || empty($correo) || empty($rol)) {
                 if (AjaxHelper::isAjax()) AjaxHelper::jsonError("Faltan datos obligatorios.", 422);
                 $_SESSION['flash_error'] = "Datos incompletos.";
+                header("Location: index.php?action=usuarios_admin");
+                exit();
+            }
+
+            if (trim($telefono) !== '' && !preg_match('/^9\d{8}$/', trim($telefono))) {
+                if (AjaxHelper::isAjax()) AjaxHelper::jsonError("El teléfono debe tener 9 dígitos y empezar con 9.", 422);
+                $_SESSION['flash_error'] = "El teléfono debe tener 9 dígitos y empezar con 9.";
                 header("Location: index.php?action=usuarios_admin");
                 exit();
             }

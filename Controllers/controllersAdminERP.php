@@ -632,11 +632,16 @@ class ControllerAdminERP {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // token CSRF.
             Csrf::requirePostAndToken('caja_admin');
-            $montoApertura = (float)($_POST['monto_apertura'] ?? 0);
+            $montoRaw = trim((string)($_POST['monto_apertura'] ?? ''));
+            if ($montoRaw === '' || preg_match('/^\d+(\.\d{1,2})?$/', $montoRaw) !== 1) {
+                $_SESSION['flash_error'] = 'Ingresa un fondo inicial válido (monto numérico mayor o igual a 0, máximo 2 decimales).';
+                header('Location: index.php?action=caja_admin');
+                exit();
+            }
             $idUsuario = (int)$_SESSION['usuario_id'];
             $cajaId = trim($_POST['caja_id'] ?? 'CAJA-01');
 
-            $res = $this->cajaModel->abrirCaja($idUsuario, $montoApertura, $cajaId);
+            $res = $this->cajaModel->abrirCaja($idUsuario, $montoRaw, $cajaId);
             if ($res['ok']) {
                 $_SESSION['flash_success'] = $res['mensaje'];
             } else {

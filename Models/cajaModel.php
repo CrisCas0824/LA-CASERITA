@@ -51,6 +51,19 @@ class CajaModel {
      * Apertura de nueva sesión de caja
      */
     public function abrirCaja($idUsuario, $montoApertura, $cajaId = 'CAJA-01') {
+        if (is_string($montoApertura)) {
+            $montoStr = trim($montoApertura);
+            if ($montoStr === '' || preg_match('/^\d+(\.\d{1,2})?$/', $montoStr) !== 1) {
+                return ['ok' => false, 'mensaje' => 'Ingresa un fondo inicial válido (monto numérico mayor o igual a 0, máximo 2 decimales).'];
+            }
+            $montoApertura = round((float)$montoStr, 2);
+        } else {
+            if (!is_numeric($montoApertura) || !is_finite((float)$montoApertura) || (float)$montoApertura < 0) {
+                return ['ok' => false, 'mensaje' => 'Ingresa un fondo inicial válido (monto numérico mayor o igual a 0, máximo 2 decimales).'];
+            }
+            $montoApertura = round((float)$montoApertura, 2);
+        }
+
         // transaccion + bloqueo de la ultima sesion de la caja para
         // que dos aperturas concurrentes no creen dos sesiones abiertas.
         // (Si la caja no tiene historial, el bloqueo no tiene fila que
@@ -130,6 +143,13 @@ class CajaModel {
         $tipo = strtoupper(trim((string)$tipo));
         if (!in_array($tipo, ['INGRESO', 'EGRESO'], true)) {
             return ['ok' => false, 'mensaje' => 'El tipo de movimiento debe ser INGRESO o EGRESO'];
+        }
+
+        // Normalizar y validar categoria permitida en movimiento_caja
+        $categoria = strtolower(trim((string)$categoria));
+        $categoriasPermitidas = ['insumos', 'servicios', 'proveedor', 'adelanto', 'fondo_extra', 'compra_menor', 'ajuste', 'otro'];
+        if (!in_array($categoria, $categoriasPermitidas, true)) {
+            $categoria = 'otro';
         }
 
         try {

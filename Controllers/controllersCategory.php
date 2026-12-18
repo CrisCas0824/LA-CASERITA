@@ -45,6 +45,7 @@ class ControllerCategory {
         $sub = isset($_GET['sub']) ? trim($_GET['sub']) : null;
         $id_grupo = isset($_GET['grupo']) ? (int)$_GET['grupo'] : (isset($_GET['id_grupo']) ? (int)$_GET['id_grupo'] : null);
         $esOfertas = (isset($_GET['ofertas']) && $_GET['ofertas'] == '1') || (isset($_GET['descuentos']) && $_GET['descuentos'] == '1');
+        $busquedaSolicitada = array_key_exists('buscar', $_GET) || array_key_exists('q', $_GET);
         $buscar = isset($_GET['buscar']) ? trim($_GET['buscar']) : (isset($_GET['q']) ? trim($_GET['q']) : null);
 
         // Modelos necesarios
@@ -94,6 +95,10 @@ class ControllerCategory {
                 $pctB = ($antB > (float)$b['precio']) ? (($antB - (float)$b['precio']) / $antB) : 0;
                 return $pctB <=> $pctA;
             });
+        } elseif ($busquedaSolicitada && ($buscar === null || $buscar === '')) {
+            $tituloCategoria = 'Búsqueda';
+            $descripcionCategoria = 'Debe ingresar un término de búsqueda';
+            $productosFiltrados = [];
         } elseif (!empty($buscar)) {
             $term = mb_strtolower(trim($buscar));
             $tituloCategoria = $buscar;

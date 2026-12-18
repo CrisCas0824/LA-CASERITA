@@ -292,17 +292,39 @@ $isCashierPOS = ($_SESSION['usuario_rol'] ?? '') === 'cajero';
                 <div><small>APERTURA DE CAJA</small><h2 id="posAperturaTitle">Aperturar turno de caja</h2></div>
             </div>
             <p class="pos-apertura-text">No puedes vender en Caja POS porque aún no has aperturado el turno. ¿Quieres aperturar el turno ahora? Indica el fondo inicial.</p>
-            <form method="post" action="index.php?action=abrir_caja_cajero" class="pos-apertura-form">
+            <form method="post" action="index.php?action=abrir_caja_cajero" class="pos-apertura-form" id="formAperturaPOS" novalidate>
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken ?? '', ENT_QUOTES, 'UTF-8') ?>">
                 <input type="hidden" name="origen" value="pos">
                 <label class="pos-apertura-field" for="posAperturaMonto">
                     <span>Fondo inicial en efectivo (S/)</span>
-                    <input id="posAperturaMonto" type="number" name="monto_apertura" min="0" step="0.01" value="0.00" required>
+                    <input id="posAperturaMonto" type="text" inputmode="decimal" autocomplete="off" name="monto_apertura" value="0.00" required>
                 </label>
                 <div class="pos-confirm-actions pos-apertura-actions">
                     <button type="submit" class="btn-confirm-accept pos-confirm-submit">Aperturar turno</button>
                 </div>
             </form>
+            <script>
+                (function () {
+                    const form = document.getElementById('formAperturaPOS');
+                    const input = document.getElementById('posAperturaMonto');
+                    if (!form || !input) return;
+                    const regexMonto = /^\d+(\.\d{1,2})?$/;
+                    const msgError = 'Ingresa un fondo inicial válido (monto numérico mayor o igual a 0, máximo 2 decimales).';
+                    input.addEventListener('input', () => input.setCustomValidity(''));
+                    form.addEventListener('submit', (e) => {
+                        const val = input.value.trim();
+                        if (!regexMonto.test(val)) {
+                            e.preventDefault();
+                            input.setCustomValidity(msgError);
+                            input.reportValidity();
+                            input.focus();
+                            return;
+                        }
+                        input.setCustomValidity('');
+                        input.value = val;
+                    });
+                })();
+            </script>
         </section>
     </div>
     <?php endif; ?>

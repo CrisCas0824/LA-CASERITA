@@ -456,6 +456,24 @@ document.addEventListener('submit', function(e) {
     if (e.target && e.target.id === 'formUsuario') {
         e.preventDefault();
         const form = e.target;
+        const telInput = document.getElementById('formTelefono');
+        if (telInput) {
+            const telVal = telInput.value.trim();
+            if (telVal !== '' && !/^9\d{8}$/.test(telVal)) {
+                const msgTel = 'El teléfono debe tener 9 dígitos y empezar con 9';
+                telInput.setCustomValidity(msgTel);
+                telInput.reportValidity();
+                telInput.focus();
+                if (typeof window.mostrarAvisoToast === 'function') {
+                    window.mostrarAvisoToast('error', 'Teléfono inválido', msgTel);
+                } else if (typeof SPA !== 'undefined' && typeof SPA.toast === 'function') {
+                    SPA.toast('error', 'Teléfono inválido', msgTel);
+                }
+                telInput.addEventListener('input', () => telInput.setCustomValidity(''), { once: true });
+                return;
+            }
+            telInput.setCustomValidity('');
+        }
         // al crear un usuario la contraseña debe cumplir los 4
         // requisitos y coincidir con la confirmacion. Si no, no se envia
         // y se muestra que falta (la lista se abre para que se vea).

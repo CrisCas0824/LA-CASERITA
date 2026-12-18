@@ -54,11 +54,11 @@ $flashError = $flashError ?? null;
                         <h2>Apertura de caja</h2>
                         <p>No se pueden procesar ventas en Caja POS hasta que abras tu turno indicando el fondo inicial en gaveta.</p>
                     </div>
-                    <form id="formAperturaCaja" method="post" action="index.php?action=abrir_caja_cajero" class="cashier-open-form" data-cash-confirm data-cash-kind="open">
+                    <form id="formAperturaCaja" method="post" action="index.php?action=abrir_caja_cajero" class="cashier-open-form" data-cash-confirm data-cash-kind="open" novalidate>
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
                         <label for="cashOpeningAmount">Fondo inicial en efectivo (S/)</label>
                         <div class="cashier-input-action">
-                            <input id="cashOpeningAmount" type="number" name="monto_apertura" min="0" step="0.01" value="0.00" required placeholder="0.00">
+                            <input id="cashOpeningAmount" type="text" inputmode="decimal" autocomplete="off" name="monto_apertura" value="0.00" required placeholder="0.00">
                             <button type="submit"><i class="fa-solid fa-lock-open"></i> Aperturar Turno</button>
                         </div>
                     </form>
@@ -236,12 +236,13 @@ $flashError = $flashError ?? null;
                 const detalle = document.createElement('dd');
                 if (etiqueta === 'Fondo inicial' && typeof montoInicial === 'number') {
                     const inputMonto = document.createElement('input');
-                    inputMonto.type = 'number';
+                    inputMonto.type = 'text';
+                    inputMonto.inputMode = 'decimal';
+                    inputMonto.autocomplete = 'off';
                     inputMonto.id = 'cashConfirmMonto';
-                    inputMonto.min = '0';
-                    inputMonto.step = '0.01';
                     inputMonto.value = montoInicial.toFixed(2);
                     inputMonto.setAttribute('aria-label', 'Fondo inicial');
+                    inputMonto.addEventListener('input', () => inputMonto.setCustomValidity(''));
                     detalle.append(inputMonto);
                 } else {
                     detalle.textContent = valor;
@@ -320,8 +321,31 @@ $flashError = $flashError ?? null;
                 peligro: true
             };
         };
+        const REGEX_MONTO_APERTURA = /^\d+(\.\d{1,2})?$/;
+        const MSG_MONTO_APERTURA = 'Ingresa un fondo inicial válido (monto numérico mayor o igual a 0, máximo 2 decimales).';
+        document.getElementById('cashOpeningAmount')?.addEventListener('input', function () {
+            this.setCustomValidity('');
+        });
         document.querySelectorAll('[data-cash-confirm]').forEach((formElement) => {
             formElement.addEventListener('submit', (event) => {
+                if (formElement.dataset.cashKind === 'open') {
+                    const campoMonto = formElement.querySelector('[name="monto_apertura"]');
+                    const valMonto = campoMonto ? campoMonto.value.trim() : '';
+                    if (!REGEX_MONTO_APERTURA.test(valMonto)) {
+                        event.preventDefault();
+                        delete formElement.dataset.cashConfirmed;
+                        if (campoMonto) {
+                            campoMonto.setCustomValidity(MSG_MONTO_APERTURA);
+                            campoMonto.reportValidity();
+                            campoMonto.focus();
+                        }
+                        return;
+                    }
+                    if (campoMonto) {
+                        campoMonto.setCustomValidity('');
+                        campoMonto.value = valMonto;
+                    }
+                }
                 if (formElement.dataset.cashConfirmed === '1') {
                     delete formElement.dataset.cashConfirmed;
                     return;
@@ -354,8 +378,16 @@ $flashError = $flashError ?? null;
             const submitter = cashPendingSubmitter;
             const inputMontoModal = document.getElementById('cashConfirmMonto');
             if (inputMontoModal) {
+                const valModal = inputMontoModal.value.trim();
+                if (!REGEX_MONTO_APERTURA.test(valModal)) {
+                    inputMontoModal.setCustomValidity(MSG_MONTO_APERTURA);
+                    inputMontoModal.reportValidity();
+                    inputMontoModal.focus();
+                    return;
+                }
+                inputMontoModal.setCustomValidity('');
                 const campoMonto = formElement.querySelector('[name="monto_apertura"]');
-                if (campoMonto) campoMonto.value = inputMontoModal.value;
+                if (campoMonto) campoMonto.value = valModal;
             }
             formElement.dataset.cashConfirmed = '1';
             cerrarModalCaja();
